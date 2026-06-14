@@ -30,6 +30,8 @@ const PATHS = {
   rollbackSummary: 'docs/imports/reports/madeiras_non_dof_rollback_summary.md',
 } as const;
 
+const EXTERNAL_DEPENDENCIES_TO_MAP = ['vendas', 'orcamentos', 'pedidos', 'Moveis links', 'external catalog_item references', 'external stock_movement references'];
+
 function clean(value: unknown): string {
   if (value === null || value === undefined) return '';
   return String(value).trim();
@@ -259,6 +261,7 @@ function buildRollbackPlan(createdIds: CreatedIds, checks: Check[]): Record<stri
     execution_blocker: ROLLBACK_EXECUTION_DISABLED_UNTIL_EXTERNAL_DEPENDENCIES_MAPPED
       ? 'ROLLBACK_EXECUTION_DISABLED_UNTIL_EXTERNAL_DEPENDENCIES_MAPPED'
       : null,
+    external_dependencies_to_map: EXTERNAL_DEPENDENCIES_TO_MAP,
     deletion_order: {
       stock_movements: createdIds.stock_movements.map((item) => item.id),
       catalog_item_units: createdIds.catalog_item_units,
@@ -316,6 +319,8 @@ hub_company_id: \`${HUB_COMPANY_ID}\`
 - Falhas: ${checks.filter((check) => check.status === 'FAIL').length}
 
 Ordem: stock_movements -> catalog_item_units -> catalog_item_categories -> catalog_items.
+
+Rollback real permanece bloqueado ate mapear: ${EXTERNAL_DEPENDENCIES_TO_MAP.join(', ')}.
 
 Nunca remove BRUTO, pc/un, DOF, Moveis, orcamento, Aparelhado ou Deck.
 `,

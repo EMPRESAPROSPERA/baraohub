@@ -1,0 +1,236 @@
+{
+  "import_batch_id": "BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1",
+  "hub_company_id": "ca5a72d0-55af-4367-bb99-255b2c43c580",
+  "checks": [
+    {
+      "name": "MODE",
+      "status": "PASS",
+      "detail": "Dry-run padrao; zero escrita."
+    },
+    {
+      "name": "TRANSACTIONAL_EXECUTION_PATH",
+      "status": "PASS",
+      "detail": "Dry-run sem escrita; caminho transacional nao exigido."
+    },
+    {
+      "name": "APPROVED_PREVIEW_HASH",
+      "status": "PASS",
+      "detail": "e48266cb4c906f1f773b70a1a567476906d3876903ff99a341e7ee652bfd6779"
+    },
+    {
+      "name": "GO_TECNICO_NON_DOF_LOAD",
+      "status": "PASS",
+      "detail": "Gate NON_DOF aprovado no relatorio."
+    },
+    {
+      "name": "STOCK_PLAN_COUNT",
+      "status": "PASS",
+      "detail": "151 linha(s) de stock_movements para o batch."
+    },
+    {
+      "name": "CATALOG_MATCH_COUNT",
+      "status": "PASS",
+      "detail": "151 item(ns) de catalogo correspondem aos 151 movimentos."
+    },
+    {
+      "name": "PLAN_SKU_DUPLICATES",
+      "status": "PASS",
+      "detail": "0 duplicidade(s) de SKU no plano executavel."
+    },
+    {
+      "name": "PLAN_FORBIDDEN_ROWS",
+      "status": "PASS",
+      "detail": "0 linha(s) proibida(s) no plano executavel."
+    },
+    {
+      "name": "PLAN_TENANT_LOCK",
+      "status": "PASS",
+      "detail": "0 linha(s) fora do tenant."
+    },
+    {
+      "name": "PLAN_BATCH_LOCK",
+      "status": "PASS",
+      "detail": "0 linha(s) fora do batch."
+    },
+    {
+      "name": "PLAN_INITIAL_QUANTITY",
+      "status": "PASS",
+      "detail": "0 movimento(s) sem quantidade 10."
+    },
+    {
+      "name": "PLAN_MOVEMENT_TYPE",
+      "status": "PASS",
+      "detail": "0 movimento(s) sem movement_type=entrada."
+    },
+    {
+      "name": "PILOT_FILTER",
+      "status": "PASS",
+      "detail": "Piloto com exatamente 1 item (source_row=218)."
+    },
+    {
+      "name": "INFORMATION_SCHEMA_CONNECTION",
+      "status": "PASS",
+      "detail": "75 coluna(s) lida(s)."
+    },
+    {
+      "name": "SCHEMA_TABLE_catalog_items",
+      "status": "PASS",
+      "detail": "Tabela presente."
+    },
+    {
+      "name": "SCHEMA_TABLE_catalog_item_categories",
+      "status": "PASS",
+      "detail": "Tabela presente."
+    },
+    {
+      "name": "SCHEMA_TABLE_catalog_item_units",
+      "status": "PASS",
+      "detail": "Tabela presente."
+    },
+    {
+      "name": "SCHEMA_TABLE_stock_movements",
+      "status": "PASS",
+      "detail": "Tabela presente."
+    },
+    {
+      "name": "SCHEMA_TABLE_categories",
+      "status": "PASS",
+      "detail": "Tabela presente."
+    },
+    {
+      "name": "CATALOG_COLUMN_hub_company_id",
+      "status": "PASS",
+      "detail": "Coluna presente."
+    },
+    {
+      "name": "CATALOG_COLUMN_sku",
+      "status": "PASS",
+      "detail": "Coluna presente."
+    },
+    {
+      "name": "CATALOG_COLUMN_name",
+      "status": "PASS",
+      "detail": "Coluna presente."
+    },
+    {
+      "name": "CATALOG_COLUMN_is_active",
+      "status": "PASS",
+      "detail": "Coluna presente."
+    },
+    {
+      "name": "CATALOG_COLUMN_sale_price",
+      "status": "PASS",
+      "detail": "Coluna presente."
+    },
+    {
+      "name": "CATALOG_COLUMN_cost_price",
+      "status": "PASS",
+      "detail": "Coluna presente."
+    },
+    {
+      "name": "CATALOG_COLUMN_is_wood",
+      "status": "PASS",
+      "detail": "Coluna presente."
+    },
+    {
+      "name": "CATALOG_COLUMN_dof_required",
+      "status": "PASS",
+      "detail": "Coluna presente."
+    },
+    {
+      "name": "CATALOG_COLUMN_uom_code",
+      "status": "PASS",
+      "detail": "Coluna presente."
+    },
+    {
+      "name": "CATALOG_COLUMN_commercial_unit",
+      "status": "PASS",
+      "detail": "Coluna presente."
+    },
+    {
+      "name": "CATALOG_COLUMN_stock_quantity",
+      "status": "PASS",
+      "detail": "Coluna presente."
+    },
+    {
+      "name": "STOCK_COLUMN_product_id",
+      "status": "PASS",
+      "detail": "Coluna presente."
+    },
+    {
+      "name": "STOCK_COLUMN_hub_company_id",
+      "status": "PASS",
+      "detail": "Coluna presente."
+    },
+    {
+      "name": "STOCK_COLUMN_movement_type",
+      "status": "PASS",
+      "detail": "Coluna presente."
+    },
+    {
+      "name": "STOCK_COLUMN_quantity",
+      "status": "PASS",
+      "detail": "Coluna presente."
+    },
+    {
+      "name": "STOCK_COLUMN_unit_price",
+      "status": "PASS",
+      "detail": "Coluna presente."
+    },
+    {
+      "name": "STOCK_COLUMN_total_amount",
+      "status": "PASS",
+      "detail": "Coluna presente."
+    },
+    {
+      "name": "STOCK_COLUMN_dof_carga_id",
+      "status": "PASS",
+      "detail": "Coluna presente."
+    },
+    {
+      "name": "STOCK_COLUMN_order_reference",
+      "status": "PASS",
+      "detail": "Coluna presente."
+    },
+    {
+      "name": "STOCK_COLUMN_reason",
+      "status": "PASS",
+      "detail": "Coluna presente."
+    },
+    {
+      "name": "CATALOG_ITEM_UNITS_UOM_CODE",
+      "status": "PASS",
+      "detail": "catalog_item_units usa uom_code."
+    },
+    {
+      "name": "SUPABASE_CONNECTION",
+      "status": "PASS",
+      "detail": "Cliente Supabase configurado para preflight read-only."
+    },
+    {
+      "name": "CATEGORY_BRUTO",
+      "status": "PASS",
+      "detail": "BRUTO resolvido: 53916276-2d68-48c3-b058-2936b92184a9"
+    },
+    {
+      "name": "UNITS_PC_UN",
+      "status": "PASS",
+      "detail": "Resolvidas: pc, un."
+    },
+    {
+      "name": "SKU_CONFLICTS",
+      "status": "PASS",
+      "detail": "0 SKU(s) existente(s)."
+    },
+    {
+      "name": "RPC_PAYLOAD_PREVIEW",
+      "status": "PASS",
+      "detail": "Payload preparado para mod_stock.import_non_dof_pilot_item_controlled."
+    },
+    {
+      "name": "PILOT_CREATED_IDS_WRITE",
+      "status": "PASS",
+      "detail": "Piloto dry-run escrito em docs/imports/reports/madeiras_non_dof_pilot_import_created_ids.json; created_ids principal preservado."
+    }
+  ]
+}

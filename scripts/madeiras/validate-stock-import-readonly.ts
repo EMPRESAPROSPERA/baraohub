@@ -340,23 +340,61 @@ async function resolveSpecies(client: ReadClient): Promise<NameResolution[]> {
 }
 
 async function resolveCategory(client: ReadClient): Promise<NameResolution> {
+  const categoryName = 'BRUTO';
+  const matchesCategory = (row: Row): boolean => {
+    const rowName = clean(row.name);
+    const rowTenant = clean(row.hub_company_id);
+    const hasIsActive = Object.prototype.hasOwnProperty.call(row, 'is_active');
+    const isActive = !hasIsActive || clean(row.is_active) !== 'false';
+    return normalize(rowName) === 'bruto' && rowTenant === HUB_COMPANY_ID && isActive;
+  };
+
+  const buildResolution = (source: string, rows: Row[], sourceError?: string): NameResolution => {
+    const matches = rows.filter(matchesCategory);
+    const ids = matches.map((row) => clean(row.id));
+    return {
+      name: categoryName,
+      status: ids.length === 1 ? 'RESOLVED' : ids.length > 1 ? 'AMBIGUOUS' : 'PENDING',
+      ids,
+      detail:
+        ids.length === 1
+          ? `${clean(matches[0].name)} resolvido via ${source}: ${ids[0]}`
+          : sourceError
+            ? `${source}: ${sourceError}`
+            : `${source}: ${ids.length} resultado(s).`,
+    };
+  };
+
   const { data, error } = await client
     .from('vw_mod_stock_categories')
     .select('id,name,hub_company_id,is_active')
-    .eq('name', 'Bruto');
+    .eq('hub_company_id', HUB_COMPANY_ID);
 
-  if (error) {
-    return { name: 'Bruto', status: 'PENDING', ids: [], detail: error.message };
+  if (!error) {
+    const resolution = buildResolution('vw_mod_stock_categories', (data ?? []) as Row[]);
+    if (resolution.status === 'RESOLVED' || resolution.status === 'AMBIGUOUS') {
+      return resolution;
+    }
   }
 
-  const matches = ((data ?? []) as Row[]).filter((row) => !row.hub_company_id || row.hub_company_id === HUB_COMPANY_ID);
-  const ids = matches.map((row) => clean(row.id));
-  return {
-    name: 'Bruto',
-    status: ids.length === 1 ? 'RESOLVED' : ids.length > 1 ? 'AMBIGUOUS' : 'PENDING',
-    ids,
-    detail: `${ids.length} resultado(s).`,
-  };
+  const fallback = await client
+    .schema('mod_stock')
+    .from('categories')
+    .select('id,name,hub_company_id,is_active')
+    .eq('hub_company_id', HUB_COMPANY_ID);
+
+  if (fallback.error) {
+    return {
+      name: categoryName,
+      status: 'PENDING',
+      ids: [],
+      detail: error
+        ? `vw_mod_stock_categories: ${error.message}; mod_stock.categories: ${fallback.error.message}`
+        : `vw_mod_stock_categories: 0 resultado(s); mod_stock.categories: ${fallback.error.message}`,
+    };
+  }
+
+  return buildResolution('mod_stock.categories', (fallback.data ?? []) as Row[], error?.message);
 }
 
 async function resolveUnits(client: ReadClient): Promise<NameResolution[]> {

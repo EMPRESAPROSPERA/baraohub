@@ -34,6 +34,7 @@ Trava vigente:
 
 - `EXECUTION_DISABLED_UNTIL_TRANSACTIONAL_PATH=true` no executor.
 - Enquanto essa trava existir, `--execute` deve terminar em falha de seguranca antes de qualquer escrita.
+- O caminho antigo sequencial via Supabase client nao deve ser usado para escrita real.
 
 Quando houver caminho transacional aprovado, a execucao real ainda exigira:
 
@@ -63,6 +64,44 @@ Regras:
 - O filtro de piloto deve retornar exatamente 1 item; 0 ou mais de 1 aborta.
 - Mesmo no futuro, piloto real deve manter `--execute`, `CONFIRM_IMPORT_BATCH`, `CONFIRM_COMPANY_ID` e `CONFIRM_OPERATOR`.
 - No estado atual, piloto real tambem esta bloqueado por ausencia de caminho transacional.
+- Dry-run de piloto gera relatorios separados com prefixo `madeiras_non_dof_pilot_*` e nao sobrescreve a evidencia do plano completo.
+
+### RPC Transacional Proposta
+
+Arquivo de proposta revisavel: `docs/imports/proposals/madeiras_non_dof_pilot_rpc_proposal.sql`.
+
+Status:
+
+- A RPC ainda nao foi aplicada.
+- A proposta nao e migration.
+- Nao executar a proposta diretamente no banco.
+- Uma migration/RPC real deve entrar em PR separado, com revisao Architect e QA.
+
+Nome proposto:
+
+```text
+mod_stock.import_non_dof_pilot_item_controlled(p_payload jsonb)
+```
+
+Contrato do payload:
+
+- `import_batch_id`: `BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1`.
+- `hub_company_id`: `ca5a72d0-55af-4367-bb99-255b2c43c580`.
+- `lot_code`: `LOTE-INICIAL-TESTE-MADEIRAS-2026-06`.
+- `operator`: operador confirmado.
+- `source_row` e `sku`: identificadores do unico item piloto.
+- `catalog_item`: campos planejados para `mod_stock.catalog_items`.
+- `category_link`: categoria `BRUTO` resolvida.
+- `unit_link`: unidade `pc` ou `un`.
+- `stock_movement`: movimento `entrada` com `quantity=10`, `dof_carga_id=null`, `order_reference=import_batch_id` e `reason` com `source_row` e `lot_code`.
+
+Regras da RPC proposta:
+
+- A funcao deve validar novamente todos os guards dentro do banco.
+- A funcao deve escrever exatamente em `catalog_items`, `catalog_item_categories`, `catalog_item_units` e `stock_movements`.
+- A funcao nao deve escrever em DOF, Moveis, orcamento, pedidos, `product_dimension_balances` ou regras comerciais.
+- A funcao deve retornar JSON com os IDs criados para compor `created_ids`.
+- Qualquer falha deve levantar exception, revertendo toda a transacao.
 
 ## Preflights Obrigatorios
 
@@ -101,6 +140,14 @@ O dry-run gera:
 
 Em dry-run, `created_ids` fica vazio. Em execucao real futura, `created_ids` deve ser o artefato obrigatorio para rollback.
 
+Dry-run de piloto gera artefatos separados:
+
+- `docs/imports/reports/madeiras_non_dof_pilot_import_preflight.json`
+- `docs/imports/reports/madeiras_non_dof_pilot_import_plan.json`
+- `docs/imports/reports/madeiras_non_dof_pilot_rpc_payload.json`
+- `docs/imports/reports/madeiras_non_dof_pilot_import_created_ids.json`
+- `docs/imports/reports/madeiras_non_dof_pilot_import_summary.md`
+
 Protecao de `created_ids`:
 
 - Dry-run nunca pode sobrescrever `madeiras_non_dof_import_created_ids.json` se ele ja contiver IDs reais.
@@ -118,6 +165,7 @@ Trava vigente:
 
 - `ROLLBACK_EXECUTION_DISABLED_UNTIL_EXTERNAL_DEPENDENCIES_MAPPED=true` no rollback.
 - Enquanto essa trava existir, rollback com `--execute` deve terminar em falha de seguranca antes de qualquer delete.
+- O rollback real do piloto tambem permanece bloqueado ate mapear vendas, orcamentos, pedidos e vinculos externos.
 
 Quando houver mapa externo aprovado, rollback real ainda exigira `--execute` e as mesmas variaveis de confirmacao.
 
@@ -151,11 +199,15 @@ Nunca remover `BRUTO`, `pc`, `un`, DOF, Moveis, orcamento, Aparelhado ou Deck ma
 4. QA revisa os artefatos.
 5. QA valida que `--execute` esta bloqueado enquanto nao houver caminho transacional.
 6. Rodar piloto de 1 item em dry-run com `--pilot-source-row` ou `--pilot-sku`.
-7. Definir caminho transacional aprovado: SQL transacional revisavel, RPC transacional ou equivalente.
-8. Mapear dependencias externas para rollback real, incluindo venda/orcamento.
-9. Guto autoriza explicitamente, se aplicavel.
-10. Executar piloto real de 1 item somente apos remover as travas com aprovacao.
-11. Validar pos-carga.
-12. Decidir continuidade ou rollback.
+7. Revisar a proposta de RPC transacional.
+8. Criar migration/RPC real em PR separado, sem executar carga.
+9. Rodar dry-run vivo do piloto e validar payload da RPC.
+10. Architect revisa o caminho transacional aplicado.
+11. QA revisa o caminho transacional aplicado.
+12. Mapear dependencias externas para rollback real, incluindo vendas, orcamentos, pedidos e vinculos externos.
+13. Guto autoriza explicitamente, se aplicavel.
+14. Executar piloto real de 1 item somente apos remover as travas com aprovacao.
+15. Validar pos-carga.
+16. Decidir continuidade ou rollback.
 
 Ainda nao ha GO para carga real.
