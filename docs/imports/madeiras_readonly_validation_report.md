@@ -2,7 +2,7 @@
 
 ## Escopo
 
-- Gerado em: 2026-06-14T20:40:37.339Z
+- Gerado em: 2026-06-14T21:53:03.198Z
 - Empresa: Barão das Madeiras
 - hub_company_id: `ca5a72d0-55af-4367-bb99-255b2c43c580`
 - Import batch id: `BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1`

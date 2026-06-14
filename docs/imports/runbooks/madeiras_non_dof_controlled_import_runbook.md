@@ -33,8 +33,10 @@ O modo padrao e dry-run. A execucao real permanece bloqueada ate existir caminho
 Trava vigente:
 
 - `EXECUTION_DISABLED_UNTIL_TRANSACTIONAL_PATH=true` no executor.
+- `RPC_EXECUTION_DISABLED_UNTIL_QA_GO=true` no executor.
 - Enquanto essa trava existir, `--execute` deve terminar em falha de seguranca antes de qualquer escrita.
-- O caminho antigo sequencial via Supabase client nao deve ser usado para escrita real.
+- O caminho antigo sequencial via Supabase client nao e caminho operacional e deve permanecer desabilitado.
+- O caminho futuro de escrita real deve chamar somente a RPC transacional `mod_stock.import_non_dof_pilot_item_controlled`.
 
 Quando houver caminho transacional aprovado, a execucao real ainda exigira:
 
@@ -63,21 +65,23 @@ Regras:
 - Sem `--execute`, o piloto roda somente dry-run.
 - O filtro de piloto deve retornar exatamente 1 item; 0 ou mais de 1 aborta.
 - Mesmo no futuro, piloto real deve manter `--execute`, `CONFIRM_IMPORT_BATCH`, `CONFIRM_COMPANY_ID` e `CONFIRM_OPERATOR`.
-- No estado atual, piloto real tambem esta bloqueado por ausencia de caminho transacional.
+- No estado atual, piloto real tambem esta bloqueado por `EXECUTION_DISABLED_UNTIL_TRANSACTIONAL_PATH` e `RPC_EXECUTION_DISABLED_UNTIL_QA_GO`.
 - Dry-run de piloto gera relatorios separados com prefixo `madeiras_non_dof_pilot_*` e nao sobrescreve a evidencia do plano completo.
 
-### RPC Transacional Proposta
+### RPC Transacional Versionada
 
-Arquivo de proposta revisavel: `docs/imports/proposals/madeiras_non_dof_pilot_rpc_proposal.sql`.
+Migration versionada: `supabase/migrations/20260614_import_non_dof_pilot_item_controlled_rpc.sql`.
+
+Proposta de arquitetura superada/preservada para auditoria: `docs/imports/proposals/madeiras_non_dof_pilot_rpc_proposal.sql`.
 
 Status:
 
-- A RPC ainda nao foi aplicada.
-- A proposta nao e migration.
+- A migration existe para revisao, mas ainda nao foi aplicada.
+- A RPC ainda nao foi criada no banco operacional por este gate.
 - Nao executar a proposta diretamente no banco.
-- Uma migration/RPC real deve entrar em PR separado, com revisao Architect e QA.
+- Nao aplicar a migration sem gate separado, revisao Architect, revisao QA e GO explicito do Guto.
 
-Nome proposto:
+Nome:
 
 ```text
 mod_stock.import_non_dof_pilot_item_controlled(p_payload jsonb)
@@ -95,9 +99,20 @@ Contrato do payload:
 - `unit_link`: unidade `pc` ou `un`.
 - `stock_movement`: movimento `entrada` com `quantity=10`, `dof_carga_id=null`, `order_reference=import_batch_id` e `reason` com `source_row` e `lot_code`.
 
-Regras da RPC proposta:
+Politica de permissoes:
+
+- A funcao usa `SECURITY DEFINER` com `set search_path = pg_catalog`.
+- Todas as tabelas usadas pela funcao devem estar qualificadas com schema.
+- `EXECUTE` deve ser revogado de `public`, `anon` e `authenticated`.
+- `EXECUTE` deve ser concedido somente a `service_role` ou role operacional minima aprovada.
+- O executor operacional deve rodar somente em contexto server-side controlado, nunca em browser.
+
+Regras da RPC versionada:
 
 - A funcao deve validar novamente todos os guards dentro do banco.
+- A funcao deve rejeitar payload nulo, payload que nao seja objeto JSON e payload com multiplos itens.
+- A funcao deve exigir `operator`.
+- A funcao deve validar `hub_company_id`, `import_batch_id`, `lot_code`, `source_row`, `sku`, SKU inexistente, categoria `BRUTO`, unidade `pc`/`un`, `dof_required=false`, `dof_carga_id=null`, `quantity=10`, `movement_type=entrada`, `order_reference=import_batch_id`, `reason`, tenant dos objetos e `sale_price=cost_price`.
 - A funcao deve escrever exatamente em `catalog_items`, `catalog_item_categories`, `catalog_item_units` e `stock_movements`.
 - A funcao nao deve escrever em DOF, Moveis, orcamento, pedidos, `product_dimension_balances` ou regras comerciais.
 - A funcao deve retornar JSON com os IDs criados para compor `created_ids`.
@@ -200,14 +215,18 @@ Nunca remover `BRUTO`, `pc`, `un`, DOF, Moveis, orcamento, Aparelhado ou Deck ma
 5. QA valida que `--execute` esta bloqueado enquanto nao houver caminho transacional.
 6. Rodar piloto de 1 item em dry-run com `--pilot-source-row` ou `--pilot-sku`.
 7. Revisar a proposta de RPC transacional.
-8. Criar migration/RPC real em PR separado, sem executar carga.
-9. Rodar dry-run vivo do piloto e validar payload da RPC.
-10. Architect revisa o caminho transacional aplicado.
-11. QA revisa o caminho transacional aplicado.
-12. Mapear dependencias externas para rollback real, incluindo vendas, orcamentos, pedidos e vinculos externos.
-13. Guto autoriza explicitamente, se aplicavel.
-14. Executar piloto real de 1 item somente apos remover as travas com aprovacao.
-15. Validar pos-carga.
-16. Decidir continuidade ou rollback.
+8. Revisar a migration versionada da RPC, sem aplicar.
+9. Confirmar que o executor usa apenas o caminho futuro `executePilotRpc` e que o caminho sequencial segue desabilitado.
+10. Architect revisa este gate.
+11. QA revisa este gate.
+12. Em gate separado, aplicar a migration controladamente, se aprovado.
+13. Rodar dry-run vivo do piloto e validar payload da RPC contra a funcao aplicada.
+14. Mapear dependencias externas para rollback real, incluindo vendas, orcamentos, pedidos e vinculos externos.
+15. Guto autoriza explicitamente, se aplicavel.
+16. Remover travas somente em PR/gate aprovado.
+17. Executar piloto real de 1 item somente apos remover as travas com aprovacao.
+18. Validar pos-carga.
+19. Decidir continuidade ou rollback.
 
+Ainda nao ha GO para piloto real.
 Ainda nao ha GO para carga real.
