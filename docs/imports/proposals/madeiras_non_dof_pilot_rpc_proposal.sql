@@ -1,3 +1,6 @@
+-- SUPERSEDED BY MIGRATION:
+--   supabase/migrations/20260614_import_non_dof_pilot_item_controlled_rpc.sql
+--
 -- PROPOSTA REVERSIVEL/REVISAVEL - NAO APLICAR DIRETAMENTE
 -- Gate: Barao das Madeiras NON_DOF pilot transaction path
 --
@@ -5,6 +8,8 @@
 --   Definir a RPC transacional futura para importar exatamente 1 item NON_DOF.
 --
 -- Status:
+--   - Referencia de arquitetura preservada para auditoria.
+--   - Superada pela migration versionada acima.
 --   - Proposta para revisao Architect/QA.
 --   - Nao e migration.
 --   - Nao aplicar sem PR separado, dry-run vivo, GO do Guto e validacao de rollback.

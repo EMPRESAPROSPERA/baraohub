@@ -18,7 +18,7 @@ lot_code: `LOTE-INICIAL-TESTE-MADEIRAS-2026-06`
 
 - Dry-run e o modo padrao.
 - Execucao real exige `--execute`, `CONFIRM_IMPORT_BATCH`, `CONFIRM_COMPANY_ID`, `CONFIRM_OPERATOR` e caminho transacional aprovado.
-- No estado atual, `--execute` esta bloqueado por `EXECUTION_DISABLED_UNTIL_TRANSACTIONAL_PATH`.
+- No estado atual, `--execute` esta bloqueado por `EXECUTION_DISABLED_UNTIL_TRANSACTIONAL_PATH` e `RPC_EXECUTION_DISABLED_UNTIL_QA_GO`.
 - Dry-run nao sobrescreve `created_ids` principal se ele ja contiver IDs reais.
 - Piloto dry-run usa relatorios separados e inclui preview de payload para `mod_stock.import_non_dof_pilot_item_controlled`.
 - Nenhum DOF, lote DOF, product_dimension_balances, Moveis, orcamento, Aparelhado ou Deck madeira/beneficiado faz parte deste plano.

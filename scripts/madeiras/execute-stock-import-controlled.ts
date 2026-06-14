@@ -46,12 +46,21 @@ type RpcPayload = {
   stock_movement: Record<string, unknown>;
 };
 
+type RpcCreatedIdsResponse = Pick<CreatedIds, 'catalog_items' | 'catalog_item_categories' | 'catalog_item_units' | 'stock_movements'> & {
+  mode?: string;
+  rpc_name?: string;
+  import_batch_id?: string;
+  hub_company_id?: string;
+  operator?: string;
+};
+
 const HUB_COMPANY_ID = 'ca5a72d0-55af-4367-bb99-255b2c43c580';
 const IMPORT_BATCH_ID = 'BM-MADEIRAS-INITIAL-2026-06-PREVIEW-V1';
 const LOT_CODE = 'LOTE-INICIAL-TESTE-MADEIRAS-2026-06';
 const APPROVED_PREVIEW_HASH = 'e48266cb4c906f1f773b70a1a567476906d3876903ff99a341e7ee652bfd6779';
 const INITIAL_QUANTITY = 10;
 const EXECUTION_DISABLED_UNTIL_TRANSACTIONAL_PATH = true;
+const RPC_EXECUTION_DISABLED_UNTIL_QA_GO = true;
 const PILOT_RPC_NAME = 'mod_stock.import_non_dof_pilot_item_controlled';
 
 const PATHS = {
@@ -273,6 +282,7 @@ function assertExecutionPath(checks: Check[]): boolean {
     return false;
   }
 
+  let ok = true;
   if (EXECUTION_DISABLED_UNTIL_TRANSACTIONAL_PATH) {
     addCheck(
       checks,
@@ -280,11 +290,24 @@ function assertExecutionPath(checks: Check[]): boolean {
       'FAIL',
       'Execucao real bloqueada ate existir RPC transacional, SQL transacional revisavel ou outro caminho atomico aprovado.',
     );
-    return false;
+    ok = false;
+  } else {
+    addCheck(checks, 'TRANSACTIONAL_EXECUTION_PATH', 'PASS', 'Caminho transacional aprovado; RPC transacional obrigatoria.');
   }
 
-  addCheck(checks, 'TRANSACTIONAL_EXECUTION_PATH', 'PASS', 'Caminho transacional aprovado.');
-  return true;
+  if (RPC_EXECUTION_DISABLED_UNTIL_QA_GO) {
+    addCheck(
+      checks,
+      'RPC_EXECUTION_DISABLED_UNTIL_QA_GO',
+      'FAIL',
+      'Chamada real da RPC bloqueada ate revisao Architect, QA, migration aplicada em gate separado e GO explicito do Guto.',
+    );
+    ok = false;
+  } else {
+    addCheck(checks, 'PILOT_RPC_EXECUTION_PATH', 'PASS', `Execucao real restrita a ${PILOT_RPC_NAME}.`);
+  }
+
+  return ok;
 }
 
 function validateReadinessReport(checks: Check[]): boolean {
@@ -539,11 +562,16 @@ function buildPlan(catalogRows: Row[], stockRows: Row[], categoryId: string, opt
   });
   const canBuildRpcPayload = rows.length === 1 && Boolean(categoryId) && Boolean(rows[0]?.unit_link);
   const rpcPayloadPreview = canBuildRpcPayload ? buildRpcPayload(rows[0], clean(process.env.CONFIRM_OPERATOR) || clean(getArg('--operator')) || 'DRY_RUN') : null;
+  const executionBlockers = [
+    EXECUTION_DISABLED_UNTIL_TRANSACTIONAL_PATH ? 'EXECUTION_DISABLED_UNTIL_TRANSACTIONAL_PATH' : null,
+    RPC_EXECUTION_DISABLED_UNTIL_QA_GO ? 'RPC_EXECUTION_DISABLED_UNTIL_QA_GO' : null,
+  ].filter(Boolean);
 
   return {
     mode: isExecuteMode() ? 'execute' : 'dry-run',
-    execution_enabled: isExecuteMode() && !EXECUTION_DISABLED_UNTIL_TRANSACTIONAL_PATH,
-    execution_blocker: EXECUTION_DISABLED_UNTIL_TRANSACTIONAL_PATH ? 'EXECUTION_DISABLED_UNTIL_TRANSACTIONAL_PATH' : null,
+    execution_enabled: isExecuteMode() && !EXECUTION_DISABLED_UNTIL_TRANSACTIONAL_PATH && !RPC_EXECUTION_DISABLED_UNTIL_QA_GO,
+    execution_blocker: executionBlockers[0] ?? null,
+    execution_blockers: executionBlockers,
     rpc_ready: false,
     rpc_name: PILOT_RPC_NAME,
     rpc_payload_preview: rpcPayloadPreview,
@@ -628,6 +656,26 @@ function writePartialFailureCreatedIds(createdIds: CreatedIds, errorMessage: str
   });
 }
 
+function applyRpcCreatedIdsResponse(createdIds: CreatedIds, response: RpcCreatedIdsResponse): void {
+  if (!Array.isArray(response.catalog_items) || response.catalog_items.length !== 1) {
+    throw new Error('RPC retornou catalog_items invalido; esperado exatamente 1 item.');
+  }
+  if (!Array.isArray(response.catalog_item_categories) || response.catalog_item_categories.length !== 1) {
+    throw new Error('RPC retornou catalog_item_categories invalido; esperado exatamente 1 vinculo.');
+  }
+  if (!Array.isArray(response.catalog_item_units) || response.catalog_item_units.length !== 1) {
+    throw new Error('RPC retornou catalog_item_units invalido; esperado exatamente 1 vinculo.');
+  }
+  if (!Array.isArray(response.stock_movements) || response.stock_movements.length !== 1) {
+    throw new Error('RPC retornou stock_movements invalido; esperado exatamente 1 movimento.');
+  }
+
+  createdIds.catalog_items = response.catalog_items;
+  createdIds.catalog_item_categories = response.catalog_item_categories;
+  createdIds.catalog_item_units = response.catalog_item_units;
+  createdIds.stock_movements = response.stock_movements;
+}
+
 function getReportPaths(): { preflight: string; plan: string; createdIds: string; summary: string; rpcPayload?: string } {
   if (!isPilotMode()) {
     return {
@@ -647,52 +695,44 @@ function getReportPaths(): { preflight: string; plan: string; createdIds: string
   };
 }
 
-async function executeWrites(plan: Record<string, unknown>, createdIds: CreatedIds): Promise<void> {
+async function executePilotRpc(plan: Record<string, unknown>, createdIds: CreatedIds): Promise<void> {
   if (!isExecuteMode()) return;
+  if (RPC_EXECUTION_DISABLED_UNTIL_QA_GO) {
+    throw new Error('RPC_EXECUTION_DISABLED_UNTIL_QA_GO: execucao real da RPC ainda bloqueada.');
+  }
+  if (!isPilotMode()) {
+    throw new Error('--execute exige filtro piloto.');
+  }
 
   const url = getSupabaseUrl();
   const key = getSupabaseKey();
   if (!url || !key) throw new Error('Supabase nao configurado para --execute.');
 
+  const rows = (plan.rows ?? []) as Array<Record<string, any>>;
+  if (rows.length !== 1) {
+    throw new Error(`RPC piloto exige exatamente 1 item; plano contem ${rows.length}.`);
+  }
+
+  const payload = plan.rpc_payload_preview as RpcPayload | null | undefined;
+  if (!payload) {
+    throw new Error('Payload RPC ausente; abortando execucao.');
+  }
+
   const client = createClient(url, key, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
 
-  const rows = (plan.rows ?? []) as Array<Record<string, any>>;
-  for (const row of rows) {
-    const { data: catalogItem, error: catalogError } = await client
-      .schema('mod_stock')
-      .from('catalog_items')
-      .insert(row.catalog_item)
-      .select('id')
-      .single();
-    if (catalogError) throw new Error(`catalog_items ${row.sku}: ${catalogError.message}`);
-
-    const productId = clean(catalogItem.id);
-    createdIds.catalog_items.push({ source_row: clean(row.source_row), sku: clean(row.sku), id: productId });
-
-    const categoryLink = { catalog_item_id: productId, category_id: row.category_link.category_id };
-    const { error: categoryError } = await client.schema('mod_stock').from('catalog_item_categories').insert(categoryLink);
-    if (categoryError) throw new Error(`catalog_item_categories ${row.sku}: ${categoryError.message}`);
-    createdIds.catalog_item_categories.push(categoryLink);
-
-    if (row.unit_link) {
-      const unitLink = { catalog_item_id: productId, uom_code: row.unit_link.uom_code };
-      const { error: unitError } = await client.schema('mod_stock').from('catalog_item_units').insert(unitLink);
-      if (unitError) throw new Error(`catalog_item_units ${row.sku}: ${unitError.message}`);
-      createdIds.catalog_item_units.push(unitLink);
-    }
-
-    const stockMovement = { ...row.stock_movement, product_id: productId };
-    const { data: movement, error: movementError } = await client
-      .schema('mod_stock')
-      .from('stock_movements')
-      .insert(stockMovement)
-      .select('id')
-      .single();
-    if (movementError) throw new Error(`stock_movements ${row.sku}: ${movementError.message}`);
-    createdIds.stock_movements.push({ source_row: clean(row.source_row), sku: clean(row.sku), id: clean(movement.id), product_id: productId });
+  const { data, error } = await client.schema('mod_stock').rpc('import_non_dof_pilot_item_controlled', { p_payload: payload });
+  if (error) throw new Error(`${PILOT_RPC_NAME}: ${error.message}`);
+  if (!data || typeof data !== 'object' || Array.isArray(data)) {
+    throw new Error('RPC retornou payload invalido; created_ids nao sera gravado.');
   }
+
+  applyRpcCreatedIdsResponse(createdIds, data as RpcCreatedIdsResponse);
+}
+
+async function executeSequentialWritesDisabled(): Promise<void> {
+  throw new Error('Caminho sequencial legado desabilitado; use somente RPC transacional aprovada.');
 }
 
 function writeReports(checks: Check[], plan: Record<string, unknown>, createdIds: CreatedIds, options: { writeCreatedIds?: boolean } = {}): void {
@@ -743,7 +783,7 @@ lot_code: \`${LOT_CODE}\`
 
 - Dry-run e o modo padrao.
 - Execucao real exige \`--execute\`, \`CONFIRM_IMPORT_BATCH\`, \`CONFIRM_COMPANY_ID\`, \`CONFIRM_OPERATOR\` e caminho transacional aprovado.
-- No estado atual, \`--execute\` esta bloqueado por \`EXECUTION_DISABLED_UNTIL_TRANSACTIONAL_PATH\`.
+- No estado atual, \`--execute\` esta bloqueado por \`EXECUTION_DISABLED_UNTIL_TRANSACTIONAL_PATH\` e \`RPC_EXECUTION_DISABLED_UNTIL_QA_GO\`.
 - Dry-run nao sobrescreve \`created_ids\` principal se ele ja contiver IDs reais.
 - Piloto dry-run usa relatorios separados e inclui preview de payload para \`${PILOT_RPC_NAME}\`.
 - Nenhum DOF, lote DOF, product_dimension_balances, Moveis, orcamento, Aparelhado ou Deck madeira/beneficiado faz parte deste plano.
@@ -807,7 +847,7 @@ async function main(): Promise<void> {
     return;
   }
 
-  await executeWrites(plan, createdIds);
+  await executePilotRpc(plan, createdIds);
   writeReports(checks, plan, createdIds);
 }
 

@@ -2,6 +2,10 @@
   "mode": "dry-run",
   "execution_enabled": false,
   "execution_blocker": "EXECUTION_DISABLED_UNTIL_TRANSACTIONAL_PATH",
+  "execution_blockers": [
+    "EXECUTION_DISABLED_UNTIL_TRANSACTIONAL_PATH",
+    "RPC_EXECUTION_DISABLED_UNTIL_QA_GO"
+  ],
   "rpc_ready": false,
   "rpc_name": "mod_stock.import_non_dof_pilot_item_controlled",
   "rpc_payload_preview": null,
