@@ -1,10 +1,9 @@
-import React, { Suspense, lazy } from 'react';
+import React, { Suspense, lazy, useEffect } from 'react';
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
 import { Skeleton } from "@/core/ui/library/skeleton";
 
 // Lazy load unified commercial layout
 const MadereiraComercial = lazy(() => import("@/modules/comercial/crm/nicho/madereira/pages/Comercial.tsx"));
-// const GeneralComercial = lazy(() => import("@/modules/comercial/crm/nicho/madereira/pages/ComercialAlt.tsx")); // Deprecated
 
 const PageLoader = () => (
   <div className="min-h-screen bg-background p-6 space-y-4">
@@ -21,21 +20,27 @@ const PageLoader = () => (
 
 /**
  * CommercialModuleFacade
- * 
+ *
  * Componente "Cérebro" que decide qual interface comercial carregar
  * baseado no contexto da empresa ativa (nicho).
+ *
+ * Estabilização anti-flash: só mostra PageLoader no boot inicial (sem companyId).
+ * Refetches silenciosos posteriores não repintam o skeleton.
  */
 export const CommercialModuleFacade: React.FC = () => {
   const { data: companyData, isLoading } = useCompanyScope();
-
-  if (isLoading) {
-    return <PageLoader />;
-  }
-
-  // Lógica de Roteamento por Nicho
   const businessType = companyData?.companyCode || 'GENERAL';
 
-  console.log(`[CommercialFacade] 🚀 Roteando para nicho: ${businessType} usando Layout Unificado`);
+  useEffect(() => {
+    if (companyData?.companyId) {
+      console.log(`[CommercialFacade] 🚀 Roteando para nicho: ${businessType} usando Layout Unificado`);
+    }
+  }, [businessType, companyData?.companyId]);
+
+  // Skeleton apenas no boot inicial (ainda sem companyId resolvido)
+  if (isLoading && !companyData?.companyId) {
+    return <PageLoader />;
+  }
 
   return (
     <Suspense fallback={<PageLoader />}>
