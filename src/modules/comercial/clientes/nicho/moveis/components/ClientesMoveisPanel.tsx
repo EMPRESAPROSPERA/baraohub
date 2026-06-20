@@ -58,18 +58,41 @@ export const ClientesMoveisPanel: React.FC = () => {
   const [detailsMode, setDetailsMode] = useState<CustomerDetailsMode>('view');
   const [isDetailsOpen, setIsDetailsOpen] = useState(false);
 
+  const [deleteTarget, setDeleteTarget] = useState<Customer | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+
   const openDetails = (customer: Customer, mode: CustomerDetailsMode) => {
     setDetailsCustomer(customer);
     setDetailsMode(mode);
     setIsDetailsOpen(true);
   };
 
-  const isMoveis = companyScope?.companyCode?.toUpperCase() === 'MOVEIS';
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget || !companyScope?.companyId) return;
+    setIsDeleting(true);
+    try {
+      // Soft delete (is_active=false) — alinhado ao filtro do useCustomers
+      // e ao isolamento por hub_company_id (escopo Móveis apenas).
+      const { error } = await supabase
+        .from(TABLES.CRM_CUSTOMERS)
+        .update({ is_active: false })
+        .eq('id', deleteTarget.id)
+        .eq('hub_company_id', companyScope.companyId);
 
-  const { data: customers = [], isLoading } = useCustomers(companyScope?.companyId);
+      if (error) throw error;
 
-  const filtered = useMemo(() => {
-    if (!search.trim()) return customers;
+      toast.success('Cliente excluído');
+      setDeleteTarget(null);
+      queryClient.invalidateQueries({ queryKey: ['customers'] });
+      queryClient.invalidateQueries({ queryKey: ['customers', companyScope.companyId] });
+    } catch (err: any) {
+      console.error('[ClientesMoveisPanel] Erro ao excluir cliente:', err);
+      toast.error(err?.message || 'Não foi possível excluir o cliente');
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
     const q = search.toLowerCase();
     return customers.filter((c: Customer) => {
       return (
