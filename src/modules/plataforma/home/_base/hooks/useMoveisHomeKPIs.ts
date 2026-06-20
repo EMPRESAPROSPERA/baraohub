@@ -67,6 +67,7 @@ export const useMoveisHomeKPIs = (companyId: string | null, enabled: boolean) =>
         receivable,
         reunioes,
         acoes,
+        stockItems,
       ] = await Promise.all([
         // Orçamentos no mês
         supabase
