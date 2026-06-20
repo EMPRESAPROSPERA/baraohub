@@ -82,58 +82,17 @@ export const AppShell = () => {
             </ProtectedRoute>
           } />
 
-          {/* Rotas do módulo Comercial com URLs específicas para cada aba */}
+          {/* Rotas do módulo Comercial — wildcard único mantém o Facade montado
+              entre navegações de aba (evita flashes de skeleton).
+              Rotas específicas declaradas mais abaixo (CRM, vendas, indicadores,
+              pdf-designer, document-editor, atendimento-live) têm prioridade pelo
+              ranking do React Router v6. */}
           <Route path={ROUTES.COMERCIAL} element={
             <ProtectedRoute>
               <Pages.Comercial />
             </ProtectedRoute>
           } />
-          <Route path={`${ROUTES.COMERCIAL}/indicadores`} element={
-            <ProtectedRoute>
-              <Pages.Comercial />
-            </ProtectedRoute>
-          } />
-          <Route path={`${ROUTES.COMERCIAL}/atendimento`} element={
-            <ProtectedRoute>
-              <Pages.Comercial />
-            </ProtectedRoute>
-          } />
-          <Route path={`${ROUTES.COMERCIAL}/contatos`} element={
-            <ProtectedRoute>
-              <Pages.Comercial />
-            </ProtectedRoute>
-          } />
-          <Route path={`${ROUTES.COMERCIAL}/leads`} element={
-            <ProtectedRoute>
-              <Pages.Comercial />
-            </ProtectedRoute>
-          } />
-          <Route path={`${ROUTES.COMERCIAL}/crm`} element={
-            <ProtectedRoute>
-              <Pages.Comercial />
-            </ProtectedRoute>
-          } />
-          <Route path={`${ROUTES.COMERCIAL}/clientes`} element={
-            <ProtectedRoute>
-              <Pages.Comercial />
-            </ProtectedRoute>
-          } />
-          <Route path={`${ROUTES.COMERCIAL}/orcamentos/*`} element={
-            <ProtectedRoute>
-              <Pages.Comercial />
-            </ProtectedRoute>
-          } />
-          <Route path={`${ROUTES.COMERCIAL}/disparo-em-massa`} element={
-            <ProtectedRoute>
-              <Pages.Comercial />
-            </ProtectedRoute>
-          } />
-          <Route path={`${ROUTES.COMERCIAL}/templates-pdf`} element={
-            <ProtectedRoute>
-              <Pages.Comercial />
-            </ProtectedRoute>
-          } />
-          <Route path={`${ROUTES.COMERCIAL}/configuracoes`} element={
+          <Route path={`${ROUTES.COMERCIAL}/*`} element={
             <ProtectedRoute>
               <Pages.Comercial />
             </ProtectedRoute>
