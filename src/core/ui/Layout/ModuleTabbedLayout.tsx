@@ -33,6 +33,11 @@ interface ModuleTabbedLayoutProps {
    */
   headerActions?: React.ReactNode;
   /**
+   * Layout mode for the header. 'centered' (default) centers tabs and absolute-positions actions on the right.
+   * 'split' uses a justify-between flex layout so tabs sit on the left and actions on the right without overlap.
+   */
+  headerLayout?: 'centered' | 'split';
+  /**
    * Optional class functionality
    */
   className?: string;
