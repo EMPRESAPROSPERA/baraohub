@@ -15,9 +15,21 @@ import { Button } from '@/core/ui/library/button';
 import { Card } from '@/core/ui/library/card';
 import { Badge } from '@/core/ui/library/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/core/ui/library/table';
-import { Loader2, Search, UserPlus, Users, MapPin, Mail, Phone, Eye, Pencil } from 'lucide-react';
+import { Loader2, Search, UserPlus, Users, MapPin, Mail, Phone, Eye, Pencil, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { CustomerDetailsModal, type CustomerDetailsMode } from './CustomerDetailsModal';
+import { supabase } from '@/core/lib/supabase';
+import { TABLES } from '@/core/utils/supabase-tables';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/core/ui/library/alert-dialog';
 
 const formatDocument = (doc?: string | null, type?: string | null) => {
   if (!doc) return '—';
