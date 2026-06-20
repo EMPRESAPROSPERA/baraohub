@@ -307,6 +307,7 @@ export const SalesModule = () => {
           activeTab={currentTab}
           onTabChange={handleTabChange}
           headerActions={headerAction}
+          headerLayout="split"
        />
 
       {/* Dialog Unificado para Madeira e Móveis */}
