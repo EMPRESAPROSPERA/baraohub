@@ -374,9 +374,23 @@ const Configuracoes = () => {
         }
       });
 
-      if (error) throw error;
-      if (data.error) throw new Error(data.error);
-      
+      if (error) {
+        // supabase.functions.invoke não expõe o body em erros não-2xx.
+        // Lemos manualmente para mostrar a mensagem real vinda do edge function.
+        let msg = error.message;
+        try {
+          const ctx = (error as unknown as { context?: Response }).context;
+          if (ctx && typeof ctx.json === 'function') {
+            const body = await ctx.clone().json();
+            if (body?.error) msg = body.error;
+          }
+        } catch {
+          // mantém msg padrão
+        }
+        throw new Error(msg);
+      }
+      if (data?.error) throw new Error(data.error);
+
       return data;
     },
     onSuccess: () => {
@@ -394,6 +408,7 @@ const Configuracoes = () => {
       });
     }
   });
+
 
   // Freeze/Unfreeze user mutation
   const toggleUserStatusMutation = useMutation({
