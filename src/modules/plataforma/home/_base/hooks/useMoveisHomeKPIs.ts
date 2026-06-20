@@ -154,6 +154,13 @@ export const useMoveisHomeKPIs = (companyId: string | null, enabled: boolean) =>
           .from("mod_gestao_planos_acao")
           .select("id, status")
           .eq("hub_company_id", companyId),
+
+        // Estoque (catálogo ativo)
+        supabase
+          .from("vw_mod_stock_catalog_items")
+          .select("stock_quantity, sale_price, min_stock, is_active")
+          .eq("hub_company_id", companyId)
+          .eq("is_active", true),
       ]);
 
       // Comercial / Orçamentos
