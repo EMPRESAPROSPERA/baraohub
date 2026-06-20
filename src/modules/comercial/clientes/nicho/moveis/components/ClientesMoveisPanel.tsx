@@ -142,17 +142,18 @@ export const ClientesMoveisPanel: React.FC = () => {
           <Table>
             <TableHeader className="sticky top-0 bg-muted/60 backdrop-blur z-10">
               <TableRow>
-                <TableHead className="w-[28%]">Cliente</TableHead>
-                <TableHead className="w-[16%]">Documento</TableHead>
+                <TableHead className="w-[24%]">Cliente</TableHead>
+                <TableHead className="w-[14%]">Documento</TableHead>
                 <TableHead className="w-[18%]">Contato</TableHead>
-                <TableHead className="w-[24%]">Localização</TableHead>
-                <TableHead className="w-[14%] text-right">Cadastrado em</TableHead>
+                <TableHead className="w-[20%]">Localização</TableHead>
+                <TableHead className="w-[12%] text-right">Cadastrado em</TableHead>
+                <TableHead className="w-[12%] text-right">Ações</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {isLoading && (
                 <TableRow>
-                  <TableCell colSpan={5} className="h-32 text-center text-muted-foreground">
+                  <TableCell colSpan={6} className="h-32 text-center text-muted-foreground">
                     <Loader2 className="h-5 w-5 animate-spin inline mr-2" />
                     Carregando clientes...
                   </TableCell>
@@ -160,7 +161,7 @@ export const ClientesMoveisPanel: React.FC = () => {
               )}
               {!isLoading && filtered.length === 0 && (
                 <TableRow>
-                  <TableCell colSpan={5} className="h-32 text-center text-muted-foreground">
+                  <TableCell colSpan={6} className="h-32 text-center text-muted-foreground">
                     {search ? 'Nenhum cliente encontrado para a busca.' : 'Nenhum cliente cadastrado ainda.'}
                   </TableCell>
                 </TableRow>
