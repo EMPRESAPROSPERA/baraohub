@@ -84,16 +84,17 @@ export class StockRepository {
 
     const { data: items, error } = await supabase
       .from('vw_mod_stock_catalog_items')
-      .select('id, cost_price, sell_price, current_stock, min_stock')
-      .eq('hub_company_id', companyId);
+      .select('id, cost_price, sale_price, stock_quantity, min_stock, is_active')
+      .eq('hub_company_id', companyId)
+      .eq('is_active', true);
 
     if (error) throw error;
 
     return {
       totalProducts: items?.length || 0,
-      totalCost: items?.reduce((s, i) => s + ((i.cost_price || 0) * (i.current_stock || 0)), 0) || 0,
-      totalSell: items?.reduce((s, i) => s + ((i.sell_price || 0) * (i.current_stock || 0)), 0) || 0,
-      criticalProducts: items?.filter(i => (i.current_stock || 0) <= (i.min_stock || 0)).length || 0,
+      totalCost: items?.reduce((s, i: any) => s + (Number(i.cost_price) || 0) * (Number(i.stock_quantity) || 0), 0) || 0,
+      totalSell: items?.reduce((s, i: any) => s + (Number(i.sale_price) || 0) * (Number(i.stock_quantity) || 0), 0) || 0,
+      criticalProducts: items?.filter((i: any) => (Number(i.stock_quantity) || 0) <= (Number(i.min_stock) || 0)).length || 0,
     };
   }
 
