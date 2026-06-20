@@ -24,6 +24,7 @@ export interface MoveisHomeKPIs {
   logistica: { entregas: number; entregues: number; pendentes: number };
   rh: { employees: number };
   financeiro: { monthlyRevenueK: number; targetProgress: number /* % */; receivableK: number };
+  estoque: { totalProducts: number; totalSellK: number; criticalProducts: number };
 }
 
 const EMPTY: MoveisHomeKPIs = {
@@ -33,6 +34,7 @@ const EMPTY: MoveisHomeKPIs = {
   logistica: { entregas: 0, entregues: 0, pendentes: 0 },
   rh: { employees: 0 },
   financeiro: { monthlyRevenueK: 0, targetProgress: 0, receivableK: 0 },
+  estoque: { totalProducts: 0, totalSellK: 0, criticalProducts: 0 },
 };
 
 export const useMoveisHomeKPIs = (companyId: string | null, enabled: boolean) => {
