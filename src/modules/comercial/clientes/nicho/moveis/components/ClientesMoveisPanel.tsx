@@ -209,6 +209,28 @@ export const ClientesMoveisPanel: React.FC = () => {
                   <TableCell className="text-right text-xs text-muted-foreground">
                     {c.created_at ? new Date(c.created_at).toLocaleDateString('pt-BR') : '—'}
                   </TableCell>
+                  <TableCell className="text-right">
+                    <div className="flex items-center justify-end gap-1">
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        className="h-7 w-7 p-0"
+                        title="Visualizar cliente"
+                        onClick={() => openDetails(c, 'view')}
+                      >
+                        <Eye className="h-3.5 w-3.5" />
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        className="h-7 w-7 p-0 text-primary hover:text-primary"
+                        title="Editar cliente"
+                        onClick={() => openDetails(c, 'edit')}
+                      >
+                        <Pencil className="h-3.5 w-3.5" />
+                      </Button>
+                    </div>
+                  </TableCell>
                 </TableRow>
               ))}
             </TableBody>
