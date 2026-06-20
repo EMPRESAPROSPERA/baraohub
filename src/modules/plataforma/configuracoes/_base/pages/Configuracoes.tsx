@@ -454,23 +454,35 @@ const Configuracoes = () => {
   const approveUserMutation = useMutation({
     mutationFn: async ({ userId, companyId }: { userId: string; companyId: string }) => {
       const { data: user } = await supabase.auth.getUser();
+
+      // 1) Aprova o perfil e fixa a empresa hub do usuário
       const { error: profileError } = await supabase
         .from(TABLES.PROFILES)
         .update({
           status: 'approved',
           approved_at: new Date().toISOString(),
-          approved_by: user.user?.id
+          approved_by: user.user?.id,
+          hub_company_id: companyId,
         })
         .eq('user_id', userId);
 
       if (profileError) throw profileError;
 
+      // 2) Garante exclusividade: remove vínculos anteriores
+      const { error: deleteError } = await supabase
+        .from(TABLES.CORE_USER_COMPANIES)
+        .delete()
+        .eq('user_id', userId);
+
+      if (deleteError) throw deleteError;
+
+      // 3) Cria o vínculo único com a empresa selecionada pelo admin
       const { error: companyError } = await supabase
         .from(TABLES.CORE_USER_COMPANIES)
         .insert({
           user_id: userId,
           company_id: companyId,
-          is_default: true
+          is_default: true,
         });
 
       if (companyError) throw companyError;
@@ -1283,7 +1295,7 @@ const Configuracoes = () => {
                                 <TableBody>
                                   {currentCompanyUsers.map((user) => (
                                     <TableRow key={user.id} className="border-border hover:bg-muted/20">
-                                      <TableCell className="font-medium pl-6 text-foreground">{user.name}</TableCell>
+                                      <TableCell className="font-medium pl-6 text-foreground">{getProfileDisplayName(user) || 'Sem nome'}</TableCell>
                                       <TableCell className="text-muted-foreground">{user.email}</TableCell>
                                       <TableCell>
                                         <Badge variant="outline" className="border-border bg-background text-foreground">
@@ -1478,7 +1490,7 @@ const Configuracoes = () => {
                            {allUsers?.filter(user => user.status === 'pending').map((user) => (
                              <div key={user.id} className="flex items-center justify-between p-4 border rounded-lg bg-card">
                                <div className="flex-1">
-                                 <h4 className="font-medium">{user.name}</h4>
+                                 <h4 className="font-medium">{getProfileDisplayName(user) || 'Sem nome'}</h4>
                                  <p className="text-sm text-muted-foreground">{user.email}</p>
                                  <p className="text-xs text-muted-foreground">Função: {user.role}</p>
                                </div>
@@ -1508,7 +1520,7 @@ const Configuracoes = () => {
                                            <div className="grid grid-cols-2 gap-4">
                                              <div>
                                                <Label className="text-xs text-muted-foreground">Nome</Label>
-                                               <p className="text-sm font-medium">{user.name || 'N/A'}</p>
+                                               <p className="text-sm font-medium">{getProfileDisplayName(user) || 'Sem nome'}</p>
                                              </div>
                                              <div>
                                                <Label className="text-xs text-muted-foreground">E-mail</Label>
