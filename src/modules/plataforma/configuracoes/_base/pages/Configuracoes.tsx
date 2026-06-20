@@ -106,6 +106,8 @@ const Configuracoes = () => {
   const [selectedUserId, setSelectedUserId] = useState("");
   const [selectedUserRole, setSelectedUserRole] = useState("");
   const [selectedUserCompanies, setSelectedUserCompanies] = useState<string[]>([]);
+  const [selectedUserFirstName, setSelectedUserFirstName] = useState("");
+  const [selectedUserLastName, setSelectedUserLastName] = useState("");
   const [selectedCompany, setSelectedCompany] = useState("");
   const { theme, setTheme } = useTheme();
   const { isSidebarVisible, setSidebarVisible } = useSidebarPreference();
