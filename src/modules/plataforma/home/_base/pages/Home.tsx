@@ -41,6 +41,7 @@ import {
 import grupoBaraoLogo from "@/assets/grupo-barao-logo.png";
 import { useDashboardMetrics, useDashboardNotifications, useUserProfile } from "@/modules/plataforma/home/_base/hooks/useDashboardData";
 import { useModuleKPIs } from "@/modules/plataforma/home/_base/hooks/useHomeData";
+import { useMoveisHomeKPIs } from "@/modules/plataforma/home/_base/hooks/useMoveisHomeKPIs";
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
 import { COMPANY_CODES } from "@/core/constants/companies";
 import { MadeirasHelpActions } from "@/modules/plataforma/home/_base/components/MadeirasHelpActions";
@@ -96,13 +97,19 @@ const Dashboard = () => {
   const { data: metrics } = useDashboardMetrics(companyId, companyScope.role);
   const { data: notifications } = useDashboardNotifications(companyScope.userId || null);
   const { data: moduleKPIs } = useModuleKPIs(companyId, companyScope.role);
-  
+
+  // Móveis: KPIs específicos do nicho (não afeta Madeiras)
+  const isMoveis = selectedCompany?.code === COMPANY_CODES.MOVEIS;
+  const { data: moveisKPIs } = useMoveisHomeKPIs(companyId, isMoveis);
+
   console.log('[Dashboard] 📊 Dados recebidos:', {
     'metrics': metrics,
     'moduleKPIs': moduleKPIs,
     'moduleKPIs.gestaoInterna': moduleKPIs?.gestaoInterna,
     'moduleKPIs.comercial': moduleKPIs?.comercial,
-    'moduleKPIs.logistica': moduleKPIs?.logistica
+    'moduleKPIs.logistica': moduleKPIs?.logistica,
+    'isMoveis': isMoveis,
+    'moveisKPIs': moveisKPIs,
   });
 
   // Memoizar módulos para evitar recriação em cada render (mantido para compatibilidade)
@@ -285,6 +292,140 @@ const Dashboard = () => {
     // ...(isAdmin && companyId === "f7e8d9c0-1234-5678-9abc-def012345678" ? [{ ... }] : [])
   ], [moduleKPIs, isAdmin, companyId]); // Dependência dos KPIs, status admin e companyId
 
+  // ─────────────────────────────────────────────────────────────────────────
+  // KPIs específicos da Barão dos Móveis (não afeta Madeiras).
+  // Substituem métricas defasadas/hard-coded (NPS, Presença, H.E., P.E., NaN%)
+  // por dados reais do fluxo Móveis: Orçamentos, Produção, Logística, Financeiro.
+  // ─────────────────────────────────────────────────────────────────────────
+  const modulesMoveis = useMemo(() => [
+    {
+      id: "gestao-interna",
+      title: "Gestão Interna",
+      description: "Reuniões, atas e plano de ação",
+      icon: Calendar,
+      route: "/gestao-interna",
+      kpis: [
+        `Reuniões: ${moveisKPIs?.gestaoInterna.reunioes ?? 0}`,
+        `Ações: ${moveisKPIs?.gestaoInterna.acoes ?? 0}`,
+        `Concluídas: ${moveisKPIs?.gestaoInterna.concluidas ?? 0}%`,
+      ],
+      active: true,
+      options: [
+        { name: "Reuniões", description: "Missão e one-on-one", icon: Users, connections: ["rh"] },
+        { name: "Atas", description: "Registro de reuniões", icon: FileText, connections: ["rh"] },
+        { name: "Plano de Ação", description: "5W2H e acompanhamento", icon: CheckCircle, connections: ["producao", "comercial"] },
+        { name: "Relatórios IA", description: "Insights e análises", icon: BarChart3, connections: ["relatorios"] },
+      ],
+    },
+    {
+      id: "comercial",
+      title: "Comercial",
+      description: "Orçamentos, atendimento e pós-venda",
+      icon: Users,
+      route: "/comercial",
+      kpis: [
+        `Orçamentos: ${moveisKPIs?.comercial.orcamentos ?? 0}`,
+        `Aprovados: ${moveisKPIs?.comercial.aprovados ?? 0}`,
+        `Aprovação: ${moveisKPIs?.comercial.aprovacao ?? 0}%`,
+      ],
+      active: true,
+      options: [
+        { name: "Orçamentos", description: "Geração de propostas", icon: FileText, connections: ["financeiro", "producao"] },
+        { name: "Atendimento", description: "Suporte ao cliente", icon: Phone, connections: ["rh"] },
+        { name: "Pós-venda", description: "Acompanhamento pós-entrega", icon: CheckCircle, connections: ["logistica"] },
+      ],
+    },
+    {
+      id: "producao",
+      title: "Produção",
+      description: "Acabamento e controle de qualidade",
+      icon: Factory,
+      route: "/producao",
+      kpis: [
+        `Em Prod: ${moveisKPIs?.producao.inProduction ?? 0}`,
+        `Concluídas: ${moveisKPIs?.producao.delivered ?? 0}`,
+        `Prazo: ${moveisKPIs?.producao.onTimeDelivery ?? 0}%`,
+      ],
+      active: true,
+      options: [
+        { name: "Controle de Produção", description: "Acompanhamento de etapas", icon: Cog, connections: ["logistica"] },
+        { name: "Qualidade", description: "Inspeção e testes", icon: CheckCircle, connections: ["comercial"] },
+        { name: "Cronograma", description: "Prazos e entregas", icon: Clock, connections: ["comercial", "logistica"] },
+      ],
+    },
+    {
+      id: "logistica",
+      title: "Logística",
+      description: "Entregas e roteirização",
+      icon: Truck,
+      route: "/logistica",
+      kpis: [
+        `Entregas: ${moveisKPIs?.logistica.entregas ?? 0}`,
+        `Entregues: ${moveisKPIs?.logistica.entregues ?? 0}`,
+        `Pendentes: ${moveisKPIs?.logistica.pendentes ?? 0}`,
+      ],
+      active: true,
+      options: [
+        { name: "Rotas", description: "Otimização de entregas", icon: Truck, connections: ["comercial"] },
+        { name: "Rastreamento", description: "Acompanhamento em tempo real", icon: Search, connections: ["comercial"] },
+        { name: "Frota", description: "Gestão de veículos", icon: Cog, connections: ["financeiro"] },
+      ],
+    },
+    {
+      id: "rh",
+      title: "Recursos Humanos",
+      description: "Gestão de pessoas",
+      icon: UserCheck,
+      route: "/rh",
+      kpis: [
+        `Colaboradores: ${moveisKPIs?.rh.employees ?? 0}`,
+      ],
+      active: true,
+      options: [
+        { name: "Funcionários", description: "Cadastro e gestão", icon: Users, connections: ["producao"] },
+        { name: "Folha", description: "Salários e benefícios", icon: MoneyIcon, connections: ["financeiro"] },
+      ],
+    },
+    {
+      id: "estoque",
+      title: "Produtos",
+      description: "Catálogo, Estoque e Movimentações",
+      icon: Package,
+      route: "/produtos/catalogo",
+      kpis: [
+        `Peças: ${moduleKPIs?.estoque.totalPieces || 0}`,
+        `Baixo: ${moduleKPIs?.estoque.lowStock ?? 0}`,
+      ],
+      active: true,
+      options: [
+        { name: "Inventário", description: "Controle de produtos", icon: Package, connections: ["comercial"] },
+        { name: "Alertas", description: "Estoque mínimo/máximo", icon: AlertTriangle, connections: [] },
+        { name: "Movimentações", description: "Entradas e saídas", icon: ArrowRight, connections: ["logistica", "producao"] },
+      ],
+    },
+    {
+      id: "financeiro",
+      title: "Financeiro",
+      description: "Fluxo de caixa e DRE",
+      icon: DollarSign,
+      route: "/financeiro",
+      kpis: [
+        `Receita: R$ ${(moveisKPIs?.financeiro.monthlyRevenueK ?? 0).toFixed(1)}k`,
+        `Meta: ${moveisKPIs?.financeiro.targetProgress ?? 0}%`,
+        `A Receber: R$ ${(moveisKPIs?.financeiro.receivableK ?? 0).toFixed(1)}k`,
+      ],
+      active: true,
+      options: [
+        { name: "Fluxo de Caixa", description: "Entradas e saídas", icon: MoneyIcon, connections: ["comercial"] },
+        { name: "Contas a Pagar", description: "Fornecedores e despesas", icon: FileText, connections: [] },
+        { name: "Contas a Receber", description: "Clientes e vendas", icon: CheckCircle, connections: ["comercial"] },
+        { name: "DRE", description: "Demonstração de resultados", icon: BarChart, connections: ["relatorios"] },
+      ],
+    },
+  ], [moveisKPIs, moduleKPIs?.estoque.totalPieces, moduleKPIs?.estoque.lowStock]);
+
+  const displayModules = isMoveis ? modulesMoveis : modules;
+
   // P0 fix 27/04/2026: usuário sem empresa vinculada vê card amigável
   // em vez da tela de "Erro inesperado" que ocorria quando metrics/KPIs
   // tentavam consultar com companyId nulo.
@@ -410,7 +551,7 @@ const Dashboard = () => {
             })()}
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {modules.map((module) => (
+            {displayModules.map((module) => (
               <Collapsible 
                 key={module.id}
                 open={expandedModule === module.id}
@@ -485,7 +626,7 @@ const Dashboard = () => {
                             <h5 className="font-semibold text-xs text-muted-foreground mb-2">Integra com:</h5>
                             <div className="flex flex-wrap gap-1">
                               {Array.from(new Set(module.options.flatMap(option => option.connections))).map((connection) => {
-                                const connectedModule = modules.find(m => m.id === connection);
+                                const connectedModule = displayModules.find(m => m.id === connection);
                                 return connectedModule ? (
                                   <Badge key={connection} variant="outline" className="text-xs">
                                     {connectedModule.title}
