@@ -15,8 +15,9 @@ import { Button } from '@/core/ui/library/button';
 import { Card } from '@/core/ui/library/card';
 import { Badge } from '@/core/ui/library/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/core/ui/library/table';
-import { Loader2, Search, UserPlus, Users, MapPin, Mail, Phone } from 'lucide-react';
+import { Loader2, Search, UserPlus, Users, MapPin, Mail, Phone, Eye, Pencil } from 'lucide-react';
 import { toast } from 'sonner';
+import { CustomerDetailsModal, type CustomerDetailsMode } from './CustomerDetailsModal';
 
 const formatDocument = (doc?: string | null, type?: string | null) => {
   if (!doc) return '—';
