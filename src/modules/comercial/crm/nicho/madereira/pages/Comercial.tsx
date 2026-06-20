@@ -138,28 +138,38 @@ const Comercial: React.FC = () => {
     navigate(`/comercial/${route}`);
   };
 
-  // Invalidar cache quando trocar empresa
+  // Invalidar cache apenas quando trocar de empresa (não no primeiro mount).
+  // Evita reabrir loading dos filhos recém-populados pelo SalesModule.
+  const previousCompanyIdRef = useRef<string | null>(null);
   useEffect(() => {
-    if (companyScopeData.companyId) {
+    const currentId = companyScopeData.companyId;
+    const previousId = previousCompanyIdRef.current;
+
+    if (currentId && previousId && currentId !== previousId) {
       console.log('[Comercial] 🔄 Empresa mudou - invalidando cache:', {
-        companyId: companyScopeData.companyId,
+        from: previousId,
+        to: currentId,
         companyCode: companyScopeData.companyCode
       });
-      
-      // Invalidar apenas queries específicas do módulo comercial
-      queryClient.invalidateQueries({ queryKey: ['quotations', companyScopeData.companyId] });
-      queryClient.invalidateQueries({ queryKey: ['quotes', companyScopeData.companyId] });
-      queryClient.invalidateQueries({ queryKey: ['customers', companyScopeData.companyId] });
-      queryClient.invalidateQueries({ queryKey: ['commercial_leads', companyScopeData.companyId] });
+      queryClient.invalidateQueries({ queryKey: ['quotations', currentId] });
+      queryClient.invalidateQueries({ queryKey: ['quotes', currentId] });
+      queryClient.invalidateQueries({ queryKey: ['customers', currentId] });
+      queryClient.invalidateQueries({ queryKey: ['commercial_leads', currentId] });
     }
-  }, [companyScopeData.companyId, queryClient]);
+
+    if (currentId) {
+      previousCompanyIdRef.current = currentId;
+    }
+  }, [companyScopeData.companyId, companyScopeData.companyCode, queryClient]);
 
   // Log para debug: qual módulo está sendo renderizado
   useEffect(() => {
-    console.log('[Comercial] 🎯 Módulo de Orçamentos Ativo:', {
-      companyCode: companyScopeData.companyCode,
-      modulo: 'SalesModule (Generic Interface)'
-    });
+    if (companyScopeData.companyCode) {
+      console.log('[Comercial] 🎯 Módulo de Orçamentos Ativo:', {
+        companyCode: companyScopeData.companyCode,
+        modulo: 'SalesModule (Generic Interface)'
+      });
+    }
   }, [companyScopeData.companyCode]);
 
   // Redirecionar se estiver na rota base
@@ -168,16 +178,6 @@ const Comercial: React.FC = () => {
       navigate('/comercial/indicadores', { replace: true });
     }
   }, [location.pathname, navigate]);
-
-  // Debug: Log loading state
-  useEffect(() => {
-    console.log('[Comercial] 🔄 Scope Status:', {
-      isLoading: companyScopeLoading,
-      companyId: companyScopeData.companyId,
-      companyCode: companyScopeData.companyCode,
-      companies: companies.length
-    });
-  }, [companyScopeLoading, companyScopeData.companyId]);
 
   if (companyScopeLoading) {
     return (
