@@ -164,16 +164,23 @@ export const useCompanyScope = () => {
     return companiesList.find(c => c.id === effectiveCompanyId)?.code || contextQuery.data?.defaultCompanyCode || null;
   }, [effectiveCompanyId, companiesList, contextQuery.data]);
 
+  // Estabilizar referência de `data` para evitar re-renders/effects em cascata
+  const userIdValue = contextQuery.data?.userId || realUserQuery.data?.id || '';
+  const statusValue = contextQuery.data?.status;
+  const isImpersonatingValue = !!(impersonatedRole || impersonatedUserId);
+
+  const data = useMemo(() => ({
+    userId: userIdValue,
+    companyId: effectiveCompanyId,
+    companyCode: effectiveCompanyCode,
+    role: effectiveRole,
+    status: statusValue,
+    isImpersonating: isImpersonatingValue,
+  }), [userIdValue, effectiveCompanyId, effectiveCompanyCode, effectiveRole, statusValue, isImpersonatingValue]);
+
   // Return stable public API (no breaking changes)
   return {
-    data: {
-      userId: contextQuery.data?.userId || realUserQuery.data?.id || '',
-      companyId: effectiveCompanyId,
-      companyCode: effectiveCompanyCode,
-      role: effectiveRole,
-      status: contextQuery.data?.status,
-      isImpersonating: !!(impersonatedRole || impersonatedUserId)
-    },
+    data,
     isLoading: contextQuery.isLoading || realUserQuery.isLoading,
     isCompanyScopeReady: !contextQuery.isLoading && !!effectiveRole,
     isAdmin: isAdminEffective,
