@@ -137,9 +137,10 @@ export const SalesModule = () => {
           {isFurniture && (
             <>
               <Button
-                variant="outline"
+                variant="default"
+                size="sm"
                 onClick={() => setIsConsultaClienteOpen(true)}
-                className="h-8 px-4 shadow-sm hover:shadow-md transition-all font-bold text-[11px] uppercase tracking-wide gap-2"
+                className="h-8 bg-gradient-to-r from-primary to-primary/80 hover:from-primary/90 hover:to-primary text-[11px] font-bold uppercase tracking-wider gap-2 shadow-sm"
               >
                 <Search className="h-3.5 w-3.5" />
                 Consulta de Cliente
@@ -159,14 +160,16 @@ export const SalesModule = () => {
               />
             </>
           )}
-          <Button 
+          <Button
+            size="sm"
             onClick={() => open()}
-            className="h-8 px-4 shadow-sm hover:shadow-md transition-all font-bold text-[11px] uppercase tracking-wide"
+            className="h-8 bg-gradient-to-r from-primary to-primary/80 hover:from-primary/90 hover:to-primary text-[11px] font-bold uppercase tracking-wider shadow-sm"
           >
             Novo Orçamento
           </Button>
       </div>
   );
+
 
   // Define tabs configuration
   const tabs = [
@@ -304,6 +307,7 @@ export const SalesModule = () => {
           activeTab={currentTab}
           onTabChange={handleTabChange}
           headerActions={headerAction}
+          headerLayout="split"
        />
 
       {/* Dialog Unificado para Madeira e Móveis */}

@@ -33,6 +33,11 @@ interface ModuleTabbedLayoutProps {
    */
   headerActions?: React.ReactNode;
   /**
+   * Layout mode for the header. 'centered' (default) centers tabs and absolute-positions actions on the right.
+   * 'split' uses a justify-between flex layout so tabs sit on the left and actions on the right without overlap.
+   */
+  headerLayout?: 'centered' | 'split';
+  /**
    * Optional class functionality
    */
   className?: string;
@@ -44,8 +49,10 @@ export function ModuleTabbedLayout({
   activeTab,
   onTabChange,
   headerActions,
+  headerLayout = 'centered',
   className
 }: ModuleTabbedLayoutProps) {
+  const isSplit = headerLayout === 'split';
   return (
     <div className={cn("h-full flex flex-col", className)}>
       <Tabs 
@@ -57,8 +64,14 @@ export function ModuleTabbedLayout({
         {/* Header Compartilhado Moderno */}
         <Card className="border-0 shadow-none bg-muted/10 overflow-hidden shrink-0 mb-0 rounded-none border-t-0">
           <CardHeader className="px-4 pt-3 pb-0 border-b border-border/30 bg-transparent relative">
-            <div className="flex flex-col md:flex-row items-end justify-center w-full min-h-[44px]">
-               <TabsList className="bg-transparent h-auto p-0 gap-4 w-full md:w-auto flex justify-start md:justify-center">
+            <div className={cn(
+              "flex flex-col md:flex-row items-end w-full min-h-[44px] gap-2",
+              isSplit ? "md:justify-between" : "justify-center"
+            )}>
+               <TabsList className={cn(
+                 "bg-transparent h-auto p-0 gap-4 w-full md:w-auto flex justify-start",
+                 isSplit ? "md:justify-start" : "md:justify-center"
+               )}>
                  {tabs.map((tab) => {
                    const Icon = tab.icon;
                    return (
@@ -75,13 +88,19 @@ export function ModuleTabbedLayout({
                </TabsList>
                
                {headerActions && (
-                 <div className="mb-2 md:mb-0 md:absolute md:right-4 md:top-1/2 md:-translate-y-1/2 flex items-center">
+                 <div className={cn(
+                   "mb-2 md:mb-0 flex items-center",
+                   isSplit
+                     ? "md:mb-2"
+                     : "md:absolute md:right-4 md:top-1/2 md:-translate-y-1/2"
+                 )}>
                    {headerActions}
                  </div>
                )}
              </div>
           </CardHeader>
         </Card>
+
 
         <div className="flex-1 overflow-hidden relative">
           {tabs.map((tab) => (
