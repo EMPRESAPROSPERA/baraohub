@@ -135,19 +135,29 @@ export const SalesModule = () => {
   const headerAction = (
      <div className="hidden md:flex items-center gap-2">
           {isFurniture && (
-            <NewCustomerModal
-              open={isNewCustomerOpen}
-              onOpenChange={setIsNewCustomerOpen}
-              onCustomerCreated={() => {
-                queryClient.invalidateQueries({ queryKey: ['customers', companyScopeData?.companyId] });
-                queryClient.invalidateQueries({ queryKey: ['customers'] });
-              }}
-              onCustomerCreatedFull={(customer: Customer) => {
-                queryClient.invalidateQueries({ queryKey: ['customers', companyScopeData?.companyId] });
-                queryClient.invalidateQueries({ queryKey: ['customers'] });
-                toast.success(`Cliente ${customer.name} cadastrado`);
-              }}
-            />
+            <>
+              <Button
+                variant="outline"
+                onClick={() => setIsConsultaClienteOpen(true)}
+                className="h-8 px-4 shadow-sm hover:shadow-md transition-all font-bold text-[11px] uppercase tracking-wide gap-2"
+              >
+                <Search className="h-3.5 w-3.5" />
+                Consulta de Cliente
+              </Button>
+              <NewCustomerModal
+                open={isNewCustomerOpen}
+                onOpenChange={setIsNewCustomerOpen}
+                onCustomerCreated={() => {
+                  queryClient.invalidateQueries({ queryKey: ['customers', companyScopeData?.companyId] });
+                  queryClient.invalidateQueries({ queryKey: ['customers'] });
+                }}
+                onCustomerCreatedFull={(customer: Customer) => {
+                  queryClient.invalidateQueries({ queryKey: ['customers', companyScopeData?.companyId] });
+                  queryClient.invalidateQueries({ queryKey: ['customers'] });
+                  toast.success(`Cliente ${customer.name} cadastrado`);
+                }}
+              />
+            </>
           )}
           <Button 
             onClick={() => open()}
