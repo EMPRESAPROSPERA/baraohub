@@ -316,6 +316,23 @@ export const SalesModule = () => {
                 close();
           }}
       />
+
+      {/* Popup: Consulta de Clientes (Móveis) */}
+      {isFurniture && (
+        <Dialog open={isConsultaClienteOpen} onOpenChange={setIsConsultaClienteOpen}>
+          <DialogContent className="max-w-5xl w-[95vw] h-[85vh] p-0 overflow-hidden flex flex-col">
+            <DialogHeader className="px-6 pt-5 pb-2 border-b">
+              <DialogTitle className="flex items-center gap-2 text-primary">
+                <Search className="h-5 w-5" />
+                Consulta de Clientes — Barão dos Móveis
+              </DialogTitle>
+            </DialogHeader>
+            <div className="flex-1 min-h-0 overflow-hidden">
+              <ClientesMoveisPanel />
+            </div>
+          </DialogContent>
+        </Dialog>
+      )}
     </div>
   );
 };
