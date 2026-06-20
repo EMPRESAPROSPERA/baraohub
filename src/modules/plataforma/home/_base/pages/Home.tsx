@@ -41,6 +41,7 @@ import {
 import grupoBaraoLogo from "@/assets/grupo-barao-logo.png";
 import { useDashboardMetrics, useDashboardNotifications, useUserProfile } from "@/modules/plataforma/home/_base/hooks/useDashboardData";
 import { useModuleKPIs } from "@/modules/plataforma/home/_base/hooks/useHomeData";
+import { useMoveisHomeKPIs } from "@/modules/plataforma/home/_base/hooks/useMoveisHomeKPIs";
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
 import { COMPANY_CODES } from "@/core/constants/companies";
 import { MadeirasHelpActions } from "@/modules/plataforma/home/_base/components/MadeirasHelpActions";
