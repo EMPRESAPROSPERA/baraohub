@@ -42,6 +42,15 @@ export const ClientesMoveisPanel: React.FC = () => {
   const queryClient = useQueryClient();
   const [search, setSearch] = useState('');
   const [isNewOpen, setIsNewOpen] = useState(false);
+  const [detailsCustomer, setDetailsCustomer] = useState<Customer | null>(null);
+  const [detailsMode, setDetailsMode] = useState<CustomerDetailsMode>('view');
+  const [isDetailsOpen, setIsDetailsOpen] = useState(false);
+
+  const openDetails = (customer: Customer, mode: CustomerDetailsMode) => {
+    setDetailsCustomer(customer);
+    setDetailsMode(mode);
+    setIsDetailsOpen(true);
+  };
 
   const isMoveis = companyScope?.companyCode?.toUpperCase() === 'MOVEIS';
 
