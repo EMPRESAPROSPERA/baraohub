@@ -245,6 +245,15 @@ export const ClientesMoveisPanel: React.FC = () => {
         onCustomerCreated={() => onCreated()}
         onCustomerCreatedFull={() => onCreated()}
       />
+
+      {/* Modal Visualizar / Editar Cliente */}
+      <CustomerDetailsModal
+        open={isDetailsOpen}
+        onOpenChange={setIsDetailsOpen}
+        customer={detailsCustomer}
+        initialMode={detailsMode}
+        companyId={companyScope?.companyId}
+      />
     </div>
   );
 };
