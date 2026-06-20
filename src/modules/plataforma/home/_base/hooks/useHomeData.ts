@@ -396,8 +396,8 @@ export const useModuleKPIs = (companyId: string | null, userRole?: string) => {
       const producaoKPIs = {
         inProduction: inProduction.count || 0,
         delivered: delivered.count || 0,
-        onTimeDelivery: completedOrders.data ? Math.round(
-          (completedOrders.data.filter(order => 
+        onTimeDelivery: completedOrders.data && completedOrders.data.length > 0 ? Math.round(
+          (completedOrders.data.filter(order =>
             new Date(order.finish_date) <= new Date(order.expected_finish_date)
           ).length / completedOrders.data.length) * 100
         ) : 0
@@ -406,8 +406,8 @@ export const useModuleKPIs = (companyId: string | null, userRole?: string) => {
       const fornecedoresKPIs = {
         activeSuppliers: activeSuppliers.count || 0,
         pendingOrders: pendingOrders.count || 0,
-        onTimeDelivery: allDeliveries.data ? Math.round(
-          (allDeliveries.data.filter(d => 
+        onTimeDelivery: allDeliveries.data && allDeliveries.data.length > 0 ? Math.round(
+          (allDeliveries.data.filter(d =>
             new Date(d.delivery_date) <= new Date(d.expected_delivery_date)
           ).length / allDeliveries.data.length) * 100
         ) : 0
@@ -506,13 +506,13 @@ export const useModuleKPIs = (companyId: string | null, userRole?: string) => {
         breakEven: 0
       };
 
-      // Gestão Interna KPIs
+      // Gestão Interna KPIs — `concluidas` é PERCENTUAL (a UI já adiciona `%`)
       const totalAcoes = acoes.data?.length || 0;
       const acoesCompleted = acoes.data?.filter(acao => acao.status === 'concluida').length || 0;
       const gestaoInternaKPIs = {
         reunioes: reunioes.count || 0,
         acoes: totalAcoes,
-        concluidas: acoesCompleted
+        concluidas: totalAcoes > 0 ? Math.round((acoesCompleted / totalAcoes) * 100) : 0
       };
 
       // Relatórios KPIs - Only accessible by managers and admins
