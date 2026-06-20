@@ -1393,9 +1393,29 @@ const Configuracoes = () => {
                            Altere o perfil/função do usuário no sistema.
                          </DialogDescription>
                        </DialogHeader>
-                        <div className="grid gap-4 py-4">
-                          <div className="space-y-2">
-                            <Label htmlFor="role-select">Perfil/Função</Label>
+                         <div className="grid gap-4 py-4">
+                           <div className="grid grid-cols-2 gap-3">
+                             <div className="space-y-2">
+                               <Label htmlFor="first-name-input">Nome</Label>
+                               <Input
+                                 id="first-name-input"
+                                 value={selectedUserFirstName}
+                                 onChange={(e) => setSelectedUserFirstName(e.target.value)}
+                                 placeholder="Nome"
+                               />
+                             </div>
+                             <div className="space-y-2">
+                               <Label htmlFor="last-name-input">Sobrenome</Label>
+                               <Input
+                                 id="last-name-input"
+                                 value={selectedUserLastName}
+                                 onChange={(e) => setSelectedUserLastName(e.target.value)}
+                                 placeholder="Sobrenome"
+                               />
+                             </div>
+                           </div>
+                           <div className="space-y-2">
+                             <Label htmlFor="role-select">Perfil/Função</Label>
                             <Select value={selectedUserRole} onValueChange={setSelectedUserRole}>
                               <SelectTrigger>
                                 <SelectValue placeholder="Selecione o perfil" />
