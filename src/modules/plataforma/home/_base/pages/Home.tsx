@@ -97,13 +97,19 @@ const Dashboard = () => {
   const { data: metrics } = useDashboardMetrics(companyId, companyScope.role);
   const { data: notifications } = useDashboardNotifications(companyScope.userId || null);
   const { data: moduleKPIs } = useModuleKPIs(companyId, companyScope.role);
-  
+
+  // Móveis: KPIs específicos do nicho (não afeta Madeiras)
+  const isMoveis = selectedCompany?.code === COMPANY_CODES.MOVEIS;
+  const { data: moveisKPIs } = useMoveisHomeKPIs(companyId, isMoveis);
+
   console.log('[Dashboard] 📊 Dados recebidos:', {
     'metrics': metrics,
     'moduleKPIs': moduleKPIs,
     'moduleKPIs.gestaoInterna': moduleKPIs?.gestaoInterna,
     'moduleKPIs.comercial': moduleKPIs?.comercial,
-    'moduleKPIs.logistica': moduleKPIs?.logistica
+    'moduleKPIs.logistica': moduleKPIs?.logistica,
+    'isMoveis': isMoveis,
+    'moveisKPIs': moveisKPIs,
   });
 
   // Memoizar módulos para evitar recriação em cada render (mantido para compatibilidade)
