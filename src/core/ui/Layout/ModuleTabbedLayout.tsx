@@ -38,6 +38,12 @@ interface ModuleTabbedLayoutProps {
    */
   headerLayout?: 'centered' | 'split';
   /**
+   * Visual style for the tabs. 'default' keeps the traditional tab look.
+   * 'button-group' renders tabs as a cohesive button group with the same typography,
+   * sizing and shadow used by primary action buttons (e.g. Novo Cliente / Novo Orçamento).
+   */
+  tabsVariant?: 'default' | 'button-group';
+  /**
    * Optional class functionality
    */
   className?: string;
@@ -50,9 +56,11 @@ export function ModuleTabbedLayout({
   onTabChange,
   headerActions,
   headerLayout = 'centered',
+  tabsVariant = 'default',
   className
 }: ModuleTabbedLayoutProps) {
   const isSplit = headerLayout === 'split';
+  const isButtonGroup = tabsVariant === 'button-group';
   return (
     <div className={cn("h-full flex flex-col", className)}>
       <Tabs 
@@ -68,24 +76,32 @@ export function ModuleTabbedLayout({
               "flex flex-col md:flex-row items-end w-full min-h-[44px] gap-2",
               isSplit ? "md:justify-between" : "justify-center"
             )}>
-               <TabsList className={cn(
-                 "bg-transparent h-auto p-0 gap-4 w-full md:w-auto flex justify-start",
-                 isSplit ? "md:justify-start" : "md:justify-center"
-               )}>
-                 {tabs.map((tab) => {
-                   const Icon = tab.icon;
-                   return (
-                     <TabsTrigger 
-                       key={tab.value}
-                       value={tab.value} 
-                       className="rounded-t-xl rounded-b-none border-b-2 border-transparent px-4 py-2 text-sm font-medium text-muted-foreground transition-all hover:bg-muted/50 data-[state=active]:border-primary data-[state=active]:bg-muted/20 data-[state=active]:text-foreground data-[state=active]:shadow-none relative"
-                     >
-                       {Icon && <Icon className="h-4 w-4 mr-2" />}
-                       {tab.label}
-                     </TabsTrigger>
-                   );
-                 })}
-               </TabsList>
+                <TabsList className={cn(
+                  "h-auto p-0 w-full md:w-auto flex justify-start",
+                  isButtonGroup
+                    ? "bg-transparent gap-2"
+                    : "bg-transparent gap-4",
+                  isSplit ? "md:justify-start" : "md:justify-center"
+                )}>
+                  {tabs.map((tab) => {
+                    const Icon = tab.icon;
+                    return (
+                      <TabsTrigger
+                        key={tab.value}
+                        value={tab.value}
+                        className={cn(
+                          "transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50",
+                          isButtonGroup
+                            ? "h-8 px-3 text-[11px] font-bold uppercase tracking-wider gap-2 rounded-md shadow-sm border border-border/60 bg-background/50 text-muted-foreground hover:bg-accent/50 data-[state=active]:bg-gradient-to-r data-[state=active]:from-primary data-[state=active]:to-primary/80 data-[state=active]:text-white data-[state=active]:border-transparent data-[state=active]:shadow-sm"
+                            : "rounded-t-xl rounded-b-none border-b-2 border-transparent px-4 py-2 text-sm font-medium text-muted-foreground hover:bg-muted/50 data-[state=active]:border-primary data-[state=active]:bg-muted/20 data-[state=active]:text-foreground data-[state=active]:shadow-none relative"
+                        )}
+                      >
+                        {Icon && <Icon className={cn(isButtonGroup ? "h-3.5 w-3.5" : "h-4 w-4 mr-2")} />}
+                        {tab.label}
+                      </TabsTrigger>
+                    );
+                  })}
+                </TabsList>
                
                {headerActions && (
                  <div className={cn(

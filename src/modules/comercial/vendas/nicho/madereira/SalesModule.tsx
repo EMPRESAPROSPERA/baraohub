@@ -301,14 +301,15 @@ export const SalesModule = () => {
 
   return (
     <div className="h-full flex flex-col">
-       <ModuleTabbedLayout
-          tabs={tabs}
-          defaultTab="estatisticas"
-          activeTab={currentTab}
-          onTabChange={handleTabChange}
-          headerActions={headerAction}
-          headerLayout="split"
-       />
+        <ModuleTabbedLayout
+           tabs={tabs}
+           defaultTab="estatisticas"
+           activeTab={currentTab}
+           onTabChange={handleTabChange}
+           headerActions={headerAction}
+           headerLayout="split"
+           tabsVariant="button-group"
+        />
 
       {/* Dialog Unificado para Madeira e Móveis */}
       <SalesQuotationDialog 
