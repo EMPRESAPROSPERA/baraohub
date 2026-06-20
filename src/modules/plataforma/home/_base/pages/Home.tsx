@@ -318,6 +318,26 @@ const Dashboard = () => {
       ],
     },
     {
+      id: "marketing",
+      title: "Marketing",
+      description: "Google/Meta Ads, KPIs e campanhas",
+      icon: TrendingUp,
+      route: "/marketing",
+      kpis: [
+        `ROAS: ${moduleKPIs?.marketing.roas?.toFixed(1)}x`,
+        `CAC: R$ ${moduleKPIs?.marketing.cac?.toFixed(0)}`,
+        `CTR: ${moduleKPIs?.marketing.ctr?.toFixed(1)}%`,
+      ],
+      active: true,
+      options: [
+        { name: "Google Ads", description: "Campanhas de busca e display", icon: Search, connections: ["comercial", "relatorios"] },
+        { name: "Meta Ads", description: "Facebook e Instagram", icon: MessageSquare, connections: ["comercial", "relatorios"] },
+        { name: "Analytics", description: "Acompanhamento de métricas", icon: BarChart, connections: ["relatorios", "financeiro"] },
+        { name: "Landing Pages", description: "Páginas de conversão", icon: ExternalLink, connections: ["comercial"] },
+      ],
+      integrations: ["comercial", "relatorios", "financeiro"],
+    },
+    {
       id: "comercial",
       title: "Comercial",
       description: "Orçamentos, atendimento e pós-venda",
@@ -405,6 +425,25 @@ const Dashboard = () => {
       ],
     },
     {
+      id: "fornecedores",
+      title: "Fornecedores",
+      description: "Compras e gestão de fornecedores",
+      icon: Package,
+      route: "/fornecedores",
+      kpis: [
+        `Ativos: ${moduleKPIs?.fornecedores.activeSuppliers}`,
+        `Pedidos: ${moduleKPIs?.fornecedores.pendingOrders}`,
+        `Prazo: ${moduleKPIs?.fornecedores.onTimeDelivery}%`,
+      ],
+      active: true,
+      options: [
+        { name: "Cadastro", description: "Gestão de fornecedores", icon: Database, connections: ["estoque"] },
+        { name: "Cotações", description: "Solicitação de preços", icon: MoneyIcon, connections: ["financeiro"] },
+        { name: "Pedidos", description: "Compras e entregas", icon: Package, connections: ["estoque", "producao"] },
+        { name: "Avaliação", description: "Performance de fornecedores", icon: BarChart, connections: ["relatorios"] },
+      ],
+    },
+    {
       id: "financeiro",
       title: "Financeiro",
       description: "Fluxo de caixa e DRE",
@@ -423,7 +462,7 @@ const Dashboard = () => {
         { name: "DRE", description: "Demonstração de resultados", icon: BarChart, connections: ["relatorios"] },
       ],
     },
-  ], [moveisKPIs, moduleKPIs?.estoque.totalPieces, moduleKPIs?.estoque.lowStock]);
+  ], [moveisKPIs, moduleKPIs]);
 
   const displayModules = isMoveis ? modulesMoveis : modules;
 
