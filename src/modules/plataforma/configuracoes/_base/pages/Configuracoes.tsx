@@ -677,9 +677,11 @@ const Configuracoes = () => {
     }
   };
 
-  const handleEditUser = async (userId: string, currentRole: string, currentCompanyId?: string) => {
+  const handleEditUser = async (userId: string, currentRole: string, currentCompanyId?: string, userObj?: any) => {
     setSelectedUserId(userId);
     setSelectedUserRole(mapLegacyRoleToOfficial(currentRole));
+    setSelectedUserFirstName(userObj?.first_name || '');
+    setSelectedUserLastName(userObj?.last_name || '');
     setEditUserDialogOpen(true);
     
     // Buscar todas as empresas que este usuário já pertence
@@ -702,7 +704,9 @@ const Configuracoes = () => {
     updateUserRoleMutation.mutate({
       userId: selectedUserId,
       role: selectedUserRole,
-      companyIds: selectedUserCompanies
+      companyIds: selectedUserCompanies,
+      firstName: selectedUserFirstName,
+      lastName: selectedUserLastName,
     });
   };
 
