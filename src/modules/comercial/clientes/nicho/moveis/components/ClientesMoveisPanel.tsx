@@ -304,7 +304,6 @@ export const ClientesMoveisPanel: React.FC = () => {
         initialMode={detailsMode}
         companyId={companyScope?.companyId}
       />
-      />
 
       {/* Confirmação de Exclusão */}
       <AlertDialog open={!!deleteTarget} onOpenChange={(o) => !o && !isDeleting && setDeleteTarget(null)}>
