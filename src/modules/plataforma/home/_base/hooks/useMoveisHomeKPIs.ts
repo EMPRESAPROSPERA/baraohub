@@ -201,6 +201,21 @@ export const useMoveisHomeKPIs = (companyId: string | null, enabled: boolean) =>
       const acoesConcluidas =
         acoes.data?.filter((a: { status: string | null }) => a.status === "concluida").length || 0;
 
+      // Estoque
+      const stockRows = (stockItems.data || []) as Array<{
+        stock_quantity: number | null;
+        sale_price: number | null;
+        min_stock: number | null;
+      }>;
+      const totalProducts = stockRows.length;
+      const totalSell = stockRows.reduce(
+        (sum, i) => sum + Number(i.sale_price || 0) * Number(i.stock_quantity || 0),
+        0
+      );
+      const criticalProducts = stockRows.filter(
+        (i) => Number(i.stock_quantity || 0) <= Number(i.min_stock || 0)
+      ).length;
+
       return {
         gestaoInterna: {
           reunioes: reunioes.count || 0,
@@ -220,6 +235,7 @@ export const useMoveisHomeKPIs = (companyId: string | null, enabled: boolean) =>
           targetProgress,
           receivableK: receivableTotal / 1000,
         },
+        estoque: { totalProducts, totalSellK: totalSell / 1000, criticalProducts },
       };
     },
   });
