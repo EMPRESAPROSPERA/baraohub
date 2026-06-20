@@ -38,6 +38,12 @@ interface ModuleTabbedLayoutProps {
    */
   headerLayout?: 'centered' | 'split';
   /**
+   * Visual style for the tabs. 'default' keeps the traditional tab look.
+   * 'button-group' renders tabs as a cohesive button group with the same typography,
+   * sizing and shadow used by primary action buttons (e.g. Novo Cliente / Novo Orçamento).
+   */
+  tabsVariant?: 'default' | 'button-group';
+  /**
    * Optional class functionality
    */
   className?: string;
@@ -50,9 +56,11 @@ export function ModuleTabbedLayout({
   onTabChange,
   headerActions,
   headerLayout = 'centered',
+  tabsVariant = 'default',
   className
 }: ModuleTabbedLayoutProps) {
   const isSplit = headerLayout === 'split';
+  const isButtonGroup = tabsVariant === 'button-group';
   return (
     <div className={cn("h-full flex flex-col", className)}>
       <Tabs 
