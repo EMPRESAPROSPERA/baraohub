@@ -1,50 +1,60 @@
 ## Objetivo
-Concluir a promoção da Thalia (`thaliaberna@gmail.com`, `user_id 9b805071-1a73-4f3e-82de-4cd1f2537e3f`) a admin do grupo Barão dos Móveis, corrigindo inconsistências de dados que estão fazendo `/configuracoes` cair no ErrorBoundary.
+Corrigir os KPIs do dashboard Home **somente para a Barão dos Móveis**, eliminando `NaN%`, valores hard-coded (`NPS=0`, `Presença=0%`, `H.E=0h`, `P.E=R$0k`) e métricas que dependem de módulos não usados em Móveis (CRM interno, Marketing interno). Madeiras permanece **100% inalterada**.
 
 ## Escopo
-- **Somente dados** em `core.profiles` (Thalia) — nenhuma alteração de código, RLS, schema, layout ou nicho.
-- Não toca Madeiras. Não toca outros usuários. Respeita o congelamento do Móveis (alteração pontual de dado de usuário, autorizada pelo pedido).
+- Frontend somente, presentation layer:
+  - `src/modules/plataforma/home/_base/pages/Home.tsx`
+  - `src/modules/plataforma/home/_base/hooks/useHomeData.ts` (apenas guards anti-NaN e bug-fix do `%` de Gestão Interna — mudanças neutras que beneficiam ambos os nichos)
+  - Novo hook isolado: `src/modules/plataforma/home/_base/hooks/useMoveisHomeKPIs.ts`
+- Sem migrations, sem RLS, sem mexer em layout/componentes globais, sem tocar Madeiras.
+- Bifurcação por `selectedCompany?.code === COMPANY_CODES.MOVEIS`. Caminho Madeiras = código atual intacto.
 
-## Mudanças propostas
+## Plano de implementação
 
-### 1. Migration (data-only)
-```sql
--- 1) Vincular Thalia à empresa MOVEIS no hub_company_id do perfil
-UPDATE core.profiles
-   SET hub_company_id = 'f7e8d9c0-1234-5678-9abc-def012345678',  -- Barão dos Móveis
-       updated_at = now()
- WHERE user_id = '9b805071-1a73-4f3e-82de-4cd1f2537e3f'
-   AND hub_company_id IS NULL;
+### 1. Fixes neutros em `useHomeData.ts` (afetam ambos, mas são pure bug-fixes)
+- **Guard anti-NaN** em `producaoKPIs.onTimeDelivery` (l.399-403) e `fornecedoresKPIs.onTimeDelivery` (l.409-413): retornar `0` quando array vazio.
+- **Bug do %**: alterar `gestaoInternaKPIs.concluidas` para retornar **percentual** real (`acoesCompleted / totalAcoes * 100`) — hoje retorna inteiro e o `Home.tsx` adiciona `%` em cima. Madeiras também se beneficia (mesmo bug visual).
 
--- 2) Alinhar role_id ao papel "admin" (hoje aponta para manager)
-UPDATE core.profiles
-   SET role = 'admin',
-       role_id = (SELECT id FROM core.user_roles WHERE name = 'admin' LIMIT 1),
-       status  = 'approved',
-       is_active = true,
-       updated_at = now()
- WHERE user_id = '9b805071-1a73-4f3e-82de-4cd1f2537e3f';
-```
+> Esses são bug-fixes puros, não mudam KPI nem layout. Se o usuário preferir que NEM esses dois toques aconteçam (manter Madeiras totalmente intocada bit-a-bit), digo na resposta e aplicamos só dentro do branch Móveis usando o novo hook.
 
-### 2. Validação pós-migration (SELECT)
-```sql
-SELECT p.user_id, p.email, p.role, ur.name AS role_name,
-       p.hub_company_id, c.code AS company_code, p.status, p.is_active
-  FROM core.profiles p
-  LEFT JOIN core.user_roles ur ON ur.id = p.role_id
-  LEFT JOIN core.core_companies c ON c.id = p.hub_company_id
- WHERE p.user_id = '9b805071-1a73-4f3e-82de-4cd1f2537e3f';
-```
-Esperado: `role='admin'`, `role_name='admin'`, `company_code='MOVEIS'`, `status='approved'`, `is_active=true`.
+### 2. Novo hook `useMoveisHomeKPIs.ts`
+Consultas reais para Móveis usando `effectiveCompanyId` e `hub_company_id`:
 
-### 3. Verificação funcional
-Pedir à Thalia que faça **logout + login** em `app.grupoobarao.com.br` (sessão precisa reler o perfil) e abra `/configuracoes`. Se a tela continuar caindo no ErrorBoundary mesmo com os dados corretos, abrir nova investigação — provável build defasado em produção vs fixes recentes do singleton supabase (memória `stale-build-discrepancy`). Essa investigação seria escopo separado.
+| Card | Fonte |
+|---|---|
+| Comercial (Orçamentos) | `vw_mod_crm_quotes` filtrado por mês (`created_at`) e `status in ('approved','won')` |
+| Produção | `mod_production.orders` via view: `status in (...)` e `completed` no mês; `% no prazo` com guard |
+| Logística | `mod_logistics.deliveries` no mês: total, `delivered`, pendentes |
+| RH | `mod_rh.employees` ativos (já existe via TABLES.RH_EMPLOYEES) |
+| Financeiro | `mod_finance.sales` (receita mês), `finance_monthly_targets` (meta), `mod_finance.accounts_receivable` em aberto |
+| Gestão Interna | reaproveita resultados de `useModuleKPIs` ou re-consulta `mod_gestao_*` |
+
+Todas as queries seguem o padrão atual (Promise.all + guards). Sem novas tabelas.
+
+### 3. Bifurcação em `Home.tsx`
+- Detectar `isMoveis = selectedCompany?.code === COMPANY_CODES.MOVEIS`.
+- Quando `isMoveis`, montar array `modulesMoveis` com:
+  - Gestão Interna (mesmo card)
+  - **Marketing**: ocultar (não inclui no array Móveis)
+  - **Comercial** re-rotulado "Comercial" mas com KPIs de orçamentos (Orçamentos / Aprovados / % Aprovação) — re-rótulo dos KPIs apenas, sem mexer no card de Madeiras
+  - Produção (com guard anti-NaN já no hook)
+  - Logística com KPIs claros (Entregas / Entregues / Pendentes)
+  - RH apenas "Colaboradores: N" (ocultar presença/HE)
+  - Financeiro: Receita / Meta / A Receber (substituir o P.E. fake)
+  - Produtos / Fornecedores: mantém como estão
+- Para Madeiras (`else`), `modules` permanece exatamente o array atual, sem alterações.
+
+### 4. Remoções e renomeações
+- Nenhum arquivo deletado.
+- Nenhum schema alterado.
+- Texto "NPS" sumiu apenas do caminho Móveis.
 
 ## O que NÃO será feito
-- Sem mudanças em código frontend/edge functions.
-- Sem mudanças em RLS, views, triggers.
-- Sem mexer em Madeiras nem em outros usuários.
-- Sem alterar a tabela `core.core_user_companies` (vínculo a MOVEIS já existe e está correto).
+- Não tocar Madeiras (nem o array `modules` antigo nem o `useModuleKPIs` de campos por nicho — apenas os 2 bug-fixes neutros descritos no item 1, e mesmo esses são reversíveis se o usuário disser para ficarem só em Móveis).
+- Não criar tabelas, views, RLS, edge functions.
+- Não mudar layout, cores, grid, header, sidebar.
+- Não mexer em "Faturamento Hoje / Atendimentos / Pedidos / Meta Mensal" (cards do topo) — fora do escopo do print.
+- Não mexer em Atendimento, Marketing global, ou qualquer módulo congelado.
 
 ## Riscos
-- Baixo. Update pontual em 1 linha de `core.profiles`. Não há FK quebrando: o `role_id` "admin" já existe em `core.user_roles` (verificado).
+- Baixo. Hook novo é isolado; bifurcação é condicional por `companyCode`. Se algum query novo falhar, cai no fallback `0` (mesma UX do hook atual). Madeiras permanece bit-a-bit no mesmo caminho.
