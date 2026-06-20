@@ -106,6 +106,8 @@ const Configuracoes = () => {
   const [selectedUserId, setSelectedUserId] = useState("");
   const [selectedUserRole, setSelectedUserRole] = useState("");
   const [selectedUserCompanies, setSelectedUserCompanies] = useState<string[]>([]);
+  const [selectedUserFirstName, setSelectedUserFirstName] = useState("");
+  const [selectedUserLastName, setSelectedUserLastName] = useState("");
   const [selectedCompany, setSelectedCompany] = useState("");
   const { theme, setTheme } = useTheme();
   const { isSidebarVisible, setSidebarVisible } = useSidebarPreference();
@@ -282,22 +284,26 @@ const Configuracoes = () => {
 
   // Update user role mutation
   const updateUserRoleMutation = useMutation({
-    mutationFn: async ({ userId, role, companyIds }: { userId: string; role: unknown; companyIds?: string[] }) => {
+    mutationFn: async ({ userId, role, companyIds, firstName, lastName }: { userId: string; role: unknown; companyIds?: string[]; firstName?: string; lastName?: string }) => {
       const mappedRole = mapAnyRoleToCoreRole(role);
       
       console.log('[UpdateRole] Mapeando role:', { original: role, mapped: mappedRole });
       
+      const profileUpdate: Record<string, unknown> = { role: mappedRole };
+      if (typeof firstName === 'string') profileUpdate.first_name = firstName.trim() || null;
+      if (typeof lastName === 'string') profileUpdate.last_name = lastName.trim() || null;
+
       const { error: roleError } = await supabase
         .from(TABLES.PROFILES)
-        .update({ role: mappedRole })
+        .update(profileUpdate)
         .eq('user_id', userId);
 
       if (roleError) {
-        console.error('[UpdateRole] Erro ao atualizar role:', roleError);
+        console.error('[UpdateRole] Erro ao atualizar role/nome:', roleError);
         throw roleError;
       }
       
-      console.log('[UpdateRole] Role atualizado com sucesso');
+      console.log('[UpdateRole] Role/nome atualizado com sucesso');
 
       if (companyIds && companyIds.length > 0) {
         // Exclui os relacionamentos atuais que não estão na nova lista
@@ -671,9 +677,11 @@ const Configuracoes = () => {
     }
   };
 
-  const handleEditUser = async (userId: string, currentRole: string, currentCompanyId?: string) => {
+  const handleEditUser = async (userId: string, currentRole: string, currentCompanyId?: string, userObj?: any) => {
     setSelectedUserId(userId);
     setSelectedUserRole(mapLegacyRoleToOfficial(currentRole));
+    setSelectedUserFirstName(userObj?.first_name || '');
+    setSelectedUserLastName(userObj?.last_name || '');
     setEditUserDialogOpen(true);
     
     // Buscar todas as empresas que este usuário já pertence
@@ -696,7 +704,9 @@ const Configuracoes = () => {
     updateUserRoleMutation.mutate({
       userId: selectedUserId,
       role: selectedUserRole,
-      companyIds: selectedUserCompanies
+      companyIds: selectedUserCompanies,
+      firstName: selectedUserFirstName,
+      lastName: selectedUserLastName,
     });
   };
 
@@ -1339,7 +1349,7 @@ const Configuracoes = () => {
                                               </>
                                             )}
                                              <DropdownMenuItem 
-                                               onClick={() => handleEditUser(user.user_id, user.role, currentCompanyId)}
+                                               onClick={() => handleEditUser(user.user_id, user.role, currentCompanyId, user)}
                                                className="cursor-pointer focus:bg-muted"
                                              >
                                               <Edit className="mr-2 h-4 w-4" />
@@ -1383,9 +1393,29 @@ const Configuracoes = () => {
                            Altere o perfil/função do usuário no sistema.
                          </DialogDescription>
                        </DialogHeader>
-                        <div className="grid gap-4 py-4">
-                          <div className="space-y-2">
-                            <Label htmlFor="role-select">Perfil/Função</Label>
+                         <div className="grid gap-4 py-4">
+                           <div className="grid grid-cols-2 gap-3">
+                             <div className="space-y-2">
+                               <Label htmlFor="first-name-input">Nome</Label>
+                               <Input
+                                 id="first-name-input"
+                                 value={selectedUserFirstName}
+                                 onChange={(e) => setSelectedUserFirstName(e.target.value)}
+                                 placeholder="Nome"
+                               />
+                             </div>
+                             <div className="space-y-2">
+                               <Label htmlFor="last-name-input">Sobrenome</Label>
+                               <Input
+                                 id="last-name-input"
+                                 value={selectedUserLastName}
+                                 onChange={(e) => setSelectedUserLastName(e.target.value)}
+                                 placeholder="Sobrenome"
+                               />
+                             </div>
+                           </div>
+                           <div className="space-y-2">
+                             <Label htmlFor="role-select">Perfil/Função</Label>
                             <Select value={selectedUserRole} onValueChange={setSelectedUserRole}>
                               <SelectTrigger>
                                 <SelectValue placeholder="Selecione o perfil" />
