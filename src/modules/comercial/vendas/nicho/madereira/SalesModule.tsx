@@ -13,8 +13,9 @@ import { SalesQuotationDialog } from './components/SalesQuotationDialog';
 
 import { SalesSettingsTab } from './components/SalesSettingsTab';
 import { PDFTemplatesManager } from './components/PDFTemplatesManager';
-import { BarChart3, FileText, List, Loader2, Settings, Settings2, Target, Users } from "lucide-react";
+import { BarChart3, FileText, List, Loader2, Search, Settings, Settings2, Target, Users } from "lucide-react";
 import ClientesMoveisPanel from '@/modules/comercial/clientes/nicho/moveis/components/ClientesMoveisPanel';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/core/ui/library/dialog';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { ModuleTabbedLayout } from '@/core/ui/Layout/ModuleTabbedLayout';
@@ -32,6 +33,7 @@ export const SalesModule = () => {
   const [searchTerm, setSearchTerm] = React.useState("");
   const { isOpen, open, close } = useModalState();
   const [isNewCustomerOpen, setIsNewCustomerOpen] = React.useState(false);
+  const [isConsultaClienteOpen, setIsConsultaClienteOpen] = React.useState(false);
   const [listViewMode, setListViewMode] = React.useState<'list' | 'grid'>('list');
   const [isFiltersOpen, setIsFiltersOpen] = React.useState(false);
   const [statusFilter, setStatusFilter] = React.useState<string>("all");
@@ -133,19 +135,29 @@ export const SalesModule = () => {
   const headerAction = (
      <div className="hidden md:flex items-center gap-2">
           {isFurniture && (
-            <NewCustomerModal
-              open={isNewCustomerOpen}
-              onOpenChange={setIsNewCustomerOpen}
-              onCustomerCreated={() => {
-                queryClient.invalidateQueries({ queryKey: ['customers', companyScopeData?.companyId] });
-                queryClient.invalidateQueries({ queryKey: ['customers'] });
-              }}
-              onCustomerCreatedFull={(customer: Customer) => {
-                queryClient.invalidateQueries({ queryKey: ['customers', companyScopeData?.companyId] });
-                queryClient.invalidateQueries({ queryKey: ['customers'] });
-                toast.success(`Cliente ${customer.name} cadastrado`);
-              }}
-            />
+            <>
+              <Button
+                variant="outline"
+                onClick={() => setIsConsultaClienteOpen(true)}
+                className="h-8 px-4 shadow-sm hover:shadow-md transition-all font-bold text-[11px] uppercase tracking-wide gap-2"
+              >
+                <Search className="h-3.5 w-3.5" />
+                Consulta de Cliente
+              </Button>
+              <NewCustomerModal
+                open={isNewCustomerOpen}
+                onOpenChange={setIsNewCustomerOpen}
+                onCustomerCreated={() => {
+                  queryClient.invalidateQueries({ queryKey: ['customers', companyScopeData?.companyId] });
+                  queryClient.invalidateQueries({ queryKey: ['customers'] });
+                }}
+                onCustomerCreatedFull={(customer: Customer) => {
+                  queryClient.invalidateQueries({ queryKey: ['customers', companyScopeData?.companyId] });
+                  queryClient.invalidateQueries({ queryKey: ['customers'] });
+                  toast.success(`Cliente ${customer.name} cadastrado`);
+                }}
+              />
+            </>
           )}
           <Button 
             onClick={() => open()}
@@ -304,6 +316,23 @@ export const SalesModule = () => {
                 close();
           }}
       />
+
+      {/* Popup: Consulta de Clientes (Móveis) */}
+      {isFurniture && (
+        <Dialog open={isConsultaClienteOpen} onOpenChange={setIsConsultaClienteOpen}>
+          <DialogContent className="max-w-5xl w-[95vw] h-[85vh] p-0 overflow-hidden flex flex-col">
+            <DialogHeader className="px-6 pt-5 pb-2 border-b">
+              <DialogTitle className="flex items-center gap-2 text-primary">
+                <Search className="h-5 w-5" />
+                Consulta de Clientes — Barão dos Móveis
+              </DialogTitle>
+            </DialogHeader>
+            <div className="flex-1 min-h-0 overflow-hidden">
+              <ClientesMoveisPanel />
+            </div>
+          </DialogContent>
+        </Dialog>
+      )}
     </div>
   );
 };
