@@ -24,6 +24,7 @@ export interface MoveisHomeKPIs {
   logistica: { entregas: number; entregues: number; pendentes: number };
   rh: { employees: number };
   financeiro: { monthlyRevenueK: number; targetProgress: number /* % */; receivableK: number };
+  estoque: { totalProducts: number; totalSellK: number; criticalProducts: number };
 }
 
 const EMPTY: MoveisHomeKPIs = {
@@ -33,6 +34,7 @@ const EMPTY: MoveisHomeKPIs = {
   logistica: { entregas: 0, entregues: 0, pendentes: 0 },
   rh: { employees: 0 },
   financeiro: { monthlyRevenueK: 0, targetProgress: 0, receivableK: 0 },
+  estoque: { totalProducts: 0, totalSellK: 0, criticalProducts: 0 },
 };
 
 export const useMoveisHomeKPIs = (companyId: string | null, enabled: boolean) => {
@@ -65,6 +67,7 @@ export const useMoveisHomeKPIs = (companyId: string | null, enabled: boolean) =>
         receivable,
         reunioes,
         acoes,
+        stockItems,
       ] = await Promise.all([
         // Orçamentos no mês
         supabase
@@ -151,6 +154,13 @@ export const useMoveisHomeKPIs = (companyId: string | null, enabled: boolean) =>
           .from("mod_gestao_planos_acao")
           .select("id, status")
           .eq("hub_company_id", companyId),
+
+        // Estoque (catálogo ativo)
+        supabase
+          .from("vw_mod_stock_catalog_items")
+          .select("stock_quantity, sale_price, min_stock, is_active")
+          .eq("hub_company_id", companyId)
+          .eq("is_active", true),
       ]);
 
       // Comercial / Orçamentos
@@ -191,6 +201,21 @@ export const useMoveisHomeKPIs = (companyId: string | null, enabled: boolean) =>
       const acoesConcluidas =
         acoes.data?.filter((a: { status: string | null }) => a.status === "concluida").length || 0;
 
+      // Estoque
+      const stockRows = (stockItems.data || []) as Array<{
+        stock_quantity: number | null;
+        sale_price: number | null;
+        min_stock: number | null;
+      }>;
+      const totalProducts = stockRows.length;
+      const totalSell = stockRows.reduce(
+        (sum, i) => sum + Number(i.sale_price || 0) * Number(i.stock_quantity || 0),
+        0
+      );
+      const criticalProducts = stockRows.filter(
+        (i) => Number(i.stock_quantity || 0) <= Number(i.min_stock || 0)
+      ).length;
+
       return {
         gestaoInterna: {
           reunioes: reunioes.count || 0,
@@ -210,6 +235,7 @@ export const useMoveisHomeKPIs = (companyId: string | null, enabled: boolean) =>
           targetProgress,
           receivableK: receivableTotal / 1000,
         },
+        estoque: { totalProducts, totalSellK: totalSell / 1000, criticalProducts },
       };
     },
   });

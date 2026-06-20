@@ -393,8 +393,9 @@ const Dashboard = () => {
       icon: Package,
       route: "/produtos/catalogo",
       kpis: [
-        `Peças: ${moduleKPIs?.estoque.totalPieces || 0}`,
-        `Baixo: ${moduleKPIs?.estoque.lowStock ?? 0}`,
+        `Produtos: ${moveisKPIs?.estoque.totalProducts ?? 0}`,
+        `Valor: R$ ${(moveisKPIs?.estoque.totalSellK ?? 0).toFixed(1)}k`,
+        `Críticos: ${moveisKPIs?.estoque.criticalProducts ?? 0}`,
       ],
       active: true,
       options: [
