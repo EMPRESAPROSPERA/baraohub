@@ -165,7 +165,10 @@ const Configuracoes = () => {
 
   // Check if user is admin - moved before other queries to avoid conditional hooks
   const isGroupAdmin = userProfile?.role === 'admin_grupo';
-  const isAdmin = isSuperAdmin || isGroupAdmin;
+  // ✅ Libera o papel oficial "admin" (Barão dos Móveis pediu — escopo empresa ativa)
+  const mappedCoreRole = mapAnyRoleToCoreRole(userProfile?.role);
+  const isCompanyAdmin = !isSuperAdmin && !isGroupAdmin && mappedCoreRole === 'admin';
+  const isAdmin = isSuperAdmin || isGroupAdmin || isCompanyAdmin;
   const activeCompanyId = companyScopeData?.companyId || userProfile?.hub_company_id || null;
 
   // Fetch all users (admin only) - sempre executado, mas enabled baseado em isAdmin
@@ -176,8 +179,8 @@ const Configuracoes = () => {
         .from(TABLES.PROFILES)
         .select('*');
 
-      // Se for admin do grupo (não superadmin), filtrar apenas usuários da empresa ativa
-      if (isGroupAdmin && !isSuperAdmin && activeCompanyId) {
+      // Se for admin do grupo OU admin de empresa (não superadmin), filtrar apenas usuários da empresa ativa
+      if ((isGroupAdmin || isCompanyAdmin) && !isSuperAdmin && activeCompanyId) {
         query = query.eq('hub_company_id', activeCompanyId);
       }
 
@@ -1377,10 +1380,15 @@ const Configuracoes = () => {
                               </SelectTrigger>
                    <SelectContent>
                      {OFFICIAL_ROLES_ARRAY.map((role) => {
+                       // Superadmin só pode ser atribuído pelo dono real do sistema
                        if (role.key === 'superadmin' && userProfile?.email !== 'gutorazevedo@gmail.com') {
                          return null;
                        }
-                       
+                       // Admin de empresa (não superadmin/admin_grupo) não pode promover a admin_grupo nem superadmin
+                       if (isCompanyAdmin && (role.key === 'superadmin' || role.key === 'admin_grupo')) {
+                         return null;
+                       }
+
                        return (
                          <SelectItem key={role.key} value={role.key} className="cursor-pointer">
                            <div className="flex flex-col">
