@@ -33,6 +33,7 @@ export const SalesModule = () => {
   const [searchTerm, setSearchTerm] = React.useState("");
   const { isOpen, open, close } = useModalState();
   const [isNewCustomerOpen, setIsNewCustomerOpen] = React.useState(false);
+  const [isConsultaClienteOpen, setIsConsultaClienteOpen] = React.useState(false);
   const [listViewMode, setListViewMode] = React.useState<'list' | 'grid'>('list');
   const [isFiltersOpen, setIsFiltersOpen] = React.useState(false);
   const [statusFilter, setStatusFilter] = React.useState<string>("all");
