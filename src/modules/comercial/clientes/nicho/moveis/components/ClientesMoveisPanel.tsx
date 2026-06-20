@@ -15,9 +15,21 @@ import { Button } from '@/core/ui/library/button';
 import { Card } from '@/core/ui/library/card';
 import { Badge } from '@/core/ui/library/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/core/ui/library/table';
-import { Loader2, Search, UserPlus, Users, MapPin, Mail, Phone, Eye, Pencil } from 'lucide-react';
+import { Loader2, Search, UserPlus, Users, MapPin, Mail, Phone, Eye, Pencil, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { CustomerDetailsModal, type CustomerDetailsMode } from './CustomerDetailsModal';
+import { supabase } from '@/core/lib/supabase';
+import { TABLES } from '@/core/utils/supabase-tables';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/core/ui/library/alert-dialog';
 
 const formatDocument = (doc?: string | null, type?: string | null) => {
   if (!doc) return '—';
@@ -46,10 +58,39 @@ export const ClientesMoveisPanel: React.FC = () => {
   const [detailsMode, setDetailsMode] = useState<CustomerDetailsMode>('view');
   const [isDetailsOpen, setIsDetailsOpen] = useState(false);
 
+  const [deleteTarget, setDeleteTarget] = useState<Customer | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+
   const openDetails = (customer: Customer, mode: CustomerDetailsMode) => {
     setDetailsCustomer(customer);
     setDetailsMode(mode);
     setIsDetailsOpen(true);
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget || !companyScope?.companyId) return;
+    setIsDeleting(true);
+    try {
+      // Soft delete (is_active=false) — alinhado ao filtro do useCustomers
+      // e ao isolamento por hub_company_id (escopo Móveis apenas).
+      const { error } = await supabase
+        .from(TABLES.CRM_CUSTOMERS)
+        .update({ is_active: false })
+        .eq('id', deleteTarget.id)
+        .eq('hub_company_id', companyScope.companyId);
+
+      if (error) throw error;
+
+      toast.success('Cliente excluído');
+      setDeleteTarget(null);
+      queryClient.invalidateQueries({ queryKey: ['customers'] });
+      queryClient.invalidateQueries({ queryKey: ['customers', companyScope.companyId] });
+    } catch (err: any) {
+      console.error('[ClientesMoveisPanel] Erro ao excluir cliente:', err);
+      toast.error(err?.message || 'Não foi possível excluir o cliente');
+    } finally {
+      setIsDeleting(false);
+    }
   };
 
   const isMoveis = companyScope?.companyCode?.toUpperCase() === 'MOVEIS';
@@ -229,6 +270,15 @@ export const ClientesMoveisPanel: React.FC = () => {
                       >
                         <Pencil className="h-3.5 w-3.5" />
                       </Button>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        className="h-7 w-7 p-0 text-destructive hover:text-destructive hover:bg-destructive/10"
+                        title="Excluir cliente"
+                        onClick={() => setDeleteTarget(c)}
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </Button>
                     </div>
                   </TableCell>
                 </TableRow>
@@ -254,6 +304,39 @@ export const ClientesMoveisPanel: React.FC = () => {
         initialMode={detailsMode}
         companyId={companyScope?.companyId}
       />
+
+      {/* Confirmação de Exclusão */}
+      <AlertDialog open={!!deleteTarget} onOpenChange={(o) => !o && !isDeleting && setDeleteTarget(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Excluir cliente?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Esta ação removerá <strong>{deleteTarget?.name}</strong> da lista de clientes ativos do
+              Barão dos Móveis. O registro será desativado e poderá ser recuperado pelo suporte se necessário.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={isDeleting}>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={(e) => {
+                e.preventDefault();
+                handleConfirmDelete();
+              }}
+              disabled={isDeleting}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              {isDeleting ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                  Excluindo...
+                </>
+              ) : (
+                'Excluir'
+              )}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 };
