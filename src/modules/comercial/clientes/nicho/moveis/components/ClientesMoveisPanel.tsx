@@ -15,8 +15,9 @@ import { Button } from '@/core/ui/library/button';
 import { Card } from '@/core/ui/library/card';
 import { Badge } from '@/core/ui/library/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/core/ui/library/table';
-import { Loader2, Search, UserPlus, Users, MapPin, Mail, Phone } from 'lucide-react';
+import { Loader2, Search, UserPlus, Users, MapPin, Mail, Phone, Eye, Pencil } from 'lucide-react';
 import { toast } from 'sonner';
+import { CustomerDetailsModal, type CustomerDetailsMode } from './CustomerDetailsModal';
 
 const formatDocument = (doc?: string | null, type?: string | null) => {
   if (!doc) return '—';
@@ -41,6 +42,15 @@ export const ClientesMoveisPanel: React.FC = () => {
   const queryClient = useQueryClient();
   const [search, setSearch] = useState('');
   const [isNewOpen, setIsNewOpen] = useState(false);
+  const [detailsCustomer, setDetailsCustomer] = useState<Customer | null>(null);
+  const [detailsMode, setDetailsMode] = useState<CustomerDetailsMode>('view');
+  const [isDetailsOpen, setIsDetailsOpen] = useState(false);
+
+  const openDetails = (customer: Customer, mode: CustomerDetailsMode) => {
+    setDetailsCustomer(customer);
+    setDetailsMode(mode);
+    setIsDetailsOpen(true);
+  };
 
   const isMoveis = companyScope?.companyCode?.toUpperCase() === 'MOVEIS';
 
@@ -132,17 +142,18 @@ export const ClientesMoveisPanel: React.FC = () => {
           <Table>
             <TableHeader className="sticky top-0 bg-muted/60 backdrop-blur z-10">
               <TableRow>
-                <TableHead className="w-[28%]">Cliente</TableHead>
-                <TableHead className="w-[16%]">Documento</TableHead>
+                <TableHead className="w-[24%]">Cliente</TableHead>
+                <TableHead className="w-[14%]">Documento</TableHead>
                 <TableHead className="w-[18%]">Contato</TableHead>
-                <TableHead className="w-[24%]">Localização</TableHead>
-                <TableHead className="w-[14%] text-right">Cadastrado em</TableHead>
+                <TableHead className="w-[20%]">Localização</TableHead>
+                <TableHead className="w-[12%] text-right">Cadastrado em</TableHead>
+                <TableHead className="w-[12%] text-right">Ações</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {isLoading && (
                 <TableRow>
-                  <TableCell colSpan={5} className="h-32 text-center text-muted-foreground">
+                  <TableCell colSpan={6} className="h-32 text-center text-muted-foreground">
                     <Loader2 className="h-5 w-5 animate-spin inline mr-2" />
                     Carregando clientes...
                   </TableCell>
@@ -150,7 +161,7 @@ export const ClientesMoveisPanel: React.FC = () => {
               )}
               {!isLoading && filtered.length === 0 && (
                 <TableRow>
-                  <TableCell colSpan={5} className="h-32 text-center text-muted-foreground">
+                  <TableCell colSpan={6} className="h-32 text-center text-muted-foreground">
                     {search ? 'Nenhum cliente encontrado para a busca.' : 'Nenhum cliente cadastrado ainda.'}
                   </TableCell>
                 </TableRow>
@@ -198,6 +209,28 @@ export const ClientesMoveisPanel: React.FC = () => {
                   <TableCell className="text-right text-xs text-muted-foreground">
                     {c.created_at ? new Date(c.created_at).toLocaleDateString('pt-BR') : '—'}
                   </TableCell>
+                  <TableCell className="text-right">
+                    <div className="flex items-center justify-end gap-1">
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        className="h-7 w-7 p-0"
+                        title="Visualizar cliente"
+                        onClick={() => openDetails(c, 'view')}
+                      >
+                        <Eye className="h-3.5 w-3.5" />
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        className="h-7 w-7 p-0 text-primary hover:text-primary"
+                        title="Editar cliente"
+                        onClick={() => openDetails(c, 'edit')}
+                      >
+                        <Pencil className="h-3.5 w-3.5" />
+                      </Button>
+                    </div>
+                  </TableCell>
                 </TableRow>
               ))}
             </TableBody>
@@ -211,6 +244,15 @@ export const ClientesMoveisPanel: React.FC = () => {
         onOpenChange={setIsNewOpen}
         onCustomerCreated={() => onCreated()}
         onCustomerCreatedFull={() => onCreated()}
+      />
+
+      {/* Modal Visualizar / Editar Cliente */}
+      <CustomerDetailsModal
+        open={isDetailsOpen}
+        onOpenChange={setIsDetailsOpen}
+        customer={detailsCustomer}
+        initialMode={detailsMode}
+        companyId={companyScope?.companyId}
       />
     </div>
   );
