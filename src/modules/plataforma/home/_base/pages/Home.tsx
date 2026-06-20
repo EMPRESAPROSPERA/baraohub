@@ -551,7 +551,7 @@ const Dashboard = () => {
             })()}
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {modules.map((module) => (
+            {displayModules.map((module) => (
               <Collapsible 
                 key={module.id}
                 open={expandedModule === module.id}
@@ -626,7 +626,7 @@ const Dashboard = () => {
                             <h5 className="font-semibold text-xs text-muted-foreground mb-2">Integra com:</h5>
                             <div className="flex flex-wrap gap-1">
                               {Array.from(new Set(module.options.flatMap(option => option.connections))).map((connection) => {
-                                const connectedModule = modules.find(m => m.id === connection);
+                                const connectedModule = displayModules.find(m => m.id === connection);
                                 return connectedModule ? (
                                   <Badge key={connection} variant="outline" className="text-xs">
                                     {connectedModule.title}
