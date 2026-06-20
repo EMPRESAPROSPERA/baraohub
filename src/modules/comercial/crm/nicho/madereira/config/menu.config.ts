@@ -7,7 +7,7 @@
 
 import { MenuItemConfig } from '@/core/systems/module-loader';
 import { ModuleAccessService } from '@/core/modules/users/services/moduleAccessService';
-import { Users } from 'lucide-react';
+import { Users, UserPlus } from 'lucide-react';
 
 export const comercialMenuConfig: MenuItemConfig[] = [
   {
@@ -52,6 +52,15 @@ export const comercialMenuConfig: MenuItemConfig[] = [
         label: 'Indicadores',
         path: '/comercial/indicadores',
         description: 'Métricas e performance comercial',
+        show: true
+      },
+      {
+        // Exclusivo Barão dos Móveis — a página guarda por nicho.
+        id: 'comercial-clientes',
+        label: 'Clientes',
+        path: '/comercial/clientes',
+        icon: UserPlus,
+        description: 'Consulta e cadastro de clientes (Móveis)',
         show: true
       }
     ],
