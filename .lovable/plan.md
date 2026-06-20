@@ -1,5 +1,5 @@
 ## Objetivo
-Corrigir os KPIs do dashboard Home **somente para a Barão dos Móveis**, eliminando `NaN%`, valores hard-coded (`NPS=0`, `Presença=0%`, `H.E=0h`, `P.E=R$0k`) e métricas que dependem de módulos não usados em Móveis (CRM interno, Marketing interno). Madeiras permanece **100% inalterada**.
+Corrigir os KPIs do dashboard Home **somente para a Barão dos Móveis**, eliminando `NaN%`, valores hard-coded (`NPS=0`, `Presença=0%`, `H.E=0h`, `P.E=R$0k`) e métricas defasadas do fluxo Móveis. Madeiras permanece **100% inalterada**.
 
 ## Escopo
 - Frontend somente, presentation layer:
@@ -28,6 +28,7 @@ Consultas reais para Móveis usando `effectiveCompanyId` e `hub_company_id`:
 | RH | `mod_rh.employees` ativos (já existe via TABLES.RH_EMPLOYEES) |
 | Financeiro | `mod_finance.sales` (receita mês), `finance_monthly_targets` (meta), `mod_finance.accounts_receivable` em aberto |
 | Gestão Interna | reaproveita resultados de `useModuleKPIs` ou re-consulta `mod_gestao_*` |
+| Produtos | `vw_mod_stock_catalog_items` com colunas reais (`stock_quantity`, `sale_price`, `min_stock`, `is_active`) |
 
 Todas as queries seguem o padrão atual (Promise.all + guards). Sem novas tabelas.
 
@@ -35,19 +36,20 @@ Todas as queries seguem o padrão atual (Promise.all + guards). Sem novas tabela
 - Detectar `isMoveis = selectedCompany?.code === COMPANY_CODES.MOVEIS`.
 - Quando `isMoveis`, montar array `modulesMoveis` com:
   - Gestão Interna (mesmo card)
-  - **Marketing**: ocultar (não inclui no array Móveis)
-  - **Comercial** re-rotulado "Comercial" mas com KPIs de orçamentos (Orçamentos / Aprovados / % Aprovação) — re-rótulo dos KPIs apenas, sem mexer no card de Madeiras
+  - **Marketing** (restaurado): ROAS / CAC / CTR do `useModuleKPIs`
+  - **Comercial** re-rotulado "Comercial" com KPIs de orçamentos (Orçamentos / Aprovados / % Aprovação)
   - Produção (com guard anti-NaN já no hook)
   - Logística com KPIs claros (Entregas / Entregues / Pendentes)
   - RH apenas "Colaboradores: N" (ocultar presença/HE)
   - Financeiro: Receita / Meta / A Receber (substituir o P.E. fake)
-  - Produtos / Fornecedores: mantém como estão
+  - Produtos: Produtos / Valor / Críticos (dados reais do estoque)
+  - **Fornecedores** (restaurado): Ativos / Pedidos / Prazo do `useModuleKPIs`
 - Para Madeiras (`else`), `modules` permanece exatamente o array atual, sem alterações.
 
 ### 4. Remoções e renomeações
 - Nenhum arquivo deletado.
 - Nenhum schema alterado.
-- Texto "NPS" sumiu apenas do caminho Móveis.
+- Texto "NPS" removido apenas do card Comercial no caminho Móveis (substituído por dados de orçamentos).
 
 ## O que NÃO será feito
 - Não tocar Madeiras (nem o array `modules` antigo nem o `useModuleKPIs` de campos por nicho — apenas os 2 bug-fixes neutros descritos no item 1, e mesmo esses são reversíveis se o usuário disser para ficarem só em Móveis).
