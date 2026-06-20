@@ -44,8 +44,7 @@ export const ClientesMoveisPanel: React.FC = () => {
 
   const isMoveis = companyScope?.companyCode?.toUpperCase() === 'MOVEIS';
 
-  const { useCustomersQuery } = useCustomers();
-  const { data: customers = [], isLoading } = useCustomersQuery();
+  const { data: customers = [], isLoading } = useCustomers(companyScope?.companyId);
 
   const filtered = useMemo(() => {
     if (!search.trim()) return customers;
