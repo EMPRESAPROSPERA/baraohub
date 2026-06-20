@@ -13,7 +13,8 @@ import { SalesQuotationDialog } from './components/SalesQuotationDialog';
 
 import { SalesSettingsTab } from './components/SalesSettingsTab';
 import { PDFTemplatesManager } from './components/PDFTemplatesManager';
-import { BarChart3, FileText, List, Loader2, Settings, Settings2, Target } from "lucide-react";
+import { BarChart3, FileText, List, Loader2, Settings, Settings2, Target, Users } from "lucide-react";
+import ClientesMoveisPanel from '@/modules/comercial/clientes/nicho/moveis/components/ClientesMoveisPanel';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { ModuleTabbedLayout } from '@/core/ui/Layout/ModuleTabbedLayout';
@@ -273,7 +274,14 @@ export const SalesModule = () => {
        label: 'Configurações',
        icon: Settings,
        content: <SalesSettingsTab />
-    }
+    },
+    // Aba exclusiva Móveis — Madeiras nunca recebe (gate explícito abaixo)
+    ...(isFurniture ? [{
+       value: 'clientes',
+       label: 'Clientes',
+       icon: Users,
+       content: <ClientesMoveisPanel />
+    }] : [])
   ];
 
   return (
