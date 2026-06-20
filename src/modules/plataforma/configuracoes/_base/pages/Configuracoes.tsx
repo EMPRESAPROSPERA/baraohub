@@ -284,22 +284,26 @@ const Configuracoes = () => {
 
   // Update user role mutation
   const updateUserRoleMutation = useMutation({
-    mutationFn: async ({ userId, role, companyIds }: { userId: string; role: unknown; companyIds?: string[] }) => {
+    mutationFn: async ({ userId, role, companyIds, firstName, lastName }: { userId: string; role: unknown; companyIds?: string[]; firstName?: string; lastName?: string }) => {
       const mappedRole = mapAnyRoleToCoreRole(role);
       
       console.log('[UpdateRole] Mapeando role:', { original: role, mapped: mappedRole });
       
+      const profileUpdate: Record<string, unknown> = { role: mappedRole };
+      if (typeof firstName === 'string') profileUpdate.first_name = firstName.trim() || null;
+      if (typeof lastName === 'string') profileUpdate.last_name = lastName.trim() || null;
+
       const { error: roleError } = await supabase
         .from(TABLES.PROFILES)
-        .update({ role: mappedRole })
+        .update(profileUpdate)
         .eq('user_id', userId);
 
       if (roleError) {
-        console.error('[UpdateRole] Erro ao atualizar role:', roleError);
+        console.error('[UpdateRole] Erro ao atualizar role/nome:', roleError);
         throw roleError;
       }
       
-      console.log('[UpdateRole] Role atualizado com sucesso');
+      console.log('[UpdateRole] Role/nome atualizado com sucesso');
 
       if (companyIds && companyIds.length > 0) {
         // Exclui os relacionamentos atuais que não estão na nova lista
