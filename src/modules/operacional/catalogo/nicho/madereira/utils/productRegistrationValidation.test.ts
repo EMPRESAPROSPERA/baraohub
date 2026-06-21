@@ -22,6 +22,20 @@ describe('productRegistrationValidation', () => {
     expect(result.canPublish).toBe(true);
   });
 
+  it('permite produto comum com preco de venda mascarado em reais', () => {
+    const result = validateMadeirasProductRegistration({
+      status: 'published',
+      product_kind: 'produto_comum',
+      name: 'Parafuso teste',
+      is_wood: false,
+      dof_required: false,
+      uom_code: 'un',
+      sale_price: 'R$ 7,00',
+    }, madeirasContext);
+
+    expect(result.canPublish).toBe(true);
+  });
+
   it('bloqueia produto comum com DOF', () => {
     const result = validateMadeirasProductRegistration({
       status: 'published',
