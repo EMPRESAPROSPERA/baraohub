@@ -120,7 +120,9 @@ export const useCatalogItems = (companyId: string | null, options: UseCatalogIte
     unit = '',
     onlyDof = false,
     tags = '',
-    qrCode = ''
+    qrCode = '',
+    onlyOperational = false,
+    onlySellable = false,
   } = options;
 
   const { data: catMap } = useCategoriesLookup(companyId);
@@ -128,7 +130,7 @@ export const useCatalogItems = (companyId: string | null, options: UseCatalogIte
   const { data: speciesMap } = useSpeciesLookup(companyId);
 
   return useQuery({
-    queryKey: ['catalog-items', companyId, page, pageSize, search, essence, caliber, categoryId, unit, onlyDof, tags, qrCode, !!catMap, !!matMap, !!speciesMap],
+    queryKey: ['catalog-items', companyId, page, pageSize, search, essence, caliber, categoryId, unit, onlyDof, tags, qrCode, onlyOperational, onlySellable, !!catMap, !!matMap, !!speciesMap],
     queryFn: async () => {
       if (!companyId) return { items: [], count: 0 };
       
@@ -142,7 +144,9 @@ export const useCatalogItems = (companyId: string | null, options: UseCatalogIte
             categoryId: categoryId as string,
             unit,
             onlyDof,
-            tags
+            tags,
+            onlyOperational,
+            onlySellable,
         });
 
         // Adapter aditivo: enriquece cada item com os campos esperados pelo CatalogList.

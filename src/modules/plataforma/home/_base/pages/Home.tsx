@@ -85,6 +85,11 @@ const Dashboard = () => {
     
     return company || null;
   }, [isAdmin, companyId, companies]);
+
+  const companyCode = String(companyScope.companyCode || selectedCompany?.code || '').toUpperCase();
+  const opportunityInsight = companyCode === COMPANY_CODES.MADEIRAS
+    ? 'Produtos com estoque positivo e preço de venda preenchido estão prontos para orçamento.'
+    : 'Campanha "Móveis de Sala" com +40% de conversão. Considere aumentar o budget.';
   
   // Hooks para dados do dashboard (SEMPRE chamados - não condicionais!)
   console.log('[Dashboard] 🔧 Chamando hooks com:', {
@@ -736,7 +741,7 @@ const Dashboard = () => {
               <div className="p-3 rounded-lg bg-primary/10 border border-primary/20">
                 <p className="text-sm font-medium text-primary">💡 Oportunidade</p>
                 <p className="text-xs text-muted-foreground mt-1">
-                  Campanha "Móveis de Sala" com +40% de conversão. Considere aumentar o budget.
+                  {opportunityInsight}
                 </p>
               </div>
               <div className="p-3 rounded-lg bg-orange-500/10 border border-orange-500/20">

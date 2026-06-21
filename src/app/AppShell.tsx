@@ -1,4 +1,4 @@
-import { Suspense } from 'react';
+import { type ReactNode, Suspense } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { Skeleton } from '@/core/ui/library/skeleton';
 import { ProtectedRoute } from '@/core/systems/routing';
@@ -10,6 +10,7 @@ import { useDynamicRoutes } from '@/core/systems/routing/DynamicRoutes';
 import { useModulesReady } from '@/core/systems/module-loader/hooks/useModulesReady';
 import { ImpersonationControls } from '@/core/components/ImpersonationControls';
 import { BackendHealthIndicator } from '@/core/components/BackendHealthIndicator';
+import { useCompanyScope } from '@/core/hooks/useCompanyScope';
 import { Pages, ROUTES } from './routes';
 
 /**
@@ -28,6 +29,32 @@ const PageLoader = () => (
     <Skeleton className="h-[32rem] w-full max-w-md mx-auto" />
   </div>
 );
+
+const MadeirasOnlyRoute = ({ children, to }: { children?: ReactNode; to?: string }) => {
+  const { data: companyData, isLoading } = useCompanyScope();
+
+  if (isLoading) return <PageLoader />;
+
+  if (companyData?.companyCode?.toUpperCase() !== 'MADEIRAS') {
+    return <Pages.NotFound />;
+  }
+
+  if (to) return <Navigate to={to} replace />;
+
+  return <>{children}</>;
+};
+
+const MadeirasCommercialRoute = ({ legacy }: { legacy: ReactNode }) => {
+  const { data: companyData, isLoading } = useCompanyScope();
+
+  if (isLoading) return <PageLoader />;
+
+  if (companyData?.companyCode?.toUpperCase() === 'MADEIRAS') {
+    return <Pages.Comercial />;
+  }
+
+  return <ModularLayout>{legacy}</ModularLayout>;
+};
 
 export const AppShell = () => {
   // 🎯 Carregar rotas dinâmicas dos módulos
@@ -63,6 +90,13 @@ export const AppShell = () => {
           <Route path={`${ROUTES.ESTOQUE}/saida`} element={<ProtectedRoute><Pages.Estoque /></ProtectedRoute>} />
           <Route path={`${ROUTES.ESTOQUE}/movimentacoes`} element={<ProtectedRoute><Pages.Estoque /></ProtectedRoute>} />
           <Route path={`${ROUTES.ESTOQUE}/inventario`} element={<ProtectedRoute><Pages.Estoque /></ProtectedRoute>} />
+          <Route path="/estoque" element={<ProtectedRoute><MadeirasOnlyRoute to={ROUTES.ESTOQUE} /></ProtectedRoute>} />
+          <Route path="/estoque/:section" element={<ProtectedRoute><MadeirasOnlyRoute><Pages.Estoque /></MadeirasOnlyRoute></ProtectedRoute>} />
+          <Route path="/dof" element={<ProtectedRoute><MadeirasOnlyRoute to={`${ROUTES.ESTOQUE}/dof`} /></ProtectedRoute>} />
+          <Route path="/orcamentos" element={<ProtectedRoute><MadeirasOnlyRoute to="/comercial/orcamentos/lista" /></ProtectedRoute>} />
+          <Route path="/orcamentos/:section" element={<ProtectedRoute><MadeirasOnlyRoute to="/comercial/orcamentos/lista" /></ProtectedRoute>} />
+          <Route path="/pedidos" element={<ProtectedRoute><MadeirasOnlyRoute to="/comercial/orcamentos/lista" /></ProtectedRoute>} />
+          <Route path="/qualidade" element={<ProtectedRoute><MadeirasOnlyRoute to="/producao?tab=quality" /></ProtectedRoute>} />
 
           {/* Redirecionamento para compatibilidade com rotas antigas de dashboard */}
           <Route path="/dashboard" element={<Navigate to="/home" replace />} />
@@ -90,6 +124,16 @@ export const AppShell = () => {
           <Route path={ROUTES.COMERCIAL} element={
             <ProtectedRoute>
               <Pages.Comercial />
+            </ProtectedRoute>
+          } />
+          <Route path={`${ROUTES.COMERCIAL}/indicadores`} element={
+            <ProtectedRoute>
+              <MadeirasCommercialRoute legacy={<Pages.IndicadoresPage />} />
+            </ProtectedRoute>
+          } />
+          <Route path={`${ROUTES.COMERCIAL}/crm`} element={
+            <ProtectedRoute>
+              <MadeirasCommercialRoute legacy={<Pages.CRMPage />} />
             </ProtectedRoute>
           } />
           <Route path={`${ROUTES.COMERCIAL}/*`} element={
@@ -189,13 +233,6 @@ export const AppShell = () => {
           {/* Precificação REMOVIDA - Módulo oculto para ambas empresas */}
 
           {/* 🎯 Módulos Core - Comercial */}
-          <Route path="/comercial/crm" element={
-            <ProtectedRoute>
-              <ModularLayout>
-                <Pages.CRMPage />
-              </ModularLayout>
-            </ProtectedRoute>
-          } />
           <Route path="/comercial/atendimento-live" element={
             <ProtectedRoute>
               <ModularLayout>
@@ -214,13 +251,6 @@ export const AppShell = () => {
             <ProtectedRoute>
               <ModularLayout>
                 <Pages.DisparoPage />
-              </ModularLayout>
-            </ProtectedRoute>
-          } />
-          <Route path="/comercial/indicadores" element={
-            <ProtectedRoute>
-              <ModularLayout>
-                <Pages.IndicadoresPage />
               </ModularLayout>
             </ProtectedRoute>
           } />

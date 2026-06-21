@@ -27,6 +27,22 @@ interface WoodQuotationCustomerStepProps {
   userCompany: string;
 }
 
+const looksLikeCep = (value?: string | null): boolean => {
+  if (!value) return false;
+  const digits = value.replace(/\D/g, '');
+  return digits.length === 8 && /^\d{5}-?\d{3}$/.test(value.trim());
+};
+
+const normalizeCustomerContact = (customer: Customer): Customer => {
+  if (!looksLikeCep(customer.phone)) return customer;
+
+  return {
+    ...customer,
+    zip_code: customer.zip_code || customer.phone,
+    phone: null,
+  };
+};
+
 export function WoodQuotationCustomerStep({ selectedCustomerId, onSelectCustomer, userCompany }: WoodQuotationCustomerStepProps) {
   const queryClient = useQueryClient();
   const [openCombobox, setOpenCombobox] = useState(false);
@@ -137,7 +153,7 @@ export function WoodQuotationCustomerStep({ selectedCustomerId, onSelectCustomer
           .eq('id', selectedCustomerId)
           .maybeSingle();
         if (!cancelled && !error && data) {
-          setHydratedCustomer(data as unknown as Customer);
+          setHydratedCustomer(normalizeCustomerContact(data as unknown as Customer));
         }
       } catch (err) {
         console.warn('[WoodQuotationCustomerStep] Falha ao hidratar cliente', err);
@@ -150,9 +166,9 @@ export function WoodQuotationCustomerStep({ selectedCustomerId, onSelectCustomer
   const selectedCustomer = useMemo(() => {
     if (!selectedCustomerId) return undefined;
     if (hydratedCustomer && hydratedCustomer.id === selectedCustomerId) {
-      return { ...(listCustomer || {}), ...hydratedCustomer } as Customer;
+      return normalizeCustomerContact({ ...(listCustomer || {}), ...hydratedCustomer } as Customer);
     }
-    return listCustomer;
+    return listCustomer ? normalizeCustomerContact(listCustomer) : undefined;
   }, [hydratedCustomer, listCustomer, selectedCustomerId]);
 
   const filteredCustomers = useMemo(() => {
@@ -224,7 +240,7 @@ export function WoodQuotationCustomerStep({ selectedCustomerId, onSelectCustomer
         .eq('id', selectedCustomerId)
         .maybeSingle();
       if (!error && data) {
-        setEditingCustomer(data as unknown as Customer);
+        setEditingCustomer(normalizeCustomerContact(data as unknown as Customer));
       }
     } catch (err) {
       console.warn('[WoodQuotationCustomerStep] Falha ao recarregar cliente para edição', err);
@@ -866,4 +882,3 @@ export function WoodQuotationCustomerStep({ selectedCustomerId, onSelectCustomer
   </div>
   );
 }
-

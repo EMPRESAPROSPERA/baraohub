@@ -101,7 +101,8 @@ export function WoodItemSelectionStep({ onItemsChange, currentItems, config }: I
           const filters = {
               search: productSearchFilters.name || productSearchFilters.sku || '',
               essence: productSearchFilters.category_essence !== 'all' ? productSearchFilters.category_essence : '',
-              pageSize: 50
+              pageSize: 50,
+              onlySellable: true,
           };
           console.log("Fetching catalog items with filters:", filters, "for company:", userCompany);
           const result = await stockRepository.getCatalogItems(userCompany, filters);

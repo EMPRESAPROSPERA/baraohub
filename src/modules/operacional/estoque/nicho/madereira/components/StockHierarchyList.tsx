@@ -45,7 +45,8 @@ export const StockHierarchyList = ({ companyId }: StockHierarchyListProps) => {
 
   const { data: catalogData, isLoading } = useCatalogItems(companyId, { 
     search: searchTerm,
-    pageSize: 100 // High enough for list view
+    pageSize: 100, // High enough for list view
+    onlyOperational: true,
   });
 
   const products = (catalogData?.items || []).map((item: unknown) => ({

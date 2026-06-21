@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "@/core/ui/library/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/core/ui/library/tabs";
@@ -7,7 +7,7 @@ import { Label } from "@/core/ui/library/label";
 import { useToast } from "@/core/ui/hooks/useToast";
 import { supabase } from "@/integrations/supabase/client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { AlertTriangle, ArrowLeft, CheckCircle, Factory, History, Package } from "lucide-react";
 import { ProductionOrderCard } from "@/modules/operacional/producao/nicho/madereira/components/ProductionOrderCard";
 import { QualityControlCard } from "@/modules/operacional/producao/nicho/madereira/components/QualityControlCard";
@@ -18,10 +18,18 @@ import ProducaoMoveis from "@/modules/operacional/producao/nicho/moveis/pages/Pr
 
 const Producao = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [selectedStatus, setSelectedStatus] = useState<string>("all");
   const [activeTab, setActiveTab] = useState("orders");
+
+  useEffect(() => {
+    const tab = new URLSearchParams(location.search).get('tab');
+    if (tab === 'quality' || tab === 'history' || tab === 'orders') {
+      setActiveTab(tab);
+    }
+  }, [location.search]);
 
   // Usar useCompanyScope para garantir consistência com resto da aplicação
   const { data: companyData } = useCompanyScope();

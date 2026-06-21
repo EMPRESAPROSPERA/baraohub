@@ -1,7 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { supabase } from '@/integrations/supabase/client';
-import { TABLES } from '@/core/utils/supabase-tables';
+import { stockRepository } from '../repositories/StockRepository';
 
 export interface CatalogProduct {
   id: string;
@@ -13,6 +12,7 @@ export interface CatalogProduct {
   is_wood: boolean;
   stock_quantity: number | null;
   is_active: boolean;
+  status?: string | null;
 }
 
 /**
@@ -27,19 +27,23 @@ export const useStockProductSearch = (companyId: string | null, searchTerm: stri
     queryFn: async () => {
       if (!companyId) return [];
 
-      const { data, error } = await supabase
-        .from(TABLES.CATALOG_ITEMS as unknown)
-        .select('id, name, sku, sku_hash, unit_of_measure, dof_required, is_wood, stock_quantity, is_active')
-        .eq('hub_company_id', companyId)
-        .eq('is_active', true)
-        .order('name');
+      const result = await stockRepository.getCatalogItems(companyId, {
+        pageSize: 500,
+        onlyOperational: true,
+      });
 
-      if (error) {
-        console.error('[useStockProductSearch] Error:', error);
-        return [];
-      }
-
-      return (data || []) as CatalogProduct[];
+      return (result.items || []).map((item: Record<string, unknown>) => ({
+        id: String(item.id),
+        name: String(item.name || ''),
+        sku: (item.sku as string | null) ?? null,
+        sku_hash: (item.sku_hash as string | null) ?? null,
+        unit_of_measure: (item.unit_of_measure || item.commercial_unit || item.uom_code || item.uom || null) as string | null,
+        dof_required: Boolean(item.dof_required),
+        is_wood: Boolean(item.is_wood),
+        stock_quantity: Number(item.stock_quantity ?? item.effective_stock_quantity ?? item.current_quantity ?? 0),
+        is_active: item.is_active !== false,
+        status: (item.status as string | null) ?? null,
+      })) as CatalogProduct[];
     },
     enabled: !!companyId,
     staleTime: 2 * 60 * 1000,

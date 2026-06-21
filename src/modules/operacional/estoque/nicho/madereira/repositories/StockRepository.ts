@@ -1,6 +1,10 @@
 import { api, HAS_BACKEND } from "@/services/api";
 import { supabase } from "@/integrations/supabase/client";
 import { CATALOG_VIRTUAL_FIELDS } from "@/modules/operacional/catalogo/comum/constants/virtualFields";
+import {
+  isOperationalCatalogProduct,
+  isSellableCatalogProduct,
+} from "@/modules/operacional/catalogo/nicho/madereira/utils/productOperationalGuards";
 
 export interface StockFilters {
   page?: number;
@@ -13,6 +17,8 @@ export interface StockFilters {
   onlyDof?: boolean;
   tags?: string;
   qrCode?: string;
+  onlyOperational?: boolean;
+  onlySellable?: boolean;
 }
 
 export interface StockMovementEntry {
@@ -44,6 +50,29 @@ export type StockMovement = StockMovementEntry;
  * - Supabase direto (fallback quando backend não disponível)
  */
 export class StockRepository {
+  private async hydrateCatalogOperationalFields(companyId: string, items: Record<string, unknown>[]) {
+    const ids = items.map((item) => String(item.id || '')).filter(Boolean);
+    if (ids.length === 0) return items;
+
+    const { data, error } = await supabase
+      .schema('mod_stock')
+      .from('catalog_items')
+      .select('id,status,is_active,sale_price')
+      .eq('hub_company_id', companyId)
+      .in('id', ids);
+
+    if (error) {
+      console.warn('[StockRepository] Falha ao hidratar status operacional do catálogo:', error.message);
+      return items;
+    }
+
+    const byId = new Map((data || []).map((row: Record<string, unknown>) => [String(row.id), row]));
+    return items.map((item) => ({
+      ...item,
+      ...(byId.get(String(item.id)) || {}),
+    }));
+  }
+
   async getCatalogItems(companyId: string, filters: StockFilters) {
     // [P0 FIX] Bypass HAS_BACKEND para catálogo: API NestJS externa (nexus-api) está
     // legada/offline. Fonte oficial é Supabase (vw_mod_stock_catalog_items).
@@ -73,7 +102,15 @@ export class StockRepository {
 
     const { data, error, count } = await query;
     if (error) throw error;
-    return { items: data || [], count: count || 0 };
+
+    let items = await this.hydrateCatalogOperationalFields(companyId, (data || []) as Record<string, unknown>[]);
+    if (filters.onlySellable) {
+      items = items.filter(isSellableCatalogProduct);
+    } else if (filters.onlyOperational) {
+      items = items.filter(isOperationalCatalogProduct);
+    }
+
+    return { items, count: filters.onlySellable || filters.onlyOperational ? items.length : count || 0 };
   }
 
   async getDashboardStats(companyId: string) {

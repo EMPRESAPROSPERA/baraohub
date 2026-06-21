@@ -44,6 +44,22 @@ const isFakeCustomer = (name: string): boolean => {
   return fakeCustomerPatterns.some(pattern => nameLower.includes(pattern));
 };
 
+const looksLikeCep = (value?: string | null): boolean => {
+  if (!value) return false;
+  const digits = value.replace(/\D/g, '');
+  return digits.length === 8 && /^\d{5}-?\d{3}$/.test(value.trim());
+};
+
+const normalizeCustomerContact = (customer: Customer): Customer => {
+  if (!looksLikeCep(customer.phone)) return customer;
+
+  return {
+    ...customer,
+    zip_code: customer.zip_code || customer.phone,
+    phone: null,
+  };
+};
+
 export const useCustomers = (initialCompanyId?: string) => {
   const { data: companyScope } = useCompanyScope();
   const queryClient = useQueryClient();
@@ -80,7 +96,7 @@ export const useCustomers = (initialCompanyId?: string) => {
         throw error;
       }
 
-      return (data || []) as Customer[];
+      return ((data || []) as Customer[]).map(normalizeCustomerContact);
     },
     enabled: !!companyId,
     staleTime: 5 * 60 * 1000,  // ✅ OPTIMIZATION: 5 minutes instead of 30 seconds
@@ -139,7 +155,7 @@ export const useCustomers = (initialCompanyId?: string) => {
         .single();
 
       if (error) throw error;
-      return data;
+      return normalizeCustomerContact(data as Customer);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['customers'] });
@@ -159,7 +175,7 @@ export const useCustomers = (initialCompanyId?: string) => {
         .single();
 
       if (error) throw error;
-      return data;
+      return normalizeCustomerContact(data as Customer);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['customers'] });
@@ -172,5 +188,4 @@ export const useCustomers = (initialCompanyId?: string) => {
     useUpdateCustomer
   };
 };
-
 
