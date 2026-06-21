@@ -25,7 +25,7 @@ export const useProductVariations = (productId: string | undefined) => {
           return response.data as ProductVariation[];
         }
         let query = getTable('product_variations')
-          .select('*')
+          .select('*, lengths:product_variation_lengths(*)')
           .eq('product_id', productId);
         if (currentCompanyId) {
           query = query.eq('hub_company_id', currentCompanyId);
@@ -82,8 +82,9 @@ export const useProductVariations = (productId: string | undefined) => {
   // Add length via Supabase (kept as-is for now)
   const addLength = useMutation({
     mutationFn: async (lengthData: CreateProductVariationLengthDTO) => {
+      if (!productId) throw new Error('Product ID is required');
       const { data, error } = await getTable('product_variation_lengths')
-        .insert(lengthData)
+        .insert({ ...lengthData, product_id: lengthData.product_id ?? productId })
         .select()
         .single();
       if (error) throw error;

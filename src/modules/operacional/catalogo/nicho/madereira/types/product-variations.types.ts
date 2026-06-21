@@ -35,5 +35,6 @@ export interface CreateProductVariationDTO {
 
 export interface CreateProductVariationLengthDTO {
   variation_id: string;
+  product_id?: string;
   length: number;
 }

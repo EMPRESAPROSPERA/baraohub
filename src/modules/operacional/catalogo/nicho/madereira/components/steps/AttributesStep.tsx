@@ -63,12 +63,14 @@ export const AttributesStep = ({ data, onChange }: StepProps) => {
 };
 
 // Extracted to avoid hooks-after-early-return lint issue
-const WoodAttributesPanel = ({ data, onChange, currentCompanyId }: StepProps & { currentCompanyId: string | null | undefined }) => {
+const WoodAttributesPanel = ({ data, currentCompanyId }: StepProps & { currentCompanyId: string | null | undefined }) => {
     const [dofFilterActive, setDofFilterActive] = useState(true);
     const [searchTerm, setSearchTerm] = useState("");
     const [selectedSpeciesId, setSelectedSpeciesId] = useState<string | null>(null);
     const [prices, setPrices] = useState({ cost: "", sale: "" });
     const [dimensionsBySpecies, setDimensionsBySpecies] = useState<Record<string, string[]>>({});
+    const [lengthsBySpecies, setLengthsBySpecies] = useState<Record<string, number[]>>({});
+    const [newLength, setNewLength] = useState("");
 
     // Units State - Default to 'cm' as it's the more common viewing unit
     const [activeUnit, setActiveUnit] = useState<Unit>('cm');
@@ -97,11 +99,38 @@ const WoodAttributesPanel = ({ data, onChange, currentCompanyId }: StepProps & {
       }));
     };
 
+    const addLengthForSpecies = () => {
+        if (!selectedSpeciesId) return;
+        const parsed = Number(newLength.replace(',', '.'));
+        if (!Number.isFinite(parsed) || parsed <= 0) {
+            toast({ title: "Erro", description: "Informe um comprimento válido em metros.", variant: "destructive" });
+            return;
+        }
+        setLengthsBySpecies(prev => {
+            const current = prev[selectedSpeciesId] ?? [];
+            if (current.some(length => Math.abs(length - parsed) < 0.001)) return prev;
+            return {
+                ...prev,
+                [selectedSpeciesId]: [...current, parsed].sort((a, b) => a - b)
+            };
+        });
+        setNewLength("");
+    };
+
+    const removeLengthForSpecies = (lengthToRemove: number) => {
+        if (!selectedSpeciesId) return;
+        setLengthsBySpecies(prev => ({
+            ...prev,
+            [selectedSpeciesId]: (prev[selectedSpeciesId] ?? []).filter(length => Math.abs(length - lengthToRemove) >= 0.001)
+        }));
+    };
+
     /**
      * Get current species dimensions from state
      * Used to replace selectedDimensionIds wherever it was used
      */
     const currentSelectedDimensions = getSelectedDimensions(selectedSpeciesId);
+    const currentSelectedLengths = selectedSpeciesId ? (lengthsBySpecies[selectedSpeciesId] ?? []) : [];
 
     const productId = data.id;
 
@@ -155,7 +184,7 @@ const WoodAttributesPanel = ({ data, onChange, currentCompanyId }: StepProps & {
         enabled: !!currentCompanyId && !!baseMaterialId
     });
 
-    const { variations, createVariation, deleteVariation } = useProductVariations(productId || '00000000-0000-0000-0000-000000000000');
+    const { variations, createVariation, deleteVariation, addLength } = useProductVariations(productId || '00000000-0000-0000-0000-000000000000');
     const { standardDimensions, createDimension } = useStandardDimensions(currentCompanyId);
 
     const filteredSpecies = useMemo(() => {
@@ -207,7 +236,7 @@ const WoodAttributesPanel = ({ data, onChange, currentCompanyId }: StepProps & {
             setNewBitola({ thickness: "", width: "" });
             setIsAddingBitola(false);
             toast({ title: "Sucesso", description: `Nova bitola cadastrada (${thickness}x${width}mm) e selecionada.` });
-        } catch (err) {
+        } catch {
             toast({ title: "Erro", description: "Falha ao cadastrar bitola.", variant: "destructive" });
         }
     };
@@ -219,10 +248,12 @@ const WoodAttributesPanel = ({ data, onChange, currentCompanyId }: StepProps & {
         const targetDims = standardDimensions.filter(d => currentSelectedDimensions.includes(d.id));
 
         let created = 0;
+        let lengthsCreated = 0;
         for (const dim of targetDims) {
             const exists = variations.find(v => v.species_id === selectedSpeciesId && Math.abs(v.width - dim.width) < 0.1 && Math.abs(v.thickness - dim.thickness) < 0.1);
+            let variation = exists;
             if (!exists) {
-                await createVariation.mutateAsync({
+                variation = await createVariation.mutateAsync({
                     species_id: selectedSpeciesId,
                     width: dim.width,
                     thickness: dim.thickness,
@@ -231,8 +262,25 @@ const WoodAttributesPanel = ({ data, onChange, currentCompanyId }: StepProps & {
                 });
                 created++;
             }
+            if (variation?.id) {
+                for (const length of currentSelectedLengths) {
+                    try {
+                        await addLength.mutateAsync({
+                            variation_id: variation.id,
+                            product_id: productId,
+                            length
+                        });
+                        lengthsCreated++;
+                    } catch (error) {
+                        const message = error instanceof Error ? error.message : String(error);
+                        if (!message.includes('duplicate key') && !message.includes('23505')) {
+                            throw error;
+                        }
+                    }
+                }
+            }
         }
-        toast({ title: "Variações geradas", description: `${created} novas variações criadas.` });
+        toast({ title: "Variações geradas", description: `${created} novas variações criadas. ${lengthsCreated} comprimentos vinculados.` });
     };
 
     const formatCurrency = (val: unknown) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(val || 0);
@@ -427,6 +475,64 @@ const WoodAttributesPanel = ({ data, onChange, currentCompanyId }: StepProps & {
                                      <div className="text-[9px] text-muted-foreground font-mono bg-muted/30 px-2 py-0.5 h-7 flex items-center rounded-md border border-border/20">{currentSelectedDimensions.length} selecionadas</div>
                                 </div>
                             </div>
+
+                            <div className="rounded-xl border border-border/50 bg-muted/10 p-3 space-y-2">
+                                <div className="flex items-center justify-between gap-3">
+                                    <div>
+                                        <h4 className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
+                                            Comprimentos disponíveis
+                                        </h4>
+                                        <p className="text-[10px] text-muted-foreground">
+                                            Informe os comprimentos comerciais em metros, por exemplo 2,20 m.
+                                        </p>
+                                    </div>
+                                    <div className="flex items-center gap-2">
+                                        <Input
+                                            type="number"
+                                            step="0.01"
+                                            min="0"
+                                            className="h-8 w-24 text-xs"
+                                            value={newLength}
+                                            onChange={e => setNewLength(e.target.value)}
+                                            onKeyDown={e => {
+                                                if (e.key === 'Enter') {
+                                                    e.preventDefault();
+                                                    addLengthForSpecies();
+                                                }
+                                            }}
+                                            placeholder="2.20"
+                                        />
+                                        <Button
+                                            type="button"
+                                            variant="outline"
+                                            size="sm"
+                                            className="h-8 px-2 text-[10px]"
+                                            onClick={addLengthForSpecies}
+                                            disabled={!selectedSpeciesId}
+                                        >
+                                            <Plus className="h-3 w-3 mr-1" /> Adicionar
+                                        </Button>
+                                    </div>
+                                </div>
+                                <div className="flex flex-wrap gap-2 min-h-6">
+                                    {currentSelectedLengths.map(length => (
+                                        <Badge key={length} variant="secondary" className="h-6 gap-1 text-[10px] font-bold">
+                                            {length.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} m
+                                            <button
+                                                type="button"
+                                                className="ml-1 text-muted-foreground hover:text-destructive"
+                                                onClick={() => removeLengthForSpecies(length)}
+                                                aria-label={`Remover comprimento ${length}`}
+                                            >
+                                                ×
+                                            </button>
+                                        </Badge>
+                                    ))}
+                                    {currentSelectedLengths.length === 0 && (
+                                        <span className="text-[10px] italic text-muted-foreground">Nenhum comprimento selecionado.</span>
+                                    )}
+                                </div>
+                            </div>
                             
                             <div className="space-y-5">
                                 {groupedDimensions.map(group => (
@@ -514,6 +620,15 @@ const WoodAttributesPanel = ({ data, onChange, currentCompanyId }: StepProps & {
                                             <div className="text-green-700 font-bold">V: {formatCurrency(v.sale_price)}</div>
                                             <div className="text-muted-foreground">C: {formatCurrency(v.cost_price)}</div>
                                         </div>
+                                        {Array.isArray(v.lengths) && v.lengths.length > 0 && (
+                                            <div className="mt-2 flex flex-wrap gap-1">
+                                                {v.lengths.map((lengthRow) => (
+                                                    <Badge key={lengthRow.id} variant="outline" className="h-5 px-1.5 text-[8px]">
+                                                        {Number(lengthRow.length).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} m
+                                                    </Badge>
+                                                ))}
+                                            </div>
+                                        )}
                                     </div>
                                     <Button
                                         variant="ghost"
