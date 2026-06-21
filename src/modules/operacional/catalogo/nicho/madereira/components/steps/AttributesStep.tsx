@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { Input } from "@/core/ui/library/input";
 import { Label } from "@/core/ui/library/label";
 import { Button } from "@/core/ui/library/button";
@@ -64,9 +64,9 @@ export const AttributesStep = ({ data, onChange }: StepProps) => {
 
 // Extracted to avoid hooks-after-early-return lint issue
 const WoodAttributesPanel = ({ data, currentCompanyId }: StepProps & { currentCompanyId: string | null | undefined }) => {
-    const [dofFilterActive, setDofFilterActive] = useState(true);
+    const [dofFilterActive, setDofFilterActive] = useState(() => !!(data.dof_required || data.requires_dof));
     const [searchTerm, setSearchTerm] = useState("");
-    const [selectedSpeciesId, setSelectedSpeciesId] = useState<string | null>(null);
+    const [selectedSpeciesId, setSelectedSpeciesId] = useState<string | null>(() => data.species_id || data.madeira_id || null);
     const [prices, setPrices] = useState({ cost: "", sale: "" });
     const [dimensionsBySpecies, setDimensionsBySpecies] = useState<Record<string, string[]>>({});
     const [lengthsBySpecies, setLengthsBySpecies] = useState<Record<string, number[]>>({});
@@ -133,6 +133,12 @@ const WoodAttributesPanel = ({ data, currentCompanyId }: StepProps & { currentCo
     const currentSelectedLengths = selectedSpeciesId ? (lengthsBySpecies[selectedSpeciesId] ?? []) : [];
 
     const productId = data.id;
+
+    useEffect(() => {
+        setDofFilterActive(!!(data.dof_required || data.requires_dof));
+        setSelectedSpeciesId(data.species_id || data.madeira_id || null);
+        setSearchTerm("");
+    }, [data.id, data.dof_required, data.requires_dof, data.species_id, data.madeira_id]);
 
     // Unit conversion helpers (Internal storage is now always MM)
     const displayValue = (mmValueStr: unknown) => {
