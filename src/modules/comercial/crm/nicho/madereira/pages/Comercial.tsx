@@ -96,6 +96,7 @@ const Comercial: React.FC = () => {
   const location = useLocation();
   const queryClient = useQueryClient();
   const { data: companyScopeData, isLoading: companyScopeLoading, companies, setCompanyId, isAdmin } = useCompanyScope();
+  const isMadeiras = companyScopeData.companyCode?.toUpperCase() === 'MADEIRAS';
 
   // Determinar aba ativa baseada na URL
   const activeTab = useMemo(() => {
@@ -260,10 +261,14 @@ const Comercial: React.FC = () => {
                    <MessageSquare className="h-4 w-4" />
                    <span>Atendimento</span>
                  </TabsTrigger>
-                 <TabsTrigger value="contacts" className={tabTriggerClass}>
-                   <Contact className="h-4 w-4" />
-                   <span>Contatos</span>
-                 </TabsTrigger>
+                 */}
+                 {isMadeiras && (
+                   <TabsTrigger value="contacts" className={tabTriggerClass}>
+                     <Contact className="h-4 w-4" />
+                     <span>Clientes</span>
+                   </TabsTrigger>
+                 )}
+                 {/*
                  <TabsTrigger value="crm" className={tabTriggerClass}>
                    <Users className="h-4 w-4" />
                    <span>Vendas (CRM)</span>
@@ -294,11 +299,15 @@ const Comercial: React.FC = () => {
                <TabsContent value="atendimento" className="h-full m-0 data-[state=inactive]:hidden">
                   <AtendimentoModule />
                </TabsContent>
+               */}
 
-               <TabsContent value="contacts" className="h-full m-0 data-[state=inactive]:hidden">
-                  <ContactsSubMenu />
-               </TabsContent>
+               {isMadeiras && (
+                 <TabsContent value="contacts" className="h-full m-0 data-[state=inactive]:hidden">
+                    <ContactsSubMenu />
+                 </TabsContent>
+               )}
 
+               {/*
                <TabsContent value="crm" className="h-full m-0 data-[state=inactive]:hidden">
                   <CRMKanban />
                </TabsContent>

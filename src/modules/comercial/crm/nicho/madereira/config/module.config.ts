@@ -33,7 +33,7 @@ const DisparoPage = lazy(() => import('@/modules/comercial/disparo/_base/pages/D
 // const AtendimentoLive = lazy(() => import('@/modules/plataforma/atendimento/_base/pages/AtendimentoLive')); // Módulo isolado
 const IndicadoresPage = lazy(() => import('@/modules/gestao/indicadores/nicho/madereira/pages/Indicadores'));
 const MateriaisApoioPage = lazy(() => import('../pages/SupportMaterialsPage'));
-const ClientesMoveisPage = lazy(() => import('@/modules/comercial/clientes/nicho/moveis/pages/ClientesMoveis'));
+const ClientesContextualPage = lazy(() => import('@/modules/comercial/crm/nicho/madereira/pages/ClientesContextual'));
 
 export const comercialModuleConfig: ModuleConfig = {
   id: 'comercial',
@@ -123,11 +123,11 @@ export const comercialModuleConfig: ModuleConfig = {
       requiresAuth: true
     },
     {
-      // Página exclusiva Barão dos Móveis (consulta + cadastro de clientes).
-      // A própria página faz o guard por nicho (MOVEIS) — não impacta Madeiras.
+      // Rota contextual: Móveis mantém a tela azul exclusiva; Madeiras abre Clientes/CRM Madeiras.
       path: '/comercial/clientes',
-      component: ClientesMoveisPage,
-      requiresAuth: true
+      component: ClientesContextualPage,
+      requiresAuth: true,
+      useLayout: false
     }
   ],
 
@@ -140,4 +140,3 @@ export const comercialModuleConfig: ModuleConfig = {
 };
 
 export default comercialModuleConfig;
-
