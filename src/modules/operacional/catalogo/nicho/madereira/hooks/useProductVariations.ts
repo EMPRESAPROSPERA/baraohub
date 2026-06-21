@@ -1,12 +1,15 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { api, HAS_BACKEND } from "@/services/api";
+import { HAS_BACKEND, api } from "@/services/api";
+import { useCompanyScope } from "@/core/hooks/useCompanyScope";
 import { CreateProductVariationDTO, CreateProductVariationLengthDTO, ProductVariation } from "../types/product-variations.types";
 
 export const useProductVariations = (productId: string | undefined) => {
   const queryClient = useQueryClient();
+  const { data: companyData } = useCompanyScope();
+  const currentCompanyId = companyData?.companyId;
 
-  const queryKey = ["product-variations", productId];
+  const queryKey = ["product-variations", currentCompanyId, productId];
 
   // Helper to access Supabase schema for length operations
   const getTable = (table: string) => supabase.schema('mod_stock').from(table);
@@ -21,9 +24,13 @@ export const useProductVariations = (productId: string | undefined) => {
           const response = await api.get(`/products/${productId}/variations`);
           return response.data as ProductVariation[];
         }
-        const { data, error } = await getTable('product_variations')
+        let query = getTable('product_variations')
           .select('*')
           .eq('product_id', productId);
+        if (currentCompanyId) {
+          query = query.eq('hub_company_id', currentCompanyId);
+        }
+        const { data, error } = await query;
         if (error) throw error;
         return (data || []) as ProductVariation[];
       } catch (err) {
@@ -38,13 +45,14 @@ export const useProductVariations = (productId: string | undefined) => {
   const createVariation = useMutation({
     mutationFn: async (variation: CreateProductVariationDTO) => {
       if (!productId) throw new Error('Product ID is required');
-      const { product_id, ...payload } = variation;
+      if (!HAS_BACKEND && !currentCompanyId) throw new Error('Company ID is required');
+      const { product_id: _product_id, ...payload } = variation;
       if (HAS_BACKEND) {
         const response = await api.post(`/products/${productId}/variations`, payload);
         return response.data;
       }
       const { data, error } = await getTable('product_variations')
-        .insert({ ...payload, product_id: productId })
+        .insert({ ...payload, product_id: productId, hub_company_id: currentCompanyId })
         .select()
         .single();
       if (error) throw error;
