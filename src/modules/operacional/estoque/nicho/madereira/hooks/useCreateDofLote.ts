@@ -84,6 +84,7 @@ export function useCreateDofLote(companyId: string) {
       // 3. Fallback para IDs temporários (estrutura antiga)
       let finalSpeciesId = data.species_id;
       let finalScientificName = data.scientific_name;
+      let finalWoodSpecies: string | null = null;
       const originalMadeiraId: string | null = null; // Armazenar ID original da madeira para validação de produtos
 
       if (data.species_id) {
@@ -98,19 +99,16 @@ export function useCreateDofLote(companyId: string) {
         finalSpeciesId = data.species_id;
         console.log('✅ Espécie validada (UUID):', finalSpeciesId);
 
-        // Opcional: Buscar nome científico se não vier no data
-        // Isso garante que o banco fique populado corretamente mesmo se o frontend não mandar
-        if (!finalScientificName) {
-           const { data: speciesInfo } = await supabase
-             .from(TABLES.SPECIES_CATALOG)
-             .select('scientific_name')
-             .eq('id', finalSpeciesId)
-             .maybeSingle();
-           
-           if (speciesInfo?.scientific_name) {
-             finalScientificName = speciesInfo.scientific_name;
-           }
+        const { data: speciesInfo } = await supabase
+          .from(TABLES.SPECIES_CATALOG)
+          .select('popular_name, scientific_name')
+          .eq('id', finalSpeciesId)
+          .maybeSingle();
+
+        if (!finalScientificName && speciesInfo?.scientific_name) {
+          finalScientificName = speciesInfo.scientific_name;
         }
+        finalWoodSpecies = speciesInfo?.popular_name || null;
       } else {
         // Caso não tenha species_id (já validado no início, mas reforçando)
         throw new Error('Espécie é obrigatória');
@@ -142,6 +140,7 @@ export function useCreateDofLote(companyId: string) {
         dof_number: data.dof_number,
         color_tag: data.color_tag,
         species_id: finalSpeciesId,
+        wood_species: finalWoodSpecies,
         scientific_name: finalScientificName || data.scientific_name || null,
         // Nota: product_type não existe na tabela, usar associated_product_type se necessário
         // product_type: data.product_processing_type, // REMOVIDO - campo não existe na tabela
@@ -412,7 +411,6 @@ export function useCreateDofLote(companyId: string) {
                 movement_type: 'entrada',
                 reason: `Entrada DOF ${data.dof_number} (Carga Automática)`,
                 dof_carga_id: newCarga.id, // Linkar ao cabeçalho criado acima
-                created_by: profile?.user_id || user?.user?.id || null,
                 // Salvar dimensões específicas na movimentação
                 length: piece.length,
                 width: piece.width,
@@ -431,16 +429,8 @@ export function useCreateDofLote(companyId: string) {
            }
         }
 
-        // 3. Recalcular saldo do lote
-        const { data: cargasData } = await supabase
-          .from(TABLES.DOF_CARGAS_ERP)
-          .select('volume_m3')
-          .eq('dof_lote_id', newLote.id);
-        
-        const totalCargas = cargasData?.reduce((sum, c) => sum + (c.volume_m3 || 0), 0) || 0;
-        
         const { error: updateLoteError } = await supabase.from(TABLES.DOF_LOTES)
-           .update({ current_quantity: totalCargas, status: totalCargas > 0 ? 'ativo' : 'encerrado' })
+           .update({ current_quantity: totalVolumeToAdd, status: totalVolumeToAdd > 0 ? 'ativo' : 'encerrado' })
            .eq('id', newLote.id);
         if (updateLoteError) {
           console.error('[useCreateDofLote] ❌ Erro ao recalcular saldo do lote DOF:', updateLoteError);

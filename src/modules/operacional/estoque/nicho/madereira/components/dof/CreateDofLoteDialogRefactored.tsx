@@ -217,6 +217,10 @@ export function CreateDofLoteDialogRefactored({
   };
 
   const onSubmit = async (data: CreateDofLoteFormData) => {
+    if (activeTab !== "finalizacao") {
+      return;
+    }
+
     if (dofCheck?.exists) {
       toast.error("Este número de DOF já está cadastrado.");
       return;

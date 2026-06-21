@@ -58,22 +58,7 @@ export function useDofProducts(dofId: string) {
           entry_date,
           unit_price,
           total_price,
-          product_id,
-          product:vw_mod_stock_catalog_items!product_id(
-            id,
-            name,
-            sku
-          ),
-          movements:vw_mod_stock_movements!dof_carga_id(
-            id,
-            quantity,
-            movement_type,
-            reason,
-            created_at,
-            length,
-            width,
-            thickness
-          )
+          product_id
         `)
         .eq('hub_company_id', companyId)
         .eq('dof_lote_id', dofId)
@@ -84,14 +69,53 @@ export function useDofProducts(dofId: string) {
         throw cargaError;
       }
 
+      const productIds = Array.from(new Set((cargaProducts || []).map((c: unknown) => c.product_id).filter(Boolean)));
+      const cargaIds = (cargaProducts || []).map((c: unknown) => c.id).filter(Boolean);
+
+      const { data: productsData, error: productsError } = productIds.length > 0
+        ? await supabase
+          .from(TABLES.CATALOG_ITEMS)
+          .select('id, name, sku')
+          .in('id', productIds)
+          .eq('hub_company_id', companyId)
+        : { data: [], error: null };
+
+      if (productsError) {
+        console.error('[useDofProducts] ❌ Erro ao buscar produtos do catálogo:', productsError);
+        throw productsError;
+      }
+
+      const { data: movementsData, error: movementsError } = cargaIds.length > 0
+        ? await supabase
+          .from(TABLES.STOCK_MOVEMENTS)
+          .select('id, dof_carga_id, quantity, movement_type, reason, created_at, length, width, thickness')
+          .in('dof_carga_id', cargaIds)
+        : { data: [], error: null };
+
+      if (movementsError) {
+        console.error('[useDofProducts] ❌ Erro ao buscar movimentações DOF:', movementsError);
+        throw movementsError;
+      }
+
+      const catalogById = new Map((productsData || []).map((product: unknown) => [product.id, product]));
+      const movementsByCargaId = new Map<string, unknown[]>();
+      (movementsData || []).forEach((movement: unknown) => {
+        const cargaId = movement.dof_carga_id;
+        if (!cargaId) return;
+        const current = movementsByCargaId.get(cargaId) || [];
+        current.push(movement);
+        movementsByCargaId.set(cargaId, current);
+      });
+
       // Combinar resultados
       const productsMap = new Map<string, DofProduct>();
 
       // Adicionar/atualizar produtos via cargas
       (cargaProducts || []).forEach((carga: unknown) => {
-        if (carga.product) {
+        const product = catalogById.get(carga.product_id);
+        if (product) {
           // Filtrar movimentos que são saídas
-          const saidas = (carga.movements || [])
+          const saidas = (movementsByCargaId.get(carga.id) || [])
             .filter((m: unknown) => m.movement_type === 'saida')
             .map((m: unknown) => {
               // Calcular volume se não existir explícito (assumindo dimensões em cm -> m3)
@@ -106,7 +130,7 @@ export function useDofProducts(dofId: string) {
               };
             });
 
-          const existing = productsMap.get(carga.product.id);
+          const existing = productsMap.get(product.id);
           if (existing) {
             // Se já existe, adicionar a carga à lista (pode ter múltiplas cargas)
             if (!existing.carga) {
@@ -123,10 +147,10 @@ export function useDofProducts(dofId: string) {
             }
           } else {
             // Novo produto via carga
-            productsMap.set(carga.product.id, {
-              id: carga.product.id,
-              name: carga.product.name,
-              sku: carga.product.sku,
+            productsMap.set(product.id, {
+              id: product.id,
+              name: product.name,
+              sku: product.sku,
               stock_quantity: 0, // Campo não disponível na view
               dof_number: null, // dof_number removido de catalog_items
               dof_color_tag: null, // dof_color_tag removido de catalog_items
@@ -194,4 +218,3 @@ export function useDofLoteCurrentQuantity(dofId: string) {
 
   return currentQuantity;
 }
-
