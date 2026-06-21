@@ -87,7 +87,7 @@ export function CreateDofLoteDialogRefactored({
   const queryClient = useQueryClient();
   const [activeTab, setActiveTabInternal] = useState("infogerais");
   const [stockDistribution, setStockDistribution] = useState<StockPieceDistribution[]>([]);
-  const [isDistributionValid, setIsDistributionValid] = useState(true);
+  const [isDistributionValid, setIsDistributionValid] = useState(false);
 
   const form = useForm<CreateDofLoteFormData>({
     resolver: zodResolver(createDofLoteSchema),
@@ -182,6 +182,10 @@ export function CreateDofLoteDialogRefactored({
          toast.error("Selecione a essência.");
          return;
       }
+      if (stockDistribution.length === 0 || !isDistributionValid) {
+         toast.error("Distribua o volume do DOF em produtos do estoque antes de finalizar.");
+         return;
+      }
     }
 
     setActiveTabInternal(tab);
@@ -220,6 +224,10 @@ export function CreateDofLoteDialogRefactored({
 
     if (stockDistribution.length > 0 && !isDistributionValid) {
       toast.error("A distribuição de estoque não é válida.");
+      return;
+    }
+    if (stockDistribution.length === 0) {
+      toast.error("Distribua o volume do DOF em produtos do estoque antes de finalizar.");
       return;
     }
 
@@ -589,6 +597,7 @@ export function CreateDofLoteDialogRefactored({
                   {renderStepIndicator()}
                 </div>
                 <Button 
+                  type="button"
                   variant="ghost" size="icon" onClick={() => onOpenChange(false)}
                   className="h-8 w-8 rounded-full hover:bg-muted"
                 >
@@ -663,6 +672,7 @@ export function CreateDofLoteDialogRefactored({
           <div className="px-6 py-4 border-t bg-background grid grid-cols-1 md:grid-cols-12 items-center gap-4 z-20 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.1)]">
             <div className="md:col-span-3 flex justify-start order-2 md:order-1">
               <Button 
+                type="button"
                 variant="ghost" onClick={() => onOpenChange(false)}
                 className="px-4 font-medium text-red-600 hover:bg-red-50 hover:text-red-700"
               >
@@ -676,13 +686,14 @@ export function CreateDofLoteDialogRefactored({
 
             <div className="md:col-span-3 flex gap-3 justify-end order-3">
               {currentStep > 1 && (
-                <Button variant="ghost" onClick={prevStep} className="hover:bg-muted text-muted-foreground">
+                <Button type="button" variant="ghost" onClick={prevStep} className="hover:bg-muted text-muted-foreground">
                   Voltar
                 </Button>
               )}
               
               {currentStep < totalSteps ? (
                 <Button 
+                  type="button"
                   onClick={nextStep} 
                   className="w-40 shadow-sm font-semibold bg-primary hover:bg-primary/90"
                   disabled={
@@ -696,7 +707,7 @@ export function CreateDofLoteDialogRefactored({
                 <Button 
                   type="submit"
                   form="create-dof-form"
-                  disabled={createMutation.isPending || !isDistributionValid || !isGeneralInfoComplete}
+                  disabled={createMutation.isPending || !isDistributionValid || !isGeneralInfoComplete || !isDocumentsComplete || stockDistribution.length === 0}
                   className="w-48 shadow-md font-bold bg-green-600 hover:bg-green-700 text-white gap-2"
                 >
                   {createMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}

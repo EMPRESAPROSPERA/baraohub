@@ -173,6 +173,7 @@ export const TABLES = {
   DOF_LOTES: 'vw_mod_stock_dof_lotes',
   DOF_CARGAS_ERP: 'vw_mod_stock_dof_items', // New standard view
   DOF_FILES: 'vw_mod_stock_dof_files',
+  STANDARD_LENGTHS: 'vw_mod_stock_dimension_balances',
   SPECIES_CATALOG: 'vw_mod_stock_species_catalog',
   BALANCES_BY_LENGTH: 'vw_mod_stock_dimension_balances', // Alias for balances
   STOCK_MATERIALS: 'vw_mod_stock_materials', // Now pointing to public view
@@ -281,5 +282,4 @@ export const REALTIME_TABLES = {
 } as const;
 
 export type TableName = typeof TABLES[keyof typeof TABLES];
-
 

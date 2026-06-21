@@ -61,6 +61,9 @@ export function useCreateDofLote(companyId: string) {
       if (!data.romaneio_url?.length) {
         throw new Error('Pelo menos um arquivo do Romaneio é obrigatório');
       }
+      if (!stockDistribution?.length) {
+        throw new Error('Distribua o volume do DOF em produtos do estoque antes de finalizar.');
+      }
 
       // Verificar se DOF já existe
       const { data: existing } = await supabase
@@ -345,7 +348,7 @@ export function useCreateDofLote(companyId: string) {
              // Não salvamos dimensão específica aqui pois é um agregado. Opcional: salvar média ou null.
              // length: 0, width: 0, thickness: 0, // Deixar null ou zero se o banco exigir
              unit_price: data.unit_price || null,
-             total_price: (data.unit_price || 0) * group.total_quantity || null,
+             total_price: (data.unit_price || 0) * group.total_volume || null,
              remaining_quantity: group.total_quantity, 
              entry_date: data.entry_date,
              hub_company_id: companyId,
@@ -382,14 +385,22 @@ export function useCreateDofLote(companyId: string) {
                 .maybeSingle();
 
               if (existingStock) {
-                await supabase.from(TABLES.STANDARD_LENGTHS).update({ quantity: existingStock.quantity + piece.quantity })
+                const { error: balanceUpdateError } = await supabase.from(TABLES.STANDARD_LENGTHS).update({ quantity: (existingStock.quantity || 0) + piece.quantity })
                   .eq('product_id', piece.product_id).eq('hub_company_id', companyId)
                   .eq('length', piece.length).eq('width', piece.width).eq('thickness', piece.thickness);
+                if (balanceUpdateError) {
+                  console.error('[useCreateDofLote] ❌ Erro ao atualizar saldo dimensional:', balanceUpdateError);
+                  throw new Error(`Erro ao atualizar saldo dimensional para ${piece.product_name}: ${balanceUpdateError.message}`);
+                }
               } else {
-                await supabase.from(TABLES.STANDARD_LENGTHS).insert({
+                const { error: balanceInsertError } = await supabase.from(TABLES.STANDARD_LENGTHS).insert({
                   product_id: piece.product_id, hub_company_id: companyId,
                   length: piece.length, width: piece.width, thickness: piece.thickness, quantity: piece.quantity
                 });
+                if (balanceInsertError) {
+                  console.error('[useCreateDofLote] ❌ Erro ao criar saldo dimensional:', balanceInsertError);
+                  throw new Error(`Erro ao criar saldo dimensional para ${piece.product_name}: ${balanceInsertError.message}`);
+                }
               }
 
               // Registrar Movimentação
@@ -407,10 +418,16 @@ export function useCreateDofLote(companyId: string) {
                 width: piece.width,
                 thickness: piece.thickness,
                 // Volume realizado para essa movimentação específica
-                realized_quantity: pieceVolume 
+                realized_quantity: pieceVolume,
+                unit_price: data.unit_price || null,
+                total_amount: pieceVolume * (data.unit_price || 0),
               };
 
-              await supabase.from(TABLES.STOCK_MOVEMENTS).insert(movementData);
+              const { error: movementError } = await supabase.from(TABLES.STOCK_MOVEMENTS).insert(movementData);
+              if (movementError) {
+                console.error('[useCreateDofLote] ❌ Erro ao criar movimentação DOF:', movementError);
+                throw new Error(`Erro ao registrar movimentação de estoque DOF para ${piece.product_name}: ${movementError.message}`);
+              }
            }
         }
 
@@ -422,9 +439,13 @@ export function useCreateDofLote(companyId: string) {
         
         const totalCargas = cargasData?.reduce((sum, c) => sum + (c.volume_m3 || 0), 0) || 0;
         
-        await supabase.from(TABLES.DOF_LOTES)
+        const { error: updateLoteError } = await supabase.from(TABLES.DOF_LOTES)
            .update({ current_quantity: totalCargas, status: totalCargas > 0 ? 'ativo' : 'encerrado' })
            .eq('id', newLote.id);
+        if (updateLoteError) {
+          console.error('[useCreateDofLote] ❌ Erro ao recalcular saldo do lote DOF:', updateLoteError);
+          throw new Error(`Erro ao atualizar saldo do lote DOF: ${updateLoteError.message}`);
+        }
       }
 
       return newLote;
