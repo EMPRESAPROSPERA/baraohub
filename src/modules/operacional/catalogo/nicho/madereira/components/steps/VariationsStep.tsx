@@ -27,12 +27,19 @@ export const VariationsStep = ({ data }: StepProps) => {
         );
     }
 
-    const isWood = data.is_wood || data.requires_dof;
+    const usesDimensionalInitialStock = data.dof_required || data.requires_dof;
+    const isWoodWithoutDof = data.is_wood && !usesDimensionalInitialStock;
 
     return (
         <div className="flex-1 overflow-y-auto px-2 py-2 flex flex-col h-full bg-background no-scrollbar">
-            {isWood ? (
+            {usesDimensionalInitialStock ? (
                 <InitialStockForm productId={data.id} />
+            ) : isWoodWithoutDof ? (
+                <div className="flex-1 flex items-center justify-center text-center text-muted-foreground">
+                    <p className="text-sm">
+                        Madeira sem DOF usa entrada comum de estoque após concluir o cadastro.
+                    </p>
+                </div>
             ) : (
                 <div className="flex-1 flex items-center justify-center text-center text-muted-foreground">
                     <p className="text-sm">Estoque inicial não disponível para produtos não-madeira.</p>

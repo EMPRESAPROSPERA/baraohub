@@ -85,7 +85,8 @@ export class StockRepository {
     let query = supabase
       .from('vw_mod_stock_catalog_items')
       .select('*', { count: 'exact' })
-      .eq('hub_company_id', companyId);
+      .eq('hub_company_id', companyId)
+      .eq('is_active', true);
 
     if (filters.search) {
       query = query.or(`name.ilike.%${filters.search}%,sku.ilike.%${filters.search}%`);

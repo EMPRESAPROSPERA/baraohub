@@ -94,7 +94,7 @@ describe('productRegistrationValidation', () => {
     expect(result.canPublish).toBe(true);
   });
 
-  it('bloqueia madeira sem DOF', () => {
+  it('permite madeira sem DOF com rastreabilidade minima', () => {
     const result = validateMadeirasProductRegistration({
       status: 'published',
       product_kind: 'madeira_sem_dof',
@@ -107,8 +107,21 @@ describe('productRegistrationValidation', () => {
       uom_code: 'm3',
     }, madeirasContext);
 
+    expect(result.canPublish).toBe(true);
+    expect(result.errors).toHaveLength(0);
+  });
+
+  it('bloqueia madeira sem DOF marcada como produto comum', () => {
+    const result = validateMadeirasProductRegistration({
+      status: 'published',
+      product_kind: 'madeira_sem_dof',
+      is_wood: false,
+      dof_required: false,
+      uom_code: 'm3',
+    }, madeirasContext);
+
     expect(result.canPublish).toBe(false);
-    expect(result.errors.map((e) => e.code)).toContain('WOOD_WITHOUT_DOF_BLOCKED');
+    expect(result.errors.map((e) => e.code)).toContain('WOOD_NO_DOF_NOT_WOOD');
   });
 
   it('bloqueia deck', () => {

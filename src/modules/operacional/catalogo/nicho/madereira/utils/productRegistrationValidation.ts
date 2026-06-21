@@ -84,10 +84,12 @@ export function validateMadeirasProductRegistration(
   }
 
   if (detectedKind === 'wood_without_dof') {
-    errors.push(issue(
-      'WOOD_WITHOUT_DOF_BLOCKED',
-      'Madeira sem DOF está bloqueada até o lote interno ser modelado.'
-    ));
+    if (!isWood) {
+      errors.push(issue('WOOD_NO_DOF_NOT_WOOD', 'Madeira sem DOF deve estar marcada como madeira.'));
+    }
+    if (dofRequired) {
+      errors.push(issue('WOOD_NO_DOF_WITH_DOF_FLAG', 'Madeira sem DOF não deve exigir DOF.'));
+    }
   }
 
   if (detectedKind === 'deck') {

@@ -89,6 +89,33 @@ describe('useProductMutation guardrails', () => {
     expect(payload.name).toBe('Chapa inteira teste');
   });
 
+  it('permite publicar madeira sem DOF para Madeiras', async () => {
+    const { result } = renderHook(
+      () => useProductMutation(BARAO_MADEIRAS_HUB_COMPANY_ID, { showToast: false }),
+      { wrapper: createWrapper() }
+    );
+
+    await act(async () => {
+      await result.current.mutateAsync({
+        status: 'published',
+        product_kind: 'madeira_sem_dof',
+        name: 'Madeira sem DOF teste',
+        is_wood: true,
+        dof_required: false,
+        uom_code: 'm3',
+        cost_price: 10,
+        sale_price: 25,
+      });
+    });
+
+    expect(mocks.upsertProductMock).toHaveBeenCalledTimes(1);
+    const payload = mocks.upsertProductMock.mock.calls[0][1] as Record<string, unknown>;
+    expect(payload.status).toBe('published');
+    expect(payload.is_wood).toBe(true);
+    expect(payload.dof_required).toBe(false);
+    expect(payload.sale_price).toBe(25);
+  });
+
   it('nao bloqueia produto comum em empresa Moveis pelo hook', async () => {
     const { result } = renderHook(
       () => useProductMutation(MOVEIS_COMPANY_ID, { showToast: false }),

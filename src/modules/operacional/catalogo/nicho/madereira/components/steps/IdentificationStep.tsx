@@ -40,6 +40,13 @@ export const IdentificationStep = ({
     // Configurações do Tipo de Produto (Story 2.8)
     const { productType, config, isDetected } = useCategoryType(data.categoryIds || []);
 
+    const isWoodBaseMaterial = (material: Record<string, unknown> | undefined) => {
+        if (!material) return false;
+        const normalizedName = String(material.name ?? '').trim().toLowerCase();
+        const normalizedType = String(material.material_type ?? '').trim().toLowerCase();
+        return normalizedName === 'madeira' || normalizedType === 'wood' || normalizedType === 'madeira';
+    };
+
     const handleCategoryChange = (newCategoryIds: string[]) => {
         onChange('categoryIds', newCategoryIds);
 
@@ -489,6 +496,13 @@ export const IdentificationStep = ({
                                 const material = baseMaterials.find((m: Record<string, unknown>) => m.id === val);
                                 if (material) {
                                     onChange('base_material_id', material.id as string);
+                                    if (isWoodBaseMaterial(material)) {
+                                        onChange('is_wood', true);
+                                        onChange('dof_required', false);
+                                    } else if (productType !== 'WOOD') {
+                                        onChange('is_wood', false);
+                                        onChange('dof_required', false);
+                                    }
                                     
                                     // Cascading Validation: Clear categories no longer allowed for this material
                                     const currentCatIds = data.categoryIds || [];

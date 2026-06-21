@@ -19,7 +19,7 @@ import { ProductVariationsManager } from "../ProductVariationsManager";
 // Absorveu Step3_PricingAndFiscal.tsx (pricing condicional + NCM/fornecedor) e FiscalStep.tsx (CurrencyInput + estoque)
 
 export const PricingStep = ({ data, onChange }: StepProps) => {
-    const isWood = data.is_wood || data.requires_dof;
+    const usesDimensionalWoodPricing = data.dof_required || data.requires_dof;
     const productId = data.id;
     const { data: companyData } = useCompanyScope();
     // P0 — MOVEIS: gravar exclusivamente em chaves snake_case canônicas.
@@ -68,7 +68,7 @@ export const PricingStep = ({ data, onChange }: StepProps) => {
             (data || []).forEach((s: unknown) => { map[s.id] = s.popular_name; });
             return map;
         },
-        enabled: !!companyData?.companyId && isWood,
+        enabled: !!companyData?.companyId && usesDimensionalWoodPricing,
     });
 
     // Enrich variations with species names and dimension labels
@@ -84,7 +84,7 @@ export const PricingStep = ({ data, onChange }: StepProps) => {
             <div className="border rounded-lg bg-background overflow-hidden">
                 <PanelHeader title="Precificação" icon={DollarSign} />
                 
-                {isWood ? (
+                {usesDimensionalWoodPricing ? (
                     <div className="p-4 bg-muted border-t border-dashed flex items-center gap-4">
                         <AlertCircle className="h-6 w-6 text-muted-foreground shrink-0" />
                         <div>
@@ -116,7 +116,7 @@ export const PricingStep = ({ data, onChange }: StepProps) => {
             <div className="border rounded-lg bg-background overflow-hidden">
                 <PanelHeader title="Preços por Variação" icon={Archive} />
                 
-                {isWood ? (
+                {usesDimensionalWoodPricing ? (
                     <div className="flex flex-col h-[500px]">
                         <ProductVariationsManager 
                             productId={productId} 
