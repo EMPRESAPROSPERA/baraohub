@@ -8,7 +8,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/core/ui/library/tabs
 import { Contact, UserCog, UserPlus } from 'lucide-react';
 import WhatsAppContactsList from '@/modules/plataforma/atendimento/_base/components/WhatsAppContactsList';
 import LeadsList from '@/modules/plataforma/atendimento/_base/components/LeadsList';
-import CustomerManager from '@/modules/comercial/_base/components/CustomerManager';
+import MadeirasCustomerManager from './MadeirasCustomerManager';
 
 type ContactSubType = 'contacts' | 'leads' | 'customers';
 
@@ -94,7 +94,7 @@ export const ContactsSubMenu: React.FC = () => {
 
           <TabsContent value="customers" className="h-full m-0 mt-0">
             <div className="h-full">
-              <CustomerManager />
+              <MadeirasCustomerManager />
             </div>
           </TabsContent>
         </div>
@@ -102,4 +102,3 @@ export const ContactsSubMenu: React.FC = () => {
     </div>
   );
 };
-
