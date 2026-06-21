@@ -23,6 +23,26 @@ interface GenericProductWizardProps {
   isLoading?: boolean;
 }
 
+const getInitialFormData = (initialData?: unknown): Record<string, unknown> => {
+  if (!initialData || typeof initialData !== 'object') {
+    return { uom_code: 'un' };
+  }
+
+  const normalized = { ...(initialData as Record<string, unknown>) };
+  const categoryIds = normalized.categoryIds;
+  const categoryId = normalized.category_id;
+
+  if (
+    (!Array.isArray(categoryIds) || categoryIds.length === 0) &&
+    typeof categoryId === 'string' &&
+    categoryId.trim() !== ''
+  ) {
+    normalized.categoryIds = [categoryId];
+  }
+
+  return normalized;
+};
+
 export const GenericProductWizard = ({ 
     isOpen, 
     onClose, 
@@ -34,14 +54,14 @@ export const GenericProductWizard = ({
 }: GenericProductWizardProps) => {
   const { toast } = useToast();
   const [currentStep, setCurrentStep] = useState(0);
-  const [formData, setFormData] = useState<unknown>(initialData || { uom_code: 'un' });
+  const [formData, setFormData] = useState<Record<string, unknown>>(() => getInitialFormData(initialData));
   const [isSavingDraft, setIsSavingDraft] = useState(false);
   const isLoading = externalLoading || isSavingDraft;
 
   // Sync initialData → formData when dialog opens or initialData changes
   useEffect(() => {
     if (isOpen) {
-      setFormData(initialData || { uom_code: 'un' });
+      setFormData(getInitialFormData(initialData));
       setCurrentStep(0);
     }
   }, [isOpen, initialData]);

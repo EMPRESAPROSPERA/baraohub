@@ -143,6 +143,33 @@ describe('useProductMutation guardrails', () => {
     expect(payload.status).toBe('published');
   });
 
+  it('preserva category_id existente como categoria relacional ao editar produto', async () => {
+    const { result } = renderHook(
+      () => useProductMutation(BARAO_MADEIRAS_HUB_COMPANY_ID, { showToast: false }),
+      { wrapper: createWrapper() }
+    );
+
+    await act(async () => {
+      await result.current.mutateAsync({
+        id: 'draft-product-1',
+        status: 'published',
+        product_kind: 'madeira_com_dof',
+        name: 'Madeira com DOF teste',
+        is_wood: true,
+        dof_required: true,
+        species_id: 'species-1',
+        category_id: 'category-madeiras',
+        uom_code: 'm3',
+        sale_price: 25,
+      });
+    });
+
+    expect(mocks.upsertProductMock).toHaveBeenCalledTimes(1);
+    const payload = mocks.upsertProductMock.mock.calls[0][1] as Record<string, unknown>;
+    expect(payload.category_id).toBeUndefined();
+    expect(payload.categories).toEqual(['category-madeiras']);
+  });
+
   it('nao bloqueia produto comum em empresa Moveis pelo hook', async () => {
     const { result } = renderHook(
       () => useProductMutation(MOVEIS_COMPANY_ID, { showToast: false }),

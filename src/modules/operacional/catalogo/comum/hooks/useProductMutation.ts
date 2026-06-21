@@ -75,11 +75,13 @@ export const useProductMutation = (currentCompanyId: string | null | undefined, 
             }
 
             // 2) Extrair categorias (N:N), measurements (N:N) e id de edição ANTES da sanitização
-            const { id: _id, categoryIds, categories: categoriesIn, measurements: measurementsIn, ...rest } = src as Record<string, unknown> & {
-                id?: unknown; categoryIds?: unknown; categories?: unknown; measurements?: unknown;
+            const { id: _id, categoryIds, categories: categoriesIn, category_id: categoryIdIn, measurements: measurementsIn, ...rest } = src as Record<string, unknown> & {
+                id?: unknown; categoryIds?: unknown; categories?: unknown; category_id?: unknown; measurements?: unknown;
             };
             const payloadEditingId = typeof _id === 'string' && _id.trim() !== '' ? _id : undefined;
-            const categories = (categoryIds ?? categoriesIn ?? []) as unknown[];
+            const categories = (categoryIds ?? categoriesIn ?? (
+                typeof categoryIdIn === 'string' && categoryIdIn.trim() !== '' ? [categoryIdIn] : []
+            )) as unknown[];
             const measurements = Array.isArray(measurementsIn) ? measurementsIn : [];
 
             const validationPayload: Record<string, unknown> = {
