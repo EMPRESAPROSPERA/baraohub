@@ -80,6 +80,7 @@ describe('useProductMutation guardrails', () => {
         width: 1.85,
         thickness: 0.018,
         uom_code: 'chapa',
+        sale_price: 250,
       });
     });
 

@@ -53,6 +53,7 @@ export function validateMadeirasProductRegistration(
   const hasSpecies = hasValue(input.species_id) || hasValue(input.madeira_id);
   const hasDimensions = hasValidDimensions(input);
   const hasPositiveStockQuantity = toNumber(input.stock_quantity ?? input.currentStock) > 0;
+  const salePrice = toNumber(input.sale_price ?? input.sellPrice ?? input.price);
 
   if (!isWood && dofRequired) {
     errors.push(issue(
@@ -77,9 +78,6 @@ export function validateMadeirasProductRegistration(
     }
     if (!hasSpecies) {
       errors.push(issue('WOOD_DOF_MISSING_SPECIES', 'Madeira com DOF exige espécie/essência.'));
-    }
-    if (!hasDimensions) {
-      errors.push(issue('WOOD_DOF_MISSING_DIMENSIONS', 'Madeira com DOF exige dimensões mínimas.'));
     }
   }
 
@@ -126,6 +124,13 @@ export function validateMadeirasProductRegistration(
     errors.push(issue(
       'DIMENSIONAL_WOOD_STOCK_QUANTITY_BLOCKED',
       'Madeira dimensional não pode usar stock_quantity como fonte principal. Use saldos dimensionais/entrada de estoque.'
+    ));
+  }
+
+  if (salePrice <= 0) {
+    errors.push(issue(
+      'MISSING_SALE_PRICE',
+      'Produto publicado em Madeiras exige preço de venda maior que zero.'
     ));
   }
 

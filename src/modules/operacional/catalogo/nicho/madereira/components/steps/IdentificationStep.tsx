@@ -9,7 +9,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Badge } from "@/core/ui/library/badge";
 import { Textarea } from "@/core/ui/library/textarea";
 import { Button } from "@/core/ui/library/button";
-import { Box, Check, FileText, Plus, Ruler, Tag, X } from "lucide-react";
+import { Switch } from "@/core/ui/library/switch";
+import { Box, FileText, Plus, Ruler, X } from "lucide-react";
 import { PanelHeader } from "@/core/ui/Layout/module-ui";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/core/ui/library/command";
 import { Popover, PopoverContent, PopoverTrigger } from "@/core/ui/library/popover";
@@ -38,7 +39,7 @@ export const IdentificationStep = ({
     const [hasDerivedConflict, setHasDerivedConflict] = useState(false);
     
     // Configurações do Tipo de Produto (Story 2.8)
-    const { productType, config, isDetected } = useCategoryType(data.categoryIds || []);
+    const { productType, isDetected } = useCategoryType(data.categoryIds || []);
 
     const isWoodBaseMaterial = (material: Record<string, unknown> | undefined) => {
         if (!material) return false;
@@ -399,7 +400,6 @@ export const IdentificationStep = ({
     };
 
     // --- Progressive Disclosure ---
-    const hasMaterial = !!data.base_material_id;
     const hasCategory = (data.categoryIds || []).length > 0;
 
     return (
@@ -498,7 +498,6 @@ export const IdentificationStep = ({
                                     onChange('base_material_id', material.id as string);
                                     if (isWoodBaseMaterial(material)) {
                                         onChange('is_wood', true);
-                                        onChange('dof_required', false);
                                     } else if (productType !== 'WOOD') {
                                         onChange('is_wood', false);
                                         onChange('dof_required', false);
@@ -606,6 +605,30 @@ export const IdentificationStep = ({
                                 </Popover>
                             </div>
                     </div>
+                    )}
+
+                    {/* 2.3a Controle DOF — regra operacional do produto */}
+                    {data.is_wood && (
+                        <div className="space-y-1.5 transition-all duration-300 animate-in fade-in slide-in-from-top-2">
+                            <Label htmlFor="catalog-dof-required">Controle DOF</Label>
+                            <div className="flex h-9 items-center justify-between rounded-md border bg-background px-3">
+                                <span className="text-xs font-medium text-muted-foreground">
+                                    {data.dof_required ? "Madeira com DOF" : "Madeira sem DOF"}
+                                </span>
+                                <Switch
+                                    id="catalog-dof-required"
+                                    checked={!!data.dof_required}
+                                    onCheckedChange={(checked) => {
+                                        onChange('is_wood', true);
+                                        onChange('dof_required', checked);
+                                    }}
+                                    aria-label="Exigir DOF para este produto"
+                                />
+                            </div>
+                            <p className="text-[10px] text-muted-foreground">
+                                Ative apenas para madeira que precisa entrar e vender vinculada a lote/documento DOF.
+                            </p>
+                        </div>
                     )}
 
                     {/* 2.3b Essência — visível quando o produto é madeira OU exige DOF */}

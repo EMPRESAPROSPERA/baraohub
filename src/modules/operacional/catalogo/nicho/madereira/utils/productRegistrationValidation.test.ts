@@ -16,6 +16,7 @@ describe('productRegistrationValidation', () => {
       is_wood: false,
       dof_required: false,
       uom_code: 'un',
+      sale_price: 12,
     }, madeirasContext);
 
     expect(result.canPublish).toBe(true);
@@ -63,7 +64,7 @@ describe('productRegistrationValidation', () => {
     expect(result.errors.map((e) => e.code)).toContain('WOOD_DOF_MISSING_SPECIES');
   });
 
-  it('bloqueia madeira com DOF sem dimensoes', () => {
+  it('permite madeira com DOF sem dimensoes no catalogo', () => {
     const result = validateMadeirasProductRegistration({
       status: 'published',
       product_kind: 'madeira_com_dof',
@@ -71,10 +72,11 @@ describe('productRegistrationValidation', () => {
       dof_required: true,
       species_id: 'species-1',
       uom_code: 'm3',
+      sale_price: 1200,
     }, madeirasContext);
 
-    expect(result.canPublish).toBe(false);
-    expect(result.errors.map((e) => e.code)).toContain('WOOD_DOF_MISSING_DIMENSIONS');
+    expect(result.canPublish).toBe(true);
+    expect(result.errors).toHaveLength(0);
   });
 
   it('permite madeira com DOF valida como produto base sem estoque inicial', () => {
@@ -89,6 +91,7 @@ describe('productRegistrationValidation', () => {
       thickness: 0.05,
       uom_code: 'm3',
       stock_quantity: 0,
+      sale_price: 1200,
     }, madeirasContext);
 
     expect(result.canPublish).toBe(true);
@@ -105,6 +108,7 @@ describe('productRegistrationValidation', () => {
       width: 0.15,
       thickness: 0.05,
       uom_code: 'm3',
+      sale_price: 1200,
     }, madeirasContext);
 
     expect(result.canPublish).toBe(true);
@@ -164,6 +168,7 @@ describe('productRegistrationValidation', () => {
       width: 1.85,
       thickness: 0.018,
       uom_code: 'chapa',
+      sale_price: 250,
     }, madeirasContext);
 
     expect(result.canPublish).toBe(true);
@@ -193,6 +198,7 @@ describe('productRegistrationValidation', () => {
       thickness: 0.05,
       uom_code: 'm3',
       stock_quantity: 10,
+      sale_price: 1200,
     }, madeirasContext);
 
     expect(result.canPublish).toBe(false);
@@ -221,5 +227,20 @@ describe('productRegistrationValidation', () => {
     }, madeirasContext);
 
     expect(result.canPublish).toBe(true);
+  });
+
+  it('bloqueia produto publicado sem preco de venda em Madeiras', () => {
+    const result = validateMadeirasProductRegistration({
+      status: 'published',
+      product_kind: 'madeira_sem_dof',
+      is_wood: true,
+      dof_required: false,
+      species_id: 'species-1',
+      uom_code: 'm3',
+      sale_price: 0,
+    }, madeirasContext);
+
+    expect(result.canPublish).toBe(false);
+    expect(result.errors.map((e) => e.code)).toContain('MISSING_SALE_PRICE');
   });
 });

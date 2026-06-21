@@ -1,18 +1,11 @@
 import React from "react";
 import { Label } from "@/core/ui/library/label";
-import { Input } from "@/core/ui/library/input";
 import { CurrencyInput } from "@/core/ui/components/CurrencyInput";
 import { MetricInput } from "@/core/ui/components/MetricInput";
 import { PanelHeader } from "@/core/ui/Layout/module-ui";
-import { AlertCircle, Archive, ChevronRight, DollarSign, FileText, Info, Layers } from "lucide-react";
-import { cn } from "@/core/ui/utils";
-import { Button } from "@/core/ui/library/button";
+import { AlertCircle, Archive, DollarSign, Info } from "lucide-react";
 import { StepProps } from "@/core/registry/ModuleRegistry";
-import { useProductVariations } from "../../hooks/useProductVariations";
-import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
-import { TABLES } from "@/core/utils/supabase-tables";
 import { ProductVariationsManager } from "../ProductVariationsManager";
 
 // Story 1.4 — PricingStep consolidado com StepProps canônica
@@ -52,61 +45,34 @@ export const PricingStep = ({ data, onChange }: StepProps) => {
         return onChange(key, value);
     };
 
-    // Fetch variations from Supabase (same source as AttributesStep)
-    const { variations: dbVariations } = useProductVariations(productId);
-
-    // Fetch species names to enrich variation display
-    const { data: speciesMap = {} } = useQuery({
-        queryKey: ['pricing-species', companyData?.companyId],
-        queryFn: async () => {
-            const { data, error } = await supabase
-                .from(TABLES.SPECIES_CATALOG)
-                .select('id, popular_name')
-                .eq('trabalhamos_com', true)
-                .order('popular_name');
-            const map: Record<string, string> = {};
-            (data || []).forEach((s: unknown) => { map[s.id] = s.popular_name; });
-            return map;
-        },
-        enabled: !!companyData?.companyId && usesDimensionalWoodPricing,
-    });
-
-    // Enrich variations with species names and dimension labels
-    const enrichedVariations = dbVariations.map((v: unknown) => ({
-        ...v,
-        _species_name: speciesMap[v.species_id] || 'Espécie',
-        _dim_label: `${v.thickness}mm × ${v.width}mm`,
-    }));
-
     return (
         <div className="p-6 md:p-8 h-full overflow-y-auto space-y-6 animate-in slide-in-from-right duration-300">
             {/* Section: Precificação */}
             <div className="border rounded-lg bg-background overflow-hidden">
                 <PanelHeader title="Precificação" icon={DollarSign} />
                 
-                {usesDimensionalWoodPricing ? (
+                <div className="p-4 grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div className="space-y-2">
+                        <Label>Preço de Custo</Label>
+                        <CurrencyInput
+                            value={data.cost_price ?? data.costPrice}
+                            onChange={(val) => handleChange('cost_price', val)}
+                        />
+                    </div>
+                    <div className="space-y-2">
+                        <Label>Preço de Venda</Label>
+                        <CurrencyInput
+                            value={data.sale_price ?? data.sellPrice}
+                            onChange={(val) => handleChange('sale_price', val)}
+                        />
+                    </div>
+                </div>
+                {usesDimensionalWoodPricing && (
                     <div className="p-4 bg-muted border-t border-dashed flex items-center gap-4">
                         <AlertCircle className="h-6 w-6 text-muted-foreground shrink-0" />
                         <div>
-                            <p className="text-sm text-foreground font-medium">Produto tipo Madeira / Dimensional</p>
-                            <p className="text-xs text-muted-foreground">O preço é definido por <strong>Essência</strong> e <strong>Bitola</strong> na etapa de Detalhes (Variações).</p>
-                        </div>
-                    </div>
-                ) : (
-                    <div className="p-4 grid grid-cols-1 md:grid-cols-2 gap-6">
-                        <div className="space-y-2">
-                            <Label>Preço de Custo</Label>
-                            <CurrencyInput
-                                value={data.cost_price ?? data.costPrice}
-                                onChange={(val) => handleChange('cost_price', val)}
-                            />
-                        </div>
-                        <div className="space-y-2">
-                            <Label>Preço de Venda</Label>
-                            <CurrencyInput
-                                value={data.sale_price ?? data.sellPrice}
-                                onChange={(val) => handleChange('sale_price', val)}
-                            />
+                            <p className="text-sm text-foreground font-medium">Madeira com DOF</p>
+                            <p className="text-xs text-muted-foreground">O preço acima é o preço base de venda. Variações por essência/bitola podem complementar o cadastro quando necessário.</p>
                         </div>
                     </div>
                 )}
