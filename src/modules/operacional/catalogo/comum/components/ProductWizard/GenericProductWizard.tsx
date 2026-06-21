@@ -231,8 +231,9 @@ export const GenericProductWizard = ({
                     }
                     if (formData.measurements && formData.measurements.length > 0) {
                         const missingUom = formData.measurements.find((m: unknown) => !m.uomCode || m.uomCode.trim() === '');
-                        // Não bloquear se for madeira (pois a unidade é m³ por padrão e o fluxo é diferente)
-                        if (missingUom && !formData.is_wood) {
+                        const hasCanonicalUnit = typeof formData.uom_code === 'string' && formData.uom_code.trim() !== '';
+                        // Não bloquear se for madeira, nem se o produto comum já possui unidade canônica.
+                        if (missingUom && !formData.is_wood && !hasCanonicalUnit) {
                             toast({
                                 title: "Unidade Obrigatória",
                                 description: `A unidade de medida da métrica de ${missingUom.role === 'STOCK' ? 'ESTOQUE' : missingUom.role === 'PRICING' ? 'VENDA' : 'LOGÍSTICA'} não pode ficar vazia. Verifique a aba Unidades e Medidas.`,
