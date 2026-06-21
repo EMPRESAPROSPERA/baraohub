@@ -78,6 +78,7 @@ export const useProductMutation = (currentCompanyId: string | null | undefined, 
             const { id: _id, categoryIds, categories: categoriesIn, measurements: measurementsIn, ...rest } = src as Record<string, unknown> & {
                 id?: unknown; categoryIds?: unknown; categories?: unknown; measurements?: unknown;
             };
+            const payloadEditingId = typeof _id === 'string' && _id.trim() !== '' ? _id : undefined;
             const categories = (categoryIds ?? categoriesIn ?? []) as unknown[];
             const measurements = Array.isArray(measurementsIn) ? measurementsIn : [];
 
@@ -126,9 +127,7 @@ export const useProductMutation = (currentCompanyId: string | null | undefined, 
                     : 0,
             };
 
-            console.log('Sending Product Payload:', JSON.stringify(payload, null, 2));
-
-            return await stockRepository.upsertProduct(currentCompanyId, payload, editingProductId);
+            return await stockRepository.upsertProduct(currentCompanyId, payload, editingProductId ?? payloadEditingId);
         },
         onSuccess: async () => {
             if (showToast) {
