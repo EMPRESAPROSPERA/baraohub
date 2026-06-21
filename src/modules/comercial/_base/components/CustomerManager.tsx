@@ -1,8 +1,9 @@
-/**
 import { useModalState } from '@/core/ui/hooks';
+/**
  * Customer Manager - Gerenciamento de Clientes (Base Unificada)
  */
 
+import { useModalState } from '@/core/ui/hooks';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { Badge } from "@/core/ui/library/badge";
 import { Button } from "@/core/ui/library/button";
