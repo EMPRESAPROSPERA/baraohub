@@ -76,6 +76,13 @@ export const IdentificationStep = ({
                         }
                     });
                 }
+
+                if (type !== 'WOOD') {
+                    onChange('is_wood', false);
+                    onChange('dof_required', false);
+                    onChange('species_id', null);
+                    onChange('madeira_id', null);
+                }
             }
         }
 
@@ -496,9 +503,14 @@ export const IdentificationStep = ({
                                 const material = baseMaterials.find((m: Record<string, unknown>) => m.id === val);
                                 if (material) {
                                     onChange('base_material_id', material.id as string);
-                                    if (isWoodBaseMaterial(material)) {
+                                    if (productType !== 'WOOD') {
+                                        onChange('is_wood', false);
+                                        onChange('dof_required', false);
+                                        onChange('species_id', null);
+                                        onChange('madeira_id', null);
+                                    } else if (isWoodBaseMaterial(material)) {
                                         onChange('is_wood', true);
-                                    } else if (productType !== 'WOOD') {
+                                    } else {
                                         onChange('is_wood', false);
                                         onChange('dof_required', false);
                                     }
