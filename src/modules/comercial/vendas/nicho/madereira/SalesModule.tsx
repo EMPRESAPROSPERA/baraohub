@@ -29,7 +29,7 @@ import { NewCustomerModal } from './components/NewCustomerModal';
 import type { Customer } from '@/modules/comercial/crm/nicho/madereira/hooks/useCustomers';
 
 export const SalesModule = () => {
-  const { data: companyScopeData, isLoading } = useCompanyScope();
+  const { data: companyScopeData, isLoading, companies: companyScopeCompanies } = useCompanyScope();
   const [searchTerm, setSearchTerm] = React.useState("");
   const { isOpen, open, close } = useModalState();
   const [isNewCustomerOpen, setIsNewCustomerOpen] = React.useState(false);
@@ -312,15 +312,36 @@ export const SalesModule = () => {
         />
 
       {/* Dialog Unificado para Madeira e Móveis */}
-      <SalesQuotationDialog 
-          open={isOpen} 
-          onOpenChange={(val) => val ? open() : close()}
-          userCompany={companyScopeData?.companyId || ''}
-          onSuccess={() => {
+      {/*
+        CORREÇÃO CIRÚRGICA (cross-tenant leak):
+        Antes, userCompany usava companyScopeData?.companyId direto. Em janelas de carga
+        (ou com localStorage.currentCompanyId desatualizado) companyId podia divergir do
+        companyCode ativo, fazendo o wizard "Orçamento Móveis" listar clientes Madeiras.
+        Agora resolvemos o id A PARTIR do companyCode ativo via lista de empresas do
+        useCompanyScope. Se houver mismatch detectado, não abrimos o dialog até estabilizar.
+        Escopo: SOMENTE propagação da prop; nada mais do fluxo do dialog/Móveis foi tocado.
+      */}
+      {(() => {
+          const resolvedByCode = companyScopeCompanies?.find(
+            (c) => (c.code || '').toUpperCase() === companyCode
+          )?.id;
+          const resolvedCompanyId = resolvedByCode || companyScopeData?.companyId || '';
+          const scopeMismatch = !!companyScopeData?.companyId
+            && !!resolvedByCode
+            && companyScopeData.companyId !== resolvedByCode;
+          return (
+            <SalesQuotationDialog
+              open={isOpen && !scopeMismatch}
+              onOpenChange={(val) => val ? open() : close()}
+              userCompany={resolvedCompanyId}
+              onSuccess={() => {
                 refetch();
                 close();
-          }}
-      />
+              }}
+            />
+          );
+      })()}
+
 
       {/* Popup: Consulta de Clientes (Móveis) */}
       {isFurniture && (
