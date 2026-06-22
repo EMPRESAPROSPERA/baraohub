@@ -259,12 +259,20 @@ function sameMoney(left: string, right: string): boolean {
   return Number.isFinite(leftValue) && Number.isFinite(rightValue) && Math.abs(leftValue - rightValue) < 0.0001;
 }
 
-function hasCompleteDimensions(row: Row): boolean {
-  return Boolean(row.width_cm && row.thickness_cm && row.length_m);
+function hasRawSalePrice(row: Row): boolean {
+  return String(row.raw_sale_price || '').trim().length > 0;
 }
 
-function hasDimensionalShape(row: Row): boolean {
-  return Boolean(row.width_cm || row.thickness_cm || row.length_m || row.volume_m3_for_10_pieces);
+function plannedSalePrice(row: Row): string {
+  return hasRawSalePrice(row) ? row.sale_price : '';
+}
+
+function plannedPriceStatus(row: Row): string {
+  return hasRawSalePrice(row) ? row.price_status : 'PENDING_GUTO_PRICING';
+}
+
+function hasCompleteDimensions(row: Row): boolean {
+  return Boolean(row.width_cm && row.thickness_cm && row.length_m);
 }
 
 function countBy(rows: Row[], field: string): Record<string, number> {
@@ -330,12 +338,8 @@ function validateInput(rows: Row[], headers: string[]): Row[] {
       pushError(errors, row, 'MISSING_LENGTH_WITH_VOLUME', 'Item sem comprimento com volume_m3 preenchido.');
     }
 
-    if (!sameMoney(row.cost_price, row.sale_price)) {
-      pushError(errors, row, 'SALE_PRICE_DIFFERS_FROM_COST', 'sale_price diferente de cost_price.');
-    }
-
-    if (row.review_status !== 'REVIEW_REQUIRED' && row.price_status !== 'PROVISORIO_IGUAL_CUSTO') {
-      pushError(errors, row, 'PRICE_STATUS_INVALID', 'Item planejavel sem price_status aprovado.');
+    if (hasRawSalePrice(row) && !sameMoney(row.raw_sale_price, row.sale_price)) {
+      pushError(errors, row, 'SALE_PRICE_PARSE_MISMATCH', 'raw_sale_price nao confere com sale_price normalizado.');
     }
 
     if (row.review_status === 'REVIEW_REQUIRED' && row.import_action !== 'DO_NOT_IMPORT') {
@@ -398,12 +402,14 @@ function buildPlans(rows: Row[]): PlanOutputs {
       diameter_min_cm: row.diameter_min_cm,
       diameter_max_cm: row.diameter_max_cm,
       cost_price: row.cost_price,
-      sale_price: row.sale_price,
-      price_status: row.price_status,
+      sale_price: plannedSalePrice(row),
+      price_status: plannedPriceStatus(row),
       lot_code: LOT_CODE,
       notes: dimensionPending
         ? 'Catalogo comercial apenas; sem estoque, saldo dimensional, producao ou logistica dimensional.'
-        : 'Catalogo planejado em dry-run; sem escrita em banco.',
+        : hasRawSalePrice(row)
+          ? 'Catalogo planejado em dry-run; sem escrita em banco.'
+          : 'Preco de venda pendente; nao liberar venda ate precificacao aprovada pelo Guto.',
     });
 
     if (dofPlanned) {
@@ -528,6 +534,9 @@ function buildManifest(rows: Row[], outputs: PlanOutputs, previewHash: string): 
   const plannedSourceRows = outputs.catalog.map((row) => row.source_row);
   const reviewRows = rows.filter((row) => row.review_status === 'REVIEW_REQUIRED').map((row) => row.source_row);
   const dimensionPendingRows = rows.filter((row) => row.review_status === 'DIMENSION_PENDING').map((row) => row.source_row);
+  const pricePendingRows = rows
+    .filter((row) => !hasRawSalePrice(row) && row.review_status !== 'REVIEW_REQUIRED')
+    .map((row) => row.source_row);
 
   return {
     import_batch_id: IMPORT_BATCH_ID,
@@ -550,10 +559,12 @@ function buildManifest(rows: Row[], outputs: PlanOutputs, previewHash: string): 
       errors: outputs.errors.length,
       review_required_blocked: reviewRows.length,
       dimension_pending_catalog_only: dimensionPendingRows.length,
+      price_pending_rows: pricePendingRows.length,
     },
     planned_source_rows: plannedSourceRows,
     blocked_review_required_source_rows: reviewRows,
     dimension_pending_catalog_only_source_rows: dimensionPendingRows,
+    price_pending_source_rows: pricePendingRows,
     planned_operations: [
       { operation: 'PLAN_CATALOG_ITEM', file: path.relative(process.cwd(), OUTPUTS.catalog), count: outputs.catalog.length },
       { operation: 'PLAN_STOCK_MOVEMENT', file: path.relative(process.cwd(), OUTPUTS.stockMovements), count: outputs.stockMovements.length },
@@ -616,6 +627,7 @@ function buildSummary(rows: Row[], outputs: PlanOutputs, previewHash: string): s
 | Erros P0 | ${outputs.errors.length} |
 | REVIEW_REQUIRED bloqueados | ${rows.filter((row) => row.review_status === 'REVIEW_REQUIRED').length} |
 | DIMENSION_PENDING catalogo apenas | ${rows.filter((row) => row.review_status === 'DIMENSION_PENDING').length} |
+| Preco de venda pendente | ${rows.filter((row) => !hasRawSalePrice(row) && row.review_status !== 'REVIEW_REQUIRED').length} |
 
 ## Por Review Status
 
@@ -635,13 +647,14 @@ ${formatCountTable(countBy(rows, 'classification'))}
 - DIMENSION_PENDING gerou apenas catalogo comercial, sem estoque e sem saldo dimensional.
 - Produtos comuns/insumos nao geraram DOF nem saldo dimensional.
 - Itens DOF_PLANNED foram enviados para plano bloqueado com \`NOT_EXECUTABLE_UNTIL_REAL_DOCUMENTS\`.
+- Linhas sem preco de venda na planilha ficaram como \`PENDING_GUTO_PRICING\`; o plano nao copia custo para venda.
 - Todos os planos estao marcados como \`dry_run=true\` e \`executable=false\`.
 
 ## Riscos Remanescentes
 
 - P0: execucao real ainda exige validacao read-only de SKU existente, species_id, categorias e unidades no banco alvo.
 - P0: itens DOF_PLANNED continuam bloqueados ate documentos reais e decisao operacional formal.
-- P1: sale_price segue provisorio igual ao custo.
+- P1: itens com preco de venda pendente nao podem ser publicados como vendaveis ate precificacao aprovada.
 - P1: DIMENSION_PENDING nao atende producao/logistica dimensional ate definir comprimento.
 `;
 }

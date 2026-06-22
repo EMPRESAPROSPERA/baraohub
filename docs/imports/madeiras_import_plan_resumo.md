@@ -24,6 +24,7 @@
 | Erros P0 | 0 |
 | REVIEW_REQUIRED bloqueados | 54 |
 | DIMENSION_PENDING catalogo apenas | 133 |
+| Preco de venda pendente | 284 |
 
 ## Por Review Status
 
@@ -48,11 +49,12 @@
 - DIMENSION_PENDING gerou apenas catalogo comercial, sem estoque e sem saldo dimensional.
 - Produtos comuns/insumos nao geraram DOF nem saldo dimensional.
 - Itens DOF_PLANNED foram enviados para plano bloqueado com `NOT_EXECUTABLE_UNTIL_REAL_DOCUMENTS`.
+- Linhas sem preco de venda na planilha ficaram como `PENDING_GUTO_PRICING`; o plano nao copia custo para venda.
 - Todos os planos estao marcados como `dry_run=true` e `executable=false`.
 
 ## Riscos Remanescentes
 
 - P0: execucao real ainda exige validacao read-only de SKU existente, species_id, categorias e unidades no banco alvo.
 - P0: itens DOF_PLANNED continuam bloqueados ate documentos reais e decisao operacional formal.
-- P1: sale_price segue provisorio igual ao custo.
+- P1: itens com preco de venda pendente nao podem ser publicados como vendaveis ate precificacao aprovada.
 - P1: DIMENSION_PENDING nao atende producao/logistica dimensional ate definir comprimento.

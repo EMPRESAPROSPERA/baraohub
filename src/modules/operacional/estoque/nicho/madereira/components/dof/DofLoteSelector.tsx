@@ -44,6 +44,20 @@ interface DofLoteSelectorProps {
   existingQuantity?: number; // Quantidade já alocada (para edição)
 }
 
+type DbRecord = Record<string, unknown>;
+type ChainableQuery = {
+  select: (columns: string) => ChainableQuery;
+  eq: (column: string, value: unknown) => ChainableQuery;
+  gt: (column: string, value: unknown) => ChainableQuery;
+  in: (column: string, values: unknown[]) => ChainableQuery;
+  order: (column: string, options?: { ascending?: boolean }) => ChainableQuery;
+  maybeSingle: () => Promise<{ data: DbRecord | null; error: unknown }>;
+  then: Promise<{ data: DbRecord[] | null; error: unknown }>['then'];
+};
+type SchemaClient = {
+  from: (table: string) => ChainableQuery;
+};
+
 function parseWoodNameFallback(name?: string | null) {
   const raw = String(name || '').trim();
   const match = raw.match(/^(.*?)\s+(\d+(?:[,.]\d+)?)\s*a\s*(\d+(?:[,.]\d+)?)\s*cm\s*x\s*(\d+(?:[,.]\d+)?)\s*m/i);
@@ -57,13 +71,30 @@ function parseWoodNameFallback(name?: string | null) {
   };
 }
 
+function firstNumber(...values: unknown[]) {
+  for (const value of values) {
+    const parsed = Number(value);
+    if (Number.isFinite(parsed) && parsed > 0) return parsed;
+  }
+  return undefined;
+}
+
+function asRows(value: unknown): DbRecord[] {
+  return Array.isArray(value) ? value as DbRecord[] : [];
+}
+
+function textField(record: DbRecord | null | undefined, field: string): string | undefined {
+  const value = record?.[field];
+  return typeof value === 'string' && value.trim() ? value.trim() : undefined;
+}
+
 export function DofLoteSelector({
   productId,
   open,
   onOpenChange,
   onSelect,
   requiredQuantity = 0,
-  unit = 'un',
+  unit: _unit = 'un',
   existingDofLoteId,
   existingQuantity,
 }: DofLoteSelectorProps) {
@@ -98,44 +129,85 @@ export function DofLoteSelector({
       }
 
       if (cargaRows && cargaRows.length > 0) {
+        const modStock = supabase.schema('mod_stock' as never) as unknown as SchemaClient;
         const { data: productData } = await supabase
           .from(TABLES.CATALOG_ITEMS_PHYSICAL)
           .select('*')
           .eq('id', productId)
           .eq('hub_company_id', hubCompanyId)
           .maybeSingle();
-        const { data: measurementRows } = await (supabase as any)
-          .schema('mod_stock')
+        const productRecord = productData as DbRecord | null;
+        const { data: measurementData } = await modStock
           .from('catalog_item_measurements')
           .select('role, metric, uom_code, dim_1, dim_2, dim_3')
           .eq('catalog_item_id', productId);
-        const stockMeasurement = (measurementRows || []).find((row: any) => row.role === 'STOCK')
-          || (measurementRows || []).find((row: any) => row.metric === 'volume')
-          || (measurementRows || [])[0];
-        const parsedProduct = parseWoodNameFallback((productData as any)?.name);
-        const productMaterial =
-          (productData as any)?.essence_name ||
-          (productData as any)?.material ||
-          parsedProduct.material ||
-          (productData as any)?.name ||
-          null;
-        const productLength = (productData as any)?.length ?? stockMeasurement?.dim_3 ?? parsedProduct.length;
-        const productWidth = (productData as any)?.width ?? stockMeasurement?.dim_1 ?? parsedProduct.width;
-        const productThickness =
-          (productData as any)?.thickness ??
-          (productData as any)?.height ??
-          stockMeasurement?.dim_2 ??
-          parsedProduct.thickness;
+        const measurementRows = asRows(measurementData);
+        const stockMeasurement = measurementRows.find((row) => row.role === 'STOCK')
+          || measurementRows.find((row) => row.metric === 'volume')
+          || measurementRows[0];
+        const { data: variationData } = await modStock
+          .from('product_variations')
+          .select('id, width, thickness, species_id')
+          .eq('product_id', productId)
+          .eq('hub_company_id', hubCompanyId)
+          .order('created_at', { ascending: true });
 
-        const loteIds = [...new Set(cargaRows.map((row: any) => row.dof_lote_id).filter(Boolean))];
+        const variationRows = asRows(variationData);
+        const variationIds = variationRows.map((row) => row.id).filter(Boolean);
+        const { data: variationLengthRows } = variationIds.length > 0
+          ? await modStock
+            .from('product_variation_lengths')
+            .select('variation_id, length')
+            .in('variation_id', variationIds)
+            .order('length', { ascending: true })
+          : { data: [] };
+        const variationLengths = asRows(variationLengthRows);
+
+        const variationWithLength = variationRows.find((variation) =>
+          variationLengths.some((lengthRow) => lengthRow.variation_id === variation.id)
+        ) || variationRows[0];
+        const variationLength = variationLengths.find((lengthRow) =>
+          lengthRow.variation_id === variationWithLength?.id
+        );
+
+        let variationSpeciesName: string | null = null;
+        if (variationWithLength?.species_id) {
+          const { data: speciesData } = await modStock
+            .from('species_catalog')
+            .select('popular_name, scientific_name')
+            .eq('id', variationWithLength.species_id)
+            .maybeSingle();
+          variationSpeciesName = textField(speciesData, 'popular_name') || textField(speciesData, 'scientific_name') || null;
+        }
+
+        const parsedProduct = parseWoodNameFallback(textField(productRecord, 'name'));
+        const productMaterial =
+          textField(productRecord, 'essence_name') ||
+          textField(productRecord, 'material') ||
+          variationSpeciesName ||
+          parsedProduct.material ||
+          textField(productRecord, 'name') ||
+          null;
+        const productLength = firstNumber(productRecord?.length, stockMeasurement?.dim_3, variationLength?.length, parsedProduct.length);
+        const productWidth = firstNumber(productRecord?.width, stockMeasurement?.dim_1, variationWithLength?.width, parsedProduct.width);
+        const productThickness = firstNumber(
+          productRecord?.thickness ??
+          productRecord?.height ??
+          undefined,
+          stockMeasurement?.dim_2,
+          variationWithLength?.thickness,
+          parsedProduct.thickness
+        );
+
+        const loteIds = [...new Set(cargaRows.map((row: DbRecord) => row.dof_lote_id).filter(Boolean))];
         const { data: lotesData } = await supabase
           .from(TABLES.DOF_LOTES)
           .select('id, dof_number, color_tag')
           .in('id', loteIds);
-        const lotesById = new Map((lotesData || []).map((lote: any) => [lote.id, lote]));
+        const lotesById = new Map(asRows(lotesData).map((lote) => [lote.id, lote]));
 
         let remainingToAllocate = Math.max(0, Number(requiredQuantity) || 0);
-        const validAllocations = cargaRows.map((carga: any) => {
+        const validAllocations = (cargaRows as DbRecord[]).map((carga) => {
           const lote = lotesById.get(carga.dof_lote_id);
           const totalPieces = Number(carga.quantity) || 0;
           const availablePieces = Number(carga.remaining_quantity) || 0;
@@ -151,8 +223,8 @@ export function DofLoteSelector({
           return {
             carga_id: carga.id,
             dof_lote_id: carga.dof_lote_id,
-            dof_number: lote?.dof_number || 'DOF sem número',
-            color_tag: lote?.color_tag || 'sem-cor',
+            dof_number: textField(lote, 'dof_number') || 'DOF sem número',
+            color_tag: textField(lote, 'color_tag') || 'sem-cor',
             material: productMaterial,
             available_quantity: availablePieces,
             available_volume_m3: availableVolume,
@@ -160,10 +232,10 @@ export function DofLoteSelector({
             allocated_volume_m3: totalPieces > 0
               ? totalVolume * (suggestedPieces / totalPieces)
               : 0,
-            length: carga.length != null ? Number(carga.length) : (productLength != null ? Number(productLength) : null),
-            width: carga.width != null ? Number(carga.width) : (productWidth != null ? Number(productWidth) : null),
-            thickness: carga.thickness != null ? Number(carga.thickness) : (productThickness != null ? Number(productThickness) : null),
-            entry_date: carga.entry_date,
+            length: carga.length != null ? Number(carga.length) : (productLength ?? null),
+            width: carga.width != null ? Number(carga.width) : (productWidth ?? null),
+            thickness: carga.thickness != null ? Number(carga.thickness) : (productThickness ?? null),
+            entry_date: String(carga.entry_date || ''),
           } satisfies DofAllocation;
         });
 
