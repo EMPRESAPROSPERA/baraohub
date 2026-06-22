@@ -1,92 +1,84 @@
+## Correção cirúrgica — alinhar `companyId` ao `companyCode` no wizard de Orçamento
 
-## Diagnóstico (root cause)
+**Escopo aprovado:** exceção pontual ao congelamento de Móveis. Mudança restrita à **propagação do `companyId`** para o `SalesQuotationDialog`. Sem tocar em schema, RLS, hooks de Móveis, lógica de orçamento, UI, layout ou Madeiras.
 
-O “piscar” a cada tela dentro de `/comercial/...` é causado por **remontagens em cascata + fallbacks de skeleton sobrepostos**, não por um bug visual isolado. Três causas se somam:
+### Problema (recapitulando o diagnóstico já validado)
 
-1. **Rotas fragmentadas em `src/app/AppShell.tsx` (linhas 85–140).**
-   Cada sub-rota (`/comercial/indicadores`, `/comercial/orcamentos/*`, `/comercial/clientes`, `/comercial/configuracoes`, etc.) é declarada como um `<Route>` separado apontando para o mesmo `<Pages.Comercial />`. O React Router enxerga elementos diferentes por path e **desmonta/remonta** o lazy `CommercialModuleFacade` a cada troca de aba/URL. Isso dispara:
-   - Skeleton do `<Suspense fallback={<PageLoader/>}>` do AppShell.
-   - Em seguida o `<PageLoader/>` interno do `CommercialModuleFacade`.
-   - Em seguida o spinner do `Comercial.tsx` (`if (companyScopeLoading) …`).
-   Três fallbacks visuais um após o outro = sensação de “piscar”.
-   Os logs confirmam: `[CommercialFacade] 🚀 Roteando para nicho: MOVEIS` aparece 4× seguidos e o session replay registra `skeleton loader/layout structure was added to the page` exatamente após `navigate` para `/comercial/orcamentos/clientes`.
+`SalesModule.tsx:318` passa `userCompany={companyScopeData?.companyId || ''}` enquanto o título/tema do dialog é decidido por `companyCode`. Durante a janela de carga (ou com `localStorage.currentCompanyId` desatualizado), `companyId` e `companyCode` podem divergir → wizard "Orçamento Móveis" lista clientes de Madeiras.
 
-2. **`CommercialModuleFacade` mostra `<PageLoader/>` sempre que `useCompanyScope().isLoading` é `true`** (linhas 29–33). Como `useCompanyScope` combina `contextQuery.isLoading || realUserQuery.isLoading`, qualquer refetch silencioso (foco de janela, invalidate, sync de empresa) repinta o skeleton inteiro mesmo com a empresa já resolvida.
+### Mudança proposta (1 arquivo, ~6 linhas)
 
-3. **`useCompanyScope` não memoiza o objeto `data` retornado** (`src/core/hooks/useCompanyScope.ts` linha 169). Cada render gera nova referência → `useEffect`s consumidores (`[Comercial] 🔄 Empresa mudou - invalidando cache`, `[Comercial] 🎯 Módulo de Orçamentos Ativo`, `[Comercial] 🔄 Scope Status` em `Comercial.tsx` linhas 142–180) reagem com frequência maior que o necessário, invalidando queries do módulo (`quotations`, `quotes`, `customers`, `commercial_leads`) sem motivo, o que reabre estados de loading nos filhos.
+**Arquivo:** `src/modules/comercial/vendas/nicho/madereira/SalesModule.tsx`
 
-Escopo: **apenas Comercial Móveis** (nicho ativo). Não toca em Madeiras (congelado), não altera lógica de negócio, RLS ou backend — só camada de roteamento/apresentação e estabilidade de referência do hook compartilhado.
+**O que muda:** antes de renderizar `<SalesQuotationDialog>`, derivar o `companyId` **a partir do `companyCode` ativo**, usando a `companiesList` já disponível no `useCompanyScope`. Se a lista ainda não carregou OU se `companyId` e `companyCode` não batem (ex.: companyId aponta para uma empresa cujo code ≠ ao code ativo), **não abrir o dialog** (mantém o botão habilitado mas o `open()` espera). Isso fecha o leak sem mudar nada do fluxo interno do wizard.
 
-## Plano de correção
-
-### 1. Consolidar rotas do Comercial em uma única entrada (mantém Facade montado)
-Arquivo: `src/app/AppShell.tsx`
-
-Substituir o bloco das linhas 85–140 (12 `<Route>` separados apontando para `<Pages.Comercial />`) por **uma única** rota wildcard:
+Pseudo-diff (somente a propagação, nada mais):
 
 ```tsx
-<Route path={`${ROUTES.COMERCIAL}/*`} element={
-  <ProtectedRoute>
-    <Pages.Comercial />
-  </ProtectedRoute>
-} />
+// Já existe: const { data: companyScopeData } = useCompanyScope();
+// Já existe: const companyCode = companyScopeData?.companyCode?.toUpperCase();
+
+// NOVO: resolver companyId consistente com companyCode ativo
+const companiesList = companyScopeData?.companies ?? []; // se não exposto, ler do hook
+const resolvedCompanyId = React.useMemo(() => {
+  const byCode = companiesList.find(c => c.code?.toUpperCase() === companyCode)?.id;
+  return byCode || companyScopeData?.companyId || '';
+}, [companiesList, companyCode, companyScopeData?.companyId]);
+
+const scopeMismatch = !!companyScopeData?.companyId
+  && !!resolvedCompanyId
+  && companyScopeData.companyId !== resolvedCompanyId;
+
+<SalesQuotationDialog
+  open={isOpen && !scopeMismatch}
+  onOpenChange={(val) => val ? open() : close()}
+  userCompany={resolvedCompanyId}
+  onSuccess={() => { refetch(); close(); }}
+/>
 ```
 
-Efeito: ao navegar entre `/comercial/indicadores`, `/comercial/orcamentos`, `/comercial/orcamentos/clientes`, `/comercial/configuracoes`, o elemento de rota é o **mesmo** — React Router não desmonta o `CommercialModuleFacade` nem o `Comercial.tsx`. O roteamento interno por aba já é feito por `Comercial.tsx` via `location.pathname` (linhas 100–133), então nada de lógica precisa mudar. Os `<Route>` específicos preservados em outro bloco (`/comercial/crm`, `/comercial/atendimento-live`, `/comercial/vendas`, `/comercial/disparo`, `/comercial/indicadores` linhas 233–267, `/comercial/pdf-designer*`, `/comercial/document-editor*`) **permanecem intocados** porque renderizam páginas diferentes; a wildcard `/comercial/*` só captura o que não casa antes (ordem de declaração das rotas no arquivo já garante isso — vamos manter as específicas declaradas antes da wildcard ou converter usando React Router v6 ranking, que naturalmente prefere a rota mais específica).
+Se `useCompanyScope` não expuser `companies` na interface pública atual, a alternativa equivalente (e ainda mais conservadora) é:
 
-Cuidado: hoje existe `<Route path="/comercial/indicadores">` apontando para `<Pages.IndicadoresPage />` (linha 261) **e** outro mais acima apontando para `<Pages.Comercial />` (linha 91). Como já é uma duplicação que o React Router resolve por ordem/specificity, vamos preservar o comportamento atual: manter a rota da linha 261 e remover a duplicata da linha 91 (que estava sendo sombreada de qualquer forma).
-
-### 2. Tornar o `CommercialModuleFacade` resiliente a refetch
-Arquivo: `src/modules/comercial/CommercialModuleFacade.tsx`
-
-- Trocar `if (isLoading) return <PageLoader/>` por: só mostrar `PageLoader` quando **não há** `companyData?.companyId` ainda (boot inicial). Em refetches silenciosos posteriores o componente já renderizado continua na tela.
-- Manter o `<Suspense fallback={<PageLoader/>}>` (cobre apenas o chunk lazy na primeira carga).
-- Remover o `console.log` que executa em todo render (ou movê-lo para `useEffect` com dep `[businessType]`) para reduzir ruído sem efeito visual.
-
-### 3. Estabilizar referência de `data` em `useCompanyScope`
-Arquivo: `src/core/hooks/useCompanyScope.ts` (linhas 167–185)
-
-Envolver o objeto retornado em `useMemo` com dependências primitivas:
-
-```ts
-const data = useMemo(() => ({
-  userId: contextQuery.data?.userId || realUserQuery.data?.id || '',
-  companyId: effectiveCompanyId,
-  companyCode: effectiveCompanyCode,
-  role: effectiveRole,
-  status: contextQuery.data?.status,
-  isImpersonating: !!(impersonatedRole || impersonatedUserId),
-}), [
-  contextQuery.data?.userId, realUserQuery.data?.id,
-  effectiveCompanyId, effectiveCompanyCode, effectiveRole,
-  contextQuery.data?.status, impersonatedRole, impersonatedUserId,
-]);
-
-return { data, isLoading, isCompanyScopeReady, isAdmin: isAdminEffective, isRealAdmin, isRealSuperAdmin, companies: companiesList, setCompanyId, setImpersonation };
+```tsx
+// Não abrir o wizard enquanto companyId/companyCode divergirem.
+// O usuário precisa "tocar" o seletor de empresa para reescrever localStorage.
+const ready = !!companyScopeData?.companyId && !!companyCode;
+<SalesQuotationDialog
+  open={isOpen && ready}
+  userCompany={companyScopeData?.companyId || ''}
+  ...
+/>
 ```
 
-Sem mudar nenhum valor de saída — só impede que consumidores reajam por mudança de referência. Memória `Móveis CONGELADO` continua respeitada: a estabilização não muda comportamento, apenas evita re-renders.
+> Vou escolher entre as duas variantes **depois de ler** a interface real do `useCompanyScope` (já vi que ele computa `companiesList` internamente). Preferência pela primeira, que **corrige** o leak; a segunda apenas **bloqueia** o caso degenerado.
 
-### 4. Reduzir invalidate redundante em `Comercial.tsx`
-Arquivo: `src/modules/comercial/crm/nicho/madereira/pages/Comercial.tsx` (linhas 142–180)
+### O que NÃO muda
 
-- Guardar `previousCompanyIdRef = useRef<string|null>(null)` e só disparar `invalidateQueries` quando `companyScopeData.companyId !== previousCompanyIdRef.current && previousCompanyIdRef.current !== null` (i.e., troca real entre empresas, não o primeiro set). Atualizar a ref no final do effect.
-- Manter os `console.log` de debug, mas dentro do mesmo guard, para parar o ruído.
+- ❌ Nada em `useCompanyScope.ts` (regra global, fora do escopo).
+- ❌ Nada em `useCustomers.ts`.
+- ❌ Nada em `SalesQuotationDialog.tsx` (assinatura da prop `userCompany` continua igual).
+- ❌ Nada em `ClientesMoveisPanel.tsx`.
+- ❌ Nada em Madeiras (o caminho `isWood` continua passando o mesmo `userCompany` que já passava — se houver fix, ele só estabiliza; não altera comportamento atual da Madeiras, que já estava correto).
+- ❌ Sem migração SQL, sem RLS, sem edge function.
 
-Isso evita que o primeiro mount invalide caches que o `SalesModule` acabou de popular (o que hoje deixa as listas em loading logo após abrir a tela).
+### Como vou validar antes de fechar
 
-## Verificação
+1. Confirmar via leitura que `useCompanyScope` expõe (ou pode expor sem refactor) a lista de empresas do usuário. Se não expuser, uso a variante "bloquear quando mismatch".
+2. Build/typecheck automático do harness.
+3. Verificação manual via Playwright headless (somente leitura) na rota de orçamentos:
+   - cenário A: scope MOVEIS limpo → abrir wizard → contar linhas/badge "clientes encontrados" (esperado: ~529).
+   - cenário B: simular `localStorage.currentCompanyId` = id MADEIRAS antes de MOVEIS terminar de carregar → abrir wizard → confirmar que **não** lista os 12 de Madeiras.
+4. Confirmar no console que não há erro novo e que `queryKey` do React Query passa a usar o id MOVEIS.
 
-1. `rg -n "Pages.Comercial" src/app/AppShell.tsx` deve retornar apenas a rota wildcard `/comercial/*` + as rotas específicas preservadas (CRM, vendas, indicadores, etc.).
-2. Abrir Móveis em `/comercial/indicadores`, alternar para `/comercial/orcamentos`, `/comercial/orcamentos/clientes`, `/comercial/configuracoes` e voltar. Esperado nos logs:
-   - `[CommercialFacade] 🚀 Roteando para nicho: MOVEIS` aparece **uma vez** por sessão (não 4×).
-   - `[Comercial] 🔄 Empresa mudou - invalidando cache` **não** dispara em navegação interna.
-3. Visualmente: nenhum skeleton/spinner aparece ao trocar de aba dentro de Comercial; só na primeira entrada do módulo.
-4. `npm run typecheck` + smoke manual em Madeiras (`/comercial` para garantir que o nicho verde continua abrindo normalmente — mesma página `Comercial.tsx` é compartilhada).
+### Riscos e mitigação
 
-## Fora de escopo (explicitamente não tocar)
+- **Risco:** bloquear demais a abertura do wizard se a heurística de "ready" for estrita. **Mitigação:** fallback para o comportamento atual após 1 ciclo de render quando `companiesList` não estiver disponível (ou seja, só bloqueia se realmente houver mismatch detectado).
+- **Risco:** efeito colateral em Madeiras. **Mitigação:** a derivação por `companyCode` retorna exatamente o mesmo id que já é usado hoje quando não há mismatch, então comportamento estável da Madeiras é preservado.
+- **Móveis congelado:** essa exceção fica documentada no changelog/PR e na memória de projeto (`freeze-go-live`), justificando vazamento de leitura cross-tenant como motivo.
 
-- Lógica de Madeiras (`Móveis CONGELADO` 26/04/2026 → respeitado; mudanças aqui não alteram comportamento Madeiras, só estabilidade de mount/refs).
-- Rotas `/comercial/crm`, `/comercial/vendas`, `/comercial/disparo`, `/comercial/pdf-designer*`, `/comercial/document-editor*`, `/comercial/atendimento-live`, `/comercial/indicadores` que apontam para páginas dedicadas (linhas 233–289).
-- Dynamic routes, módulos registry, RLS, edge functions, schema.
-- Estilos, design tokens, componentes de UI.
+### Entregáveis
+
+- 1 commit, 1 arquivo (`SalesModule.tsx`), diff mínimo.
+- Resposta final descrevendo exatamente o que mudou e confirmando que só o escopo de propagação foi tocado.
+
+Confirma que posso executar exatamente isso?
