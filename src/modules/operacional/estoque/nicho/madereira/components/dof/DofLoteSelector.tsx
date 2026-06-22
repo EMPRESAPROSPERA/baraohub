@@ -104,6 +104,14 @@ export function DofLoteSelector({
           .eq('id', productId)
           .eq('hub_company_id', hubCompanyId)
           .maybeSingle();
+        const { data: measurementRows } = await (supabase as any)
+          .schema('mod_stock')
+          .from('catalog_item_measurements')
+          .select('role, metric, uom_code, dim_1, dim_2, dim_3')
+          .eq('catalog_item_id', productId);
+        const stockMeasurement = (measurementRows || []).find((row: any) => row.role === 'STOCK')
+          || (measurementRows || []).find((row: any) => row.metric === 'volume')
+          || (measurementRows || [])[0];
         const parsedProduct = parseWoodNameFallback((productData as any)?.name);
         const productMaterial =
           (productData as any)?.essence_name ||
@@ -111,6 +119,13 @@ export function DofLoteSelector({
           parsedProduct.material ||
           (productData as any)?.name ||
           null;
+        const productLength = (productData as any)?.length ?? stockMeasurement?.dim_3 ?? parsedProduct.length;
+        const productWidth = (productData as any)?.width ?? stockMeasurement?.dim_1 ?? parsedProduct.width;
+        const productThickness =
+          (productData as any)?.thickness ??
+          (productData as any)?.height ??
+          stockMeasurement?.dim_2 ??
+          parsedProduct.thickness;
 
         const loteIds = [...new Set(cargaRows.map((row: any) => row.dof_lote_id).filter(Boolean))];
         const { data: lotesData } = await supabase
@@ -145,13 +160,9 @@ export function DofLoteSelector({
             allocated_volume_m3: totalPieces > 0
               ? totalVolume * (suggestedPieces / totalPieces)
               : 0,
-            length: carga.length != null ? Number(carga.length) : ((productData as any)?.length != null ? Number((productData as any).length) : parsedProduct.length ?? null),
-            width: carga.width != null ? Number(carga.width) : ((productData as any)?.width != null ? Number((productData as any).width) : parsedProduct.width ?? null),
-            thickness: carga.thickness != null ? Number(carga.thickness) : (
-              (productData as any)?.thickness != null
-                ? Number((productData as any).thickness)
-                : ((productData as any)?.height != null ? Number((productData as any).height) : parsedProduct.thickness ?? null)
-            ),
+            length: carga.length != null ? Number(carga.length) : (productLength != null ? Number(productLength) : null),
+            width: carga.width != null ? Number(carga.width) : (productWidth != null ? Number(productWidth) : null),
+            thickness: carga.thickness != null ? Number(carga.thickness) : (productThickness != null ? Number(productThickness) : null),
             entry_date: carga.entry_date,
           } satisfies DofAllocation;
         });
