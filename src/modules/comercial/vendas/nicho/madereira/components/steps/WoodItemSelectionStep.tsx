@@ -20,6 +20,7 @@ import { MasterDetailLayout } from "@/core/ui/Layout/MasterDetailLayout";
 import { calculateItemM3 } from "@/core/utils/wood-calculations";
 import { Switch } from "@/core/ui/library/switch";
 import { CustomProductDialog } from "./CustomProductDialog";
+import { DofLoteSelector } from "@/modules/operacional/estoque/nicho/madereira/components/dof/DofLoteSelector";
 
 // Interfaces
 interface WoodItem {
@@ -50,6 +51,16 @@ interface WoodItem {
   dof_required?: boolean;
   thickness?: number;
   volume_m3?: number;
+}
+
+interface DofAllocation {
+  carga_id: string;
+  dof_lote_id: string;
+  dof_number: string;
+  color_tag: string;
+  available_quantity: number;
+  allocated_quantity: number;
+  entry_date: string;
 }
 
 interface CatalogItem {
@@ -88,6 +99,7 @@ export function WoodItemSelectionStep({ onItemsChange, currentItems, config }: I
   const [isDimensionSelectionOpen, setIsDimensionSelectionOpen] = useState(false);
   const [selectedDimensionalProduct, setSelectedDimensionalProduct] = useState<unknown>(null);
   const [dimensionQuantities, setDimensionQuantities] = useState<Record<number, number>>({});
+  const [isDofSelectorOpen, setIsDofSelectorOpen] = useState(false);
   
   // Current Item State (Staging)
   const [currentItem, setCurrentItem] = useState<WoodItem>({
@@ -178,6 +190,11 @@ export function WoodItemSelectionStep({ onItemsChange, currentItems, config }: I
 
      setCurrentItem(stagingItem);
 
+     if (stagingItem.dof_required) {
+         setIsDofSelectorOpen(true);
+         return;
+     }
+
      if (stagingItem.is_wood) {
          setSelectedDimensionalProduct(product);
          setDimensionQuantities({});
@@ -191,6 +208,9 @@ export function WoodItemSelectionStep({ onItemsChange, currentItems, config }: I
       const name = (currentItem.productName || '').trim();
       // Guard: nome obrigatório, preço e quantidade > 0
       if (!name || qty <= 0 || price <= 0) {
+          return;
+      }
+      if (currentItem.dof_required && !currentItem.dof_lote_id) {
           return;
       }
       const total = qty * price;
@@ -214,6 +234,47 @@ export function WoodItemSelectionStep({ onItemsChange, currentItems, config }: I
       };
       onItemsChange([...currentItems, enriched]);
       setCurrentItem({ productName: "", quantity: 1, price: 0, total: 0, unit: "un" }); // Reset
+  };
+
+  const handleDofAllocationsSelected = (allocations: DofAllocation[]) => {
+      const qty = Number(currentItem.quantity) || 0;
+      const price = Number(currentItem.price) || 0;
+      const name = (currentItem.productName || '').trim();
+      if (!name || qty <= 0 || price <= 0 || allocations.length === 0) {
+          return;
+      }
+
+      const firstAllocation = allocations[0];
+      const total = qty * price;
+      const enriched: WoodItem = {
+        ...currentItem,
+        productName: name,
+        quantity: qty,
+        price,
+        is_custom_manual: false,
+        total,
+        dof_lote_id: firstAllocation.dof_lote_id,
+        dof_lote: {
+          id: firstAllocation.dof_lote_id,
+          dof_number: allocations.map((allocation) => allocation.dof_number).join(', '),
+          color_tag: allocations.map((allocation) => allocation.color_tag).join(', '),
+          allocations,
+        },
+        volume_m3: calculateItemM3({
+          is_wood: currentItem.is_wood,
+          uom_code: currentItem.unit,
+          length: currentItem.length,
+          width: currentItem.width,
+          thickness: currentItem.thickness,
+          height: currentItem.height,
+          quantity: qty,
+          selectedLength: currentItem.selectedLength,
+        }),
+      };
+
+      onItemsChange([...currentItems, enriched]);
+      setCurrentItem({ productName: "", quantity: 1, price: 0, total: 0, unit: "un" });
+      setIsDofSelectorOpen(false);
   };
 
   const handleRemoveItem = (index: number) => {
@@ -869,6 +930,19 @@ export function WoodItemSelectionStep({ onItemsChange, currentItems, config }: I
             setActiveTab('manual');
           }}
         />
+
+        {currentItem.productId && currentItem.dof_required && (
+          <DofLoteSelector
+            productId={currentItem.productId}
+            open={isDofSelectorOpen}
+            onOpenChange={setIsDofSelectorOpen}
+            onSelect={handleDofAllocationsSelected}
+            requiredQuantity={Number(currentItem.quantity) || 1}
+            unit={currentItem.unit || 'm3'}
+            existingDofLoteId={currentItem.dof_lote_id}
+            existingQuantity={currentItem.quantity}
+          />
+        )}
     </>
   );
 }
