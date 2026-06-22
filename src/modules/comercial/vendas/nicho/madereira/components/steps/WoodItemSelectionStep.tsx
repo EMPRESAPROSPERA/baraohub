@@ -60,6 +60,7 @@ interface DofAllocation {
   dof_lote_id: string;
   dof_number: string;
   color_tag: string;
+  material?: string | null;
   available_quantity: number;
   available_volume_m3: number;
   allocated_quantity: number;
@@ -87,6 +88,19 @@ interface CatalogItem {
   sale_price?: number;
   is_wood?: boolean;
   dof_required?: boolean;
+}
+
+function parseWoodNameFallback(name?: string | null) {
+  const raw = String(name || '').trim();
+  const match = raw.match(/^(.*?)\s+(\d+(?:[,.]\d+)?)\s*a\s*(\d+(?:[,.]\d+)?)\s*cm\s*x\s*(\d+(?:[,.]\d+)?)\s*m/i);
+  if (!match) return {};
+  const material = match[1].replace(/[-–]+$/g, '').trim();
+  return {
+    material: material || undefined,
+    width: Number(match[2].replace(',', '.')) || undefined,
+    thickness: Number(match[3].replace(',', '.')) || undefined,
+    length: Number(match[4].replace(',', '.')) || undefined,
+  };
 }
 
 export interface ItemStepProps {
@@ -177,9 +191,11 @@ export function WoodItemSelectionStep({ onItemsChange, currentItems, config }: I
   const handleProductClick = (product: any) => {
      const basePrice = Number(product.sale_price ?? product.sellPrice ?? 0);
      const planingPct = Number(product.planing_surcharge_percent || 0);
-     const widthNum = product.width != null ? Number(product.width) : undefined;
-     const thicknessNum = product.thickness != null ? Number(product.thickness) : undefined;
+     const parsedWoodName = parseWoodNameFallback(product.name);
+     const widthNum = product.width != null ? Number(product.width) : parsedWoodName.width;
+     const thicknessNum = product.thickness != null ? Number(product.thickness) : parsedWoodName.thickness;
      const heightNum = product.height != null ? Number(product.height) : undefined;
+     const lengthNum = product.length != null ? Number(product.length) : parsedWoodName.length;
      const unit = product.uom ?? product.uom_code ?? product.unit_of_measure ?? 'un';
      const stagingItem: WoodItem = {
          productId: product.id,
@@ -196,7 +212,9 @@ export function WoodItemSelectionStep({ onItemsChange, currentItems, config }: I
          width: widthNum,
          thickness: thicknessNum,
          height: thicknessNum ?? heightNum,
-         essence: product.essence_name,
+         length: lengthNum,
+         selectedLength: lengthNum,
+         essence: product.essence_name || product.material || parsedWoodName.material,
          is_wood: !!(product.is_wood || product.dof_required || unit === 'm3'),
          dof_required: !!product.dof_required
      } as WoodItem;
@@ -272,6 +290,7 @@ export function WoodItemSelectionStep({ onItemsChange, currentItems, config }: I
         dof_lote_id: allocation.dof_lote_id,
         dof_number: allocation.dof_number,
         dof_color_tag: allocation.color_tag,
+        essence: allocation.material || currentItem.essence,
         dof_lote: {
           id: allocation.dof_lote_id,
           dof_number: allocation.dof_number,

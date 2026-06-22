@@ -22,6 +22,7 @@ interface DofAllocation {
   dof_lote_id: string;
   dof_number: string;
   color_tag: string;
+  material?: string | null;
   available_quantity: number;
   available_volume_m3: number;
   allocated_quantity: number;
@@ -41,6 +42,19 @@ interface DofLoteSelectorProps {
   unit?: string;
   existingDofLoteId?: string; // DOF já selecionado (para edição)
   existingQuantity?: number; // Quantidade já alocada (para edição)
+}
+
+function parseWoodNameFallback(name?: string | null) {
+  const raw = String(name || '').trim();
+  const match = raw.match(/^(.*?)\s+(\d+(?:[,.]\d+)?)\s*a\s*(\d+(?:[,.]\d+)?)\s*cm\s*x\s*(\d+(?:[,.]\d+)?)\s*m/i);
+  if (!match) return {};
+  const material = match[1].replace(/[-–]+$/g, '').trim();
+  return {
+    material: material || undefined,
+    width: Number(match[2].replace(',', '.')) || undefined,
+    thickness: Number(match[3].replace(',', '.')) || undefined,
+    length: Number(match[4].replace(',', '.')) || undefined,
+  };
 }
 
 export function DofLoteSelector({
@@ -84,6 +98,20 @@ export function DofLoteSelector({
       }
 
       if (cargaRows && cargaRows.length > 0) {
+        const { data: productData } = await supabase
+          .from(TABLES.CATALOG_ITEMS_PHYSICAL)
+          .select('*')
+          .eq('id', productId)
+          .eq('hub_company_id', hubCompanyId)
+          .maybeSingle();
+        const parsedProduct = parseWoodNameFallback((productData as any)?.name);
+        const productMaterial =
+          (productData as any)?.essence_name ||
+          (productData as any)?.material ||
+          parsedProduct.material ||
+          (productData as any)?.name ||
+          null;
+
         const loteIds = [...new Set(cargaRows.map((row: any) => row.dof_lote_id).filter(Boolean))];
         const { data: lotesData } = await supabase
           .from(TABLES.DOF_LOTES)
@@ -110,15 +138,20 @@ export function DofLoteSelector({
             dof_lote_id: carga.dof_lote_id,
             dof_number: lote?.dof_number || 'DOF sem número',
             color_tag: lote?.color_tag || 'sem-cor',
+            material: productMaterial,
             available_quantity: availablePieces,
             available_volume_m3: availableVolume,
             allocated_quantity: suggestedPieces,
             allocated_volume_m3: totalPieces > 0
               ? totalVolume * (suggestedPieces / totalPieces)
               : 0,
-            length: carga.length != null ? Number(carga.length) : null,
-            width: carga.width != null ? Number(carga.width) : null,
-            thickness: carga.thickness != null ? Number(carga.thickness) : null,
+            length: carga.length != null ? Number(carga.length) : ((productData as any)?.length != null ? Number((productData as any).length) : parsedProduct.length ?? null),
+            width: carga.width != null ? Number(carga.width) : ((productData as any)?.width != null ? Number((productData as any).width) : parsedProduct.width ?? null),
+            thickness: carga.thickness != null ? Number(carga.thickness) : (
+              (productData as any)?.thickness != null
+                ? Number((productData as any).thickness)
+                : ((productData as any)?.height != null ? Number((productData as any).height) : parsedProduct.thickness ?? null)
+            ),
             entry_date: carga.entry_date,
           } satisfies DofAllocation;
         });
@@ -161,6 +194,7 @@ export function DofLoteSelector({
                   dof_lote_id: existingDofLoteId,
                   dof_number: loteData.dof_number,
                   color_tag: loteData.color_tag,
+                  material: productMaterial,
                   available_quantity: cargaData.remaining_quantity,
                   available_volume_m3: 0,
                   allocated_quantity: existingQuantity,
@@ -389,6 +423,7 @@ export function DofLoteSelector({
                     </div>
 
                     <div className="text-sm text-muted-foreground">
+                      {alloc.material && <span className="block">Material: {alloc.material}</span>}
                       Medidas: C {alloc.length ?? '-'} m | L {alloc.width ?? '-'} cm | A {alloc.thickness ?? '-'} cm
                     </div>
 
