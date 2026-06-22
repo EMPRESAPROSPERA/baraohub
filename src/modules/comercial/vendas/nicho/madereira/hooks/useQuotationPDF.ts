@@ -6,6 +6,7 @@ import { useCompanyScope } from "@/core/hooks/useCompanyScope";
 import { COMPANY_CODES } from "@/core/constants/companies";
 import { normalizeFurnitureQuoteItem } from "../utils/quoteItemNormalizer";
 import { calculateItemM3 } from "@/core/utils/wood-calculations";
+import { generateWoodQuotationPDF, type WoodQuotationPDFData } from "../components/WoodQuotationPDFGenerator";
 
 interface UseQuotationPDFProps {
   userCompany: string;
@@ -89,6 +90,10 @@ export function useQuotationPDF({ userCompany, sellerName }: UseQuotationPDFProp
                     details: n.description || '',
                   };
                 }
+                const dofLote = item.dof_lote as { dof_number?: string | null; color_tag?: string | null } | undefined;
+                const dofColorTag = (item as unknown as { dof_color_tag?: string | null }).dof_color_tag
+                  || dofLote?.color_tag
+                  || null;
                 return {
                   index: idx + 1,
                   code: item.code || "-",
@@ -112,11 +117,92 @@ export function useQuotationPDF({ userCompany, sellerName }: UseQuotationPDFProp
                       quantity: item.quantity,
                       selectedLength: item.selectedLength,
                     }),
-                  dof_number: item.dof_lote?.dof_number || null,
-                  details: item.is_custom_manual ? item.description_manual : `${item.essence || ''} ${item.caliber || ''}`.trim(),
+                  dof_number: (item as unknown as { dof_number?: string | null }).dof_number
+                    || dofLote?.dof_number
+                    || null,
+                  dof_color_tag: dofColorTag,
+                  details: item.is_custom_manual ? item.description_manual : [
+                    item.essence,
+                    item.caliber,
+                    dofColorTag
+                      ? `Cor DOF: ${dofColorTag}`
+                      : null,
+                  ].filter(Boolean).join(' ').trim(),
                 };
             })
         };
+
+        if (!isMoveis) {
+          const customer = (customerData || {}) as Record<string, unknown>;
+          const text = (...keys: string[]) => {
+            for (const key of keys) {
+              const value = customer[key];
+              if (value !== undefined && value !== null && String(value).trim()) {
+                return String(value);
+              }
+            }
+            return '';
+          };
+          const woodPdfData: WoodQuotationPDFData = {
+            number: previewPayload.quote_number,
+            created_at: new Date().toISOString(),
+            valid_until: quotationForm.valid_until,
+            delivery_forecast: quotationForm.delivery_forecast,
+            seller_name: sellerName,
+            customer_name: text('name', 'customer_name') || quotationForm.customer_name,
+            customer_phone: text('phone', 'customer_phone') || quotationForm.customer_phone,
+            customer_email: text('email'),
+            customer_address: text('address', 'street', 'customer_address'),
+            customer_bairro: text('neighborhood', 'bairro'),
+            customer_cep: text('zip_code', 'cep', 'postal_code'),
+            customer_cidade: text('city', 'cidade'),
+            customer_document: text('document', 'cnpj', 'cpf'),
+            customer_reference: text('reference', 'address_reference'),
+            quote_items: items.map((item) => {
+              const dofLote = item.dof_lote as { dof_number?: string | null; color_tag?: string | null } | undefined;
+              const dofNumber = item.dof_number || dofLote?.dof_number || null;
+              const dofColor = item.dof_color_tag || dofLote?.color_tag || null;
+              const volumeM3 = item.volume_m3 ?? calculateItemM3({
+                is_wood: item.is_wood,
+                uom_code: item.unit,
+                length: item.length,
+                width: item.width,
+                thickness: item.thickness,
+                height: item.height,
+                quantity: item.quantity,
+                selectedLength: item.selectedLength,
+              });
+              return {
+                product_name: item.productName,
+                code: item.code,
+                material: item.essence || item.categoryName || item.productName,
+                length: item.length || item.selectedLength,
+                width: item.width,
+                height: item.height || item.thickness,
+                volume_m3: volumeM3,
+                dof_number: dofNumber,
+                dof_color_tag: dofColor,
+                quantity: item.quantity,
+                unit_price: item.price,
+                total_price: item.total,
+                unit: item.unit,
+                description: item.description_manual,
+              };
+            }),
+            total: total - (quotationForm.discount || 0),
+            discount: quotationForm.discount || 0,
+            payment_terms: quotationForm.payment_terms,
+            observations: quotationForm.notes,
+          };
+
+          const pdfResult = await generateWoodQuotationPDF(woodPdfData, 'download');
+          const blob = pdfResult instanceof Blob
+            ? pdfResult
+            : new Blob([pdfResult], { type: 'application/pdf' });
+          const url = window.URL.createObjectURL(blob);
+          setPreviewUrl(url);
+          return;
+        }
 
         const { data, error } = await supabase.functions.invoke('generate-pdf-quotation', {
             body: { 

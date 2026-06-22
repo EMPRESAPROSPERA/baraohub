@@ -41,6 +41,8 @@ interface WoodItem {
   description_manual?: string;
   dof_lote_id?: string;
   dof_lote?: unknown;
+  dof_number?: string | null;
+  dof_color_tag?: string | null;
   categoryName?: string;
   code?: string;
   isPlaned?: boolean;
@@ -59,7 +61,12 @@ interface DofAllocation {
   dof_number: string;
   color_tag: string;
   available_quantity: number;
+  available_volume_m3: number;
   allocated_quantity: number;
+  allocated_volume_m3: number;
+  length?: number | null;
+  width?: number | null;
+  thickness?: number | null;
   entry_date: string;
 }
 
@@ -137,7 +144,7 @@ export function WoodItemSelectionStep({ onItemsChange, currentItems, config }: I
     queryFn: async () => {
       const { data, error } = await supabase
         .from(TABLES.DOF_CARGAS_ERP)
-        .select('product_id, volume_m3, remaining_quantity')
+        .select('product_id, quantity, volume_m3, remaining_quantity')
         .eq('hub_company_id', userCompany)
         .gt('remaining_quantity', 0);
 
@@ -145,7 +152,13 @@ export function WoodItemSelectionStep({ onItemsChange, currentItems, config }: I
 
       return (data || []).reduce((acc, item: any) => {
         if (!item.product_id) return acc;
-        acc.set(item.product_id, (acc.get(item.product_id) || 0) + (Number(item.volume_m3) || 0));
+        const totalPieces = Number(item.quantity) || 0;
+        const remainingPieces = Number(item.remaining_quantity) || 0;
+        const totalVolume = Number(item.volume_m3) || 0;
+        const availableVolume = totalPieces > 0
+          ? totalVolume * (remainingPieces / totalPieces)
+          : totalVolume;
+        acc.set(item.product_id, (acc.get(item.product_id) || 0) + availableVolume);
         return acc;
       }, new Map<string, number>());
     },
@@ -237,42 +250,48 @@ export function WoodItemSelectionStep({ onItemsChange, currentItems, config }: I
   };
 
   const handleDofAllocationsSelected = (allocations: DofAllocation[]) => {
-      const qty = Number(currentItem.quantity) || 0;
+      const requestedPieces = Math.max(1, Math.round(Number(currentItem.quantity) || 1));
       const price = Number(currentItem.price) || 0;
       const name = (currentItem.productName || '').trim();
-      if (!name || qty <= 0 || price <= 0 || allocations.length === 0) {
+      if (!name || requestedPieces <= 0 || price <= 0 || allocations.length === 0) {
           return;
       }
 
-      const firstAllocation = allocations[0];
-      const total = qty * price;
-      const enriched: WoodItem = {
+      const enrichedItems = allocations.map((allocation): WoodItem => {
+        const allocatedPieces = Math.max(0, Math.round(Number(allocation.allocated_quantity) || 0));
+        const allocatedVolumeM3 = Number(allocation.allocated_volume_m3) || 0;
+        const total = allocatedVolumeM3 * price;
+        return {
         ...currentItem,
         productName: name,
-        quantity: qty,
+        quantity: allocatedPieces,
         price,
         is_custom_manual: false,
         total,
-        dof_lote_id: firstAllocation.dof_lote_id,
+        unit: 'pc',
+        dof_lote_id: allocation.dof_lote_id,
+        dof_number: allocation.dof_number,
+        dof_color_tag: allocation.color_tag,
         dof_lote: {
-          id: firstAllocation.dof_lote_id,
-          dof_number: allocations.map((allocation) => allocation.dof_number).join(', '),
-          color_tag: allocations.map((allocation) => allocation.color_tag).join(', '),
-          allocations,
+          id: allocation.dof_lote_id,
+          dof_number: allocation.dof_number,
+          color_tag: allocation.color_tag,
+          carga_id: allocation.carga_id,
+          allocated_quantity: allocatedPieces,
+          allocated_volume_m3: allocatedVolumeM3,
         },
-        volume_m3: calculateItemM3({
-          is_wood: currentItem.is_wood,
-          uom_code: currentItem.unit,
-          length: currentItem.length,
-          width: currentItem.width,
-          thickness: currentItem.thickness,
-          height: currentItem.height,
-          quantity: qty,
-          selectedLength: currentItem.selectedLength,
-        }),
+        length: allocation.length != null ? Number(allocation.length) : currentItem.length,
+        selectedLength: allocation.length != null ? Number(allocation.length) : currentItem.selectedLength,
+        width: allocation.width != null ? Number(allocation.width) : currentItem.width,
+        thickness: allocation.thickness != null ? Number(allocation.thickness) : currentItem.thickness,
+        height: allocation.thickness != null ? Number(allocation.thickness) : currentItem.height,
+        volume_m3: allocatedVolumeM3,
       };
+      }).filter((item) => item.quantity > 0 && (item.volume_m3 || 0) > 0);
 
-      onItemsChange([...currentItems, enriched]);
+      if (enrichedItems.length === 0) return;
+
+      onItemsChange([...currentItems, ...enrichedItems]);
       setCurrentItem({ productName: "", quantity: 1, price: 0, total: 0, unit: "un" });
       setIsDofSelectorOpen(false);
   };
@@ -353,7 +372,7 @@ export function WoodItemSelectionStep({ onItemsChange, currentItems, config }: I
       return null;
     }
 
-    const dofOk = dofBalance.total_remaining >= (currentItem.quantity * (currentItem.selectedLength || 1));
+    const dofOk = dofBalance.total_remaining > 0;
 
     return (
       <Badge variant={dofOk ? "default" : "destructive"} className="ml-2">
@@ -729,11 +748,11 @@ export function WoodItemSelectionStep({ onItemsChange, currentItems, config }: I
                                             </div>
                                             <div className="bg-background rounded-md border p-2 space-y-1.5 h-full flex flex-col justify-center">
                                                 <div className="text-[9px] text-muted-foreground">
-                                                    <span className="font-medium">Disponível:</span> {dofBalance?.total_remaining || 0}
+                                                    <span className="font-medium">Disponível:</span> {(dofBalance?.total_remaining || 0).toFixed(3)} m³
                                                 </div>
                                                 {dofBalance && (
                                                   <div className="flex items-center gap-1">
-                                                    {dofBalance.total_remaining >= (currentItem.quantity * (currentItem.selectedLength || 1)) ? (
+                                                    {dofBalance.total_remaining > 0 ? (
                                                       <Badge variant="outline" className="h-5 text-[8px] bg-green-50 text-green-700 border-green-200">
                                                         <Check className="h-2.5 w-2.5 mr-0.5" /> DOF OK
                                                       </Badge>
@@ -938,7 +957,7 @@ export function WoodItemSelectionStep({ onItemsChange, currentItems, config }: I
             onOpenChange={setIsDofSelectorOpen}
             onSelect={handleDofAllocationsSelected}
             requiredQuantity={Number(currentItem.quantity) || 1}
-            unit={currentItem.unit || 'm3'}
+            unit="pc"
             existingDofLoteId={currentItem.dof_lote_id}
             existingQuantity={currentItem.quantity}
           />

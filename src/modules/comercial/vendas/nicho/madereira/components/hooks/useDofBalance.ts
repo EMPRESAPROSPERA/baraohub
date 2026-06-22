@@ -3,13 +3,14 @@ import { supabase } from "@/integrations/supabase/client";
 import { TABLES } from "@/core/utils/supabase-tables";
 
 export interface DofBalanceInfo {
-  total_remaining: number; // Soma de remaining_quantity de todos os lotes ativos
+  total_remaining: number; // Soma do volume m3 disponível de todos os lotes ativos
   lote_count: number;      // Quantidade de lotes com estoque
 }
 
 /**
  * Hook para consultar o saldo DOF disponível por produto
- * Soma o remaining_quantity de todas as dof_cargas para um produto específico
+ * Soma o volume m3 proporcional ao remaining_quantity de cada carga.
+ * remaining_quantity representa peças, não m3.
  */
 export const useDofBalance = (productId: string | undefined, companyId: string | undefined) => {
   return useQuery({
@@ -20,7 +21,7 @@ export const useDofBalance = (productId: string | undefined, companyId: string |
       try {
         const { data, error } = await supabase
           .from(TABLES.DOF_CARGAS_ERP)
-          .select('remaining_quantity, volume_m3')
+          .select('quantity, remaining_quantity, volume_m3')
           .eq('product_id', productId)
           .eq('hub_company_id', companyId)
           .gt('remaining_quantity', 0); // Apenas lotes com saldo
@@ -37,7 +38,15 @@ export const useDofBalance = (productId: string | undefined, companyId: string |
           };
         }
 
-        const total_remaining = data.reduce((sum, item) => sum + (Number(item.volume_m3) || 0), 0);
+        const total_remaining = data.reduce((sum, item) => {
+          const totalPieces = Number(item.quantity) || 0;
+          const remainingPieces = Number(item.remaining_quantity) || 0;
+          const totalVolume = Number(item.volume_m3) || 0;
+          const availableVolume = totalPieces > 0
+            ? totalVolume * (remainingPieces / totalPieces)
+            : totalVolume;
+          return sum + availableVolume;
+        }, 0);
 
         return {
           total_remaining,

@@ -71,6 +71,11 @@ const CONTENT_W = PAGE_W - MARGIN * 2;
 
 const topY = (y: number) => PAGE_H - y;
 const fmtMoney = (v: number) => v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const fmtNumber = (v?: number | null, digits = 2) => {
+  const num = Number(v);
+  if (!Number.isFinite(num) || num <= 0) return '-';
+  return num.toLocaleString('pt-BR', { minimumFractionDigits: digits, maximumFractionDigits: digits });
+};
 
 function drawText(
   page: PDFPage,
@@ -141,16 +146,23 @@ function cleanProductCode(code?: string | null): string {
   return cleaned || '-';
 }
 
+function getDofLabel(item: WoodQuoteItem): string {
+  if (!item.dof_number) return '-';
+  return item.dof_color_tag
+    ? `${item.dof_number} (${item.dof_color_tag})`
+    : item.dof_number;
+}
+
 function getColumns(): ColDef[] {
   return [
     { header: 'CÓDIGO', width: 55, align: 'center', getValue: (it) => cleanProductCode(it.code) },
     { header: 'ITEM', width: 30, align: 'center', getValue: (_, i) => String(i + 1) },
-    { header: 'MATERIAL', width: 80, align: 'left', getValue: (it) => it.material || it.product_name || '-' },
-    { header: 'C', width: 30, align: 'center', getValue: (it) => it.length ? String(it.length) : '-' },
-    { header: 'L', width: 30, align: 'center', getValue: (it) => it.width ? String(it.width) : '-' },
-    { header: 'A', width: 30, align: 'center', getValue: (it) => it.height ? String(it.height) : '-' },
+    { header: 'MATERIAL', width: 75, align: 'left', getValue: (it) => it.material || it.product_name || '-' },
+    { header: 'C', width: 30, align: 'center', getValue: (it) => fmtNumber(it.length, 2) },
+    { header: 'L', width: 30, align: 'center', getValue: (it) => fmtNumber(it.width, 2) },
+    { header: 'A', width: 30, align: 'center', getValue: (it) => fmtNumber(it.height, 2) },
     { header: 'M³', width: 40, align: 'right', getValue: (it) => it.volume_m3 ? it.volume_m3.toFixed(3) : '-' },
-    { header: 'DOF', width: 45, align: 'center', getValue: (it) => it.dof_number || '-' },
+    { header: 'DOF/COR', width: 55, align: 'center', getValue: getDofLabel },
     { header: 'UNID.', width: 35, align: 'center', getValue: (it) => it.unit || 'm³' },
     { header: 'QUANT.', width: 40, align: 'right', getValue: (it) => String(it.quantity) },
     { header: 'TOTAL', width: 55, align: 'right', getValue: (it) => `R$ ${fmtMoney(it.total_price)}` },

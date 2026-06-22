@@ -42,6 +42,8 @@ export interface WoodItem {
   wastePercent?: number;
   dof_lote_id?: string;
   dof_lote?: unknown;
+  dof_number?: string | null;
+  dof_color_tag?: string | null;
   planingSurchargePercent?: number;
   isPlaned?: boolean;
   basePrice?: number;
@@ -392,8 +394,15 @@ export function useSalesQuotationForm({ userCompany, quotationToEdit, open, onOp
                 unit: item.unit || "un",
                 requestedLength: descriptionDetails.requestedLength,
                 selectedLength: descriptionDetails.selectedLength,
+                length: descriptionDetails.length,
+                width: descriptionDetails.width,
+                height: descriptionDetails.height,
+                thickness: descriptionDetails.thickness,
+                volume_m3: descriptionDetails.volume_m3,
                 dof_lote_id: item.dof_lote_id,
                 dof_lote: item.dof_lote,
+                dof_number: descriptionDetails.dof_number,
+                dof_color_tag: descriptionDetails.dof_color_tag,
                 furniture_dimensions: descriptionDetails.furniture_dimensions,
                 furniture_finish: descriptionDetails.furniture_finish,
                 is_custom_manual: descriptionDetails.is_custom_manual,
@@ -536,6 +545,8 @@ export function useSalesQuotationForm({ userCompany, quotationToEdit, open, onOp
                 thickness: item.thickness ?? null,
                 height: item.height ?? null,
               },
+              dof_number: item.dof_number || (item.dof_lote as { dof_number?: string } | undefined)?.dof_number || null,
+              dof_color_tag: item.dof_color_tag || (item.dof_lote as { color_tag?: string } | undefined)?.color_tag || null,
             } : undefined;
 
             // P0 — MOVEIS: garantir product_name não-vazio (PDF e RPC dependem dele).
@@ -559,11 +570,18 @@ export function useSalesQuotationForm({ userCompany, quotationToEdit, open, onOp
                   caliber: item.caliber,
                   requestedLength: item.requestedLength,
                   selectedLength: item.selectedLength,
+                  length: item.length,
+                  width: item.width,
+                  height: item.height,
+                  thickness: item.thickness,
+                  volume_m3: itemVolume,
                   category: item.categoryName,
                   furniture_dimensions: item.furniture_dimensions,
                   furniture_finish: item.furniture_finish,
                   is_custom_manual: item.is_custom_manual,
-                  description_manual: item.description_manual
+                  description_manual: item.description_manual,
+                  dof_number: item.dof_number || (item.dof_lote as { dof_number?: string } | undefined)?.dof_number || null,
+                  dof_color_tag: item.dof_color_tag || (item.dof_lote as { color_tag?: string } | undefined)?.color_tag || null
               }),
               dof_lote_id: item.dof_lote_id,
               ...(calcSnapshot ? { calc_snapshot: calcSnapshot } : {}),

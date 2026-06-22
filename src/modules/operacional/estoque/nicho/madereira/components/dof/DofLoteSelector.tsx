@@ -23,7 +23,12 @@ interface DofAllocation {
   dof_number: string;
   color_tag: string;
   available_quantity: number;
+  available_volume_m3: number;
   allocated_quantity: number;
+  allocated_volume_m3: number;
+  length?: number | null;
+  width?: number | null;
+  thickness?: number | null;
   entry_date: string;
 }
 
@@ -65,22 +70,58 @@ export function DofLoteSelector({
   const loadFifoAllocation = async () => {
     setIsLoading(true);
     try {
-      const { data, error } = await supabase.rpc('fn_calculate_dof_allocation_fifo', {
-        p_product_id: productId,
-        p_quantity_needed: requiredQuantity,
-        p_hub_company_id: hubCompanyId,
-      });
+      const { data: cargaRows, error } = await supabase
+        .from(TABLES.DOF_CARGAS_ERP)
+        .select('id, dof_lote_id, product_id, quantity, remaining_quantity, volume_m3, length, width, thickness, entry_date')
+        .eq('product_id', productId)
+        .eq('hub_company_id', hubCompanyId)
+        .gt('remaining_quantity', 0)
+        .order('entry_date', { ascending: true });
 
       if (error) {
-        console.error('Erro ao calcular alocação FIFO:', error);
+        console.error('Erro ao buscar cargas DOF:', error);
         return;
       }
 
-      if (data && data.length > 0) {
-        // Filtrar apenas alocações válidas (não INSUFICIENTE)
-        const validAllocations = data.filter(
-          (a: DofAllocation) => a.dof_number !== 'INSUFICIENTE'
-        ) as DofAllocation[];
+      if (cargaRows && cargaRows.length > 0) {
+        const loteIds = [...new Set(cargaRows.map((row: any) => row.dof_lote_id).filter(Boolean))];
+        const { data: lotesData } = await supabase
+          .from(TABLES.DOF_LOTES)
+          .select('id, dof_number, color_tag')
+          .in('id', loteIds);
+        const lotesById = new Map((lotesData || []).map((lote: any) => [lote.id, lote]));
+
+        let remainingToAllocate = Math.max(0, Number(requiredQuantity) || 0);
+        const validAllocations = cargaRows.map((carga: any) => {
+          const lote = lotesById.get(carga.dof_lote_id);
+          const totalPieces = Number(carga.quantity) || 0;
+          const availablePieces = Number(carga.remaining_quantity) || 0;
+          const totalVolume = Number(carga.volume_m3) || 0;
+          const availableVolume = totalPieces > 0
+            ? totalVolume * (availablePieces / totalPieces)
+            : totalVolume;
+          const suggestedPieces = remainingToAllocate > 0
+            ? Math.min(availablePieces, remainingToAllocate)
+            : 0;
+          remainingToAllocate -= suggestedPieces;
+
+          return {
+            carga_id: carga.id,
+            dof_lote_id: carga.dof_lote_id,
+            dof_number: lote?.dof_number || 'DOF sem número',
+            color_tag: lote?.color_tag || 'sem-cor',
+            available_quantity: availablePieces,
+            available_volume_m3: availableVolume,
+            allocated_quantity: suggestedPieces,
+            allocated_volume_m3: totalPieces > 0
+              ? totalVolume * (suggestedPieces / totalPieces)
+              : 0,
+            length: carga.length != null ? Number(carga.length) : null,
+            width: carga.width != null ? Number(carga.width) : null,
+            thickness: carga.thickness != null ? Number(carga.thickness) : null,
+            entry_date: carga.entry_date,
+          } satisfies DofAllocation;
+        });
 
         setFifoAllocations(validAllocations);
 
@@ -121,12 +162,14 @@ export function DofLoteSelector({
                   dof_number: loteData.dof_number,
                   color_tag: loteData.color_tag,
                   available_quantity: cargaData.remaining_quantity,
+                  available_volume_m3: 0,
                   allocated_quantity: existingQuantity,
+                  allocated_volume_m3: 0,
                   entry_date: cargaData.entry_date,
                 };
                 setFifoAllocations([...validAllocations, manualAlloc]);
                 setAllocations({
-                  [existingDofLoteId]: existingQuantity,
+                  [manualAlloc.carga_id]: existingQuantity,
                 });
               }
             }
@@ -135,7 +178,9 @@ export function DofLoteSelector({
           // Pré-selecionar todas as alocações FIFO
           const initialAllocations: Record<string, number> = {};
           validAllocations.forEach((alloc) => {
-            initialAllocations[alloc.dof_lote_id] = alloc.allocated_quantity;
+            if (alloc.allocated_quantity > 0) {
+              initialAllocations[alloc.carga_id] = alloc.allocated_quantity;
+            }
           });
           setAllocations(initialAllocations);
         }
@@ -159,30 +204,35 @@ export function DofLoteSelector({
     return COLOR_TAGS.find((c) => c.value === colorTag)?.color || '#6b7280';
   };
 
-  const toggleAllocation = (dofLoteId: string, availableQty: number) => {
+  const getAllocatedVolume = (alloc: DofAllocation, pieces: number) => {
+    if (alloc.available_quantity <= 0) return 0;
+    return alloc.available_volume_m3 * (pieces / alloc.available_quantity);
+  };
+
+  const toggleAllocation = (cargaId: string, availableQty: number) => {
     setAllocations((prev) => {
       const newAllocations = { ...prev };
-      if (newAllocations[dofLoteId]) {
+      if (newAllocations[cargaId]) {
         // Desmarcar
-        delete newAllocations[dofLoteId];
+        delete newAllocations[cargaId];
       } else {
         // Marcar com quantidade disponível ou quantidade necessária restante
         const totalAllocated = Object.values(newAllocations).reduce((sum, qty) => sum + qty, 0);
         const remaining = requiredQuantity - totalAllocated;
-        newAllocations[dofLoteId] = Math.min(availableQty, remaining > 0 ? remaining : availableQty);
+        newAllocations[cargaId] = Math.min(availableQty, remaining > 0 ? remaining : availableQty);
       }
       return newAllocations;
     });
   };
 
-  const updateQuantity = (dofLoteId: string, quantity: number, maxQuantity: number) => {
+  const updateQuantity = (cargaId: string, quantity: number, maxQuantity: number) => {
     setAllocations((prev) => {
       const newAllocations = { ...prev };
       const qty = Math.max(0, Math.min(quantity, maxQuantity));
       if (qty > 0) {
-        newAllocations[dofLoteId] = qty;
+        newAllocations[cargaId] = qty;
       } else {
-        delete newAllocations[dofLoteId];
+        delete newAllocations[cargaId];
       }
       return newAllocations;
     });
@@ -191,12 +241,13 @@ export function DofLoteSelector({
   const handleConfirm = () => {
     // Converter allocations para formato esperado
     const selectedAllocations: DofAllocation[] = Object.entries(allocations)
-      .map(([dofLoteId, quantity]) => {
-        const alloc = fifoAllocations.find((a) => a.dof_lote_id === dofLoteId);
+      .map(([cargaId, quantity]) => {
+        const alloc = fifoAllocations.find((a) => a.carga_id === cargaId);
         if (alloc) {
           return {
             ...alloc,
             allocated_quantity: quantity,
+            allocated_volume_m3: getAllocatedVolume(alloc, quantity),
           };
         }
         return null;
@@ -208,6 +259,10 @@ export function DofLoteSelector({
   };
 
   const totalAllocated = Object.values(allocations).reduce((sum, qty) => sum + qty, 0);
+  const totalAllocatedVolume = Object.entries(allocations).reduce((sum, [cargaId, qty]) => {
+    const alloc = fifoAllocations.find((a) => a.carga_id === cargaId);
+    return sum + (alloc ? getAllocatedVolume(alloc, qty) : 0);
+  }, 0);
   const remaining = requiredQuantity - totalAllocated;
   const hasInsufficientStock = fifoAllocations.some(
     (a) => a.dof_number === 'INSUFICIENTE'
@@ -222,12 +277,12 @@ export function DofLoteSelector({
             Selecione os lotes DOF e ajuste as quantidades. A seleção FIFO já vem pré-selecionada.
             {requiredQuantity > 0 && (
               <span className="block mt-1 font-medium text-foreground">
-                Quantidade necessária: {requiredQuantity.toFixed(2)} {unit}
+                Quantidade necessária: {requiredQuantity.toFixed(0)} peça(s)
                 {totalAllocated > 0 && (
                   <span className={remaining === 0 ? 'text-green-600' : 'text-orange-600'}>
                     {' '}
-                    | Alocada: {totalAllocated.toFixed(2)} {unit}
-                    {remaining !== 0 && ` | Restante: ${remaining.toFixed(2)} ${unit}`}
+                    | Alocada: {totalAllocated.toFixed(0)} peça(s) / {totalAllocatedVolume.toFixed(3)} m³
+                    {remaining !== 0 && ` | Restante: ${remaining.toFixed(0)} peça(s)`}
                   </span>
                 )}
               </span>
@@ -274,10 +329,10 @@ export function DofLoteSelector({
           )}
 
           {filteredAllocations.map((alloc) => {
-            const isSelected = !!allocations[alloc.dof_lote_id];
-            const allocatedQty = allocations[alloc.dof_lote_id] || 0;
+            const isSelected = !!allocations[alloc.carga_id];
+            const allocatedQty = allocations[alloc.carga_id] || 0;
             const isFifoRecommended = fifoAllocations.some(
-              (a) => a.dof_lote_id === alloc.dof_lote_id && a.allocated_quantity > 0
+              (a) => a.carga_id === alloc.carga_id && a.allocated_quantity > 0
             );
 
             return (
@@ -293,7 +348,7 @@ export function DofLoteSelector({
                   <div className="pt-1">
                     <Checkbox
                       checked={isSelected}
-                      onCheckedChange={() => toggleAllocation(alloc.dof_lote_id, alloc.available_quantity)}
+                      onCheckedChange={() => toggleAllocation(alloc.carga_id, alloc.available_quantity)}
                     />
                   </div>
 
@@ -322,7 +377,7 @@ export function DofLoteSelector({
                       <div>
                         <label className="text-sm text-muted-foreground">Disponível</label>
                         <div className="font-medium">
-                          {alloc.available_quantity.toFixed(2)} {unit}
+                          {alloc.available_quantity.toFixed(0)} peças / {alloc.available_volume_m3.toFixed(3)} m³
                         </div>
                       </div>
                       <div>
@@ -333,27 +388,33 @@ export function DofLoteSelector({
                       </div>
                     </div>
 
+                    <div className="text-sm text-muted-foreground">
+                      Medidas: C {alloc.length ?? '-'} m | L {alloc.width ?? '-'} cm | A {alloc.thickness ?? '-'} cm
+                    </div>
+
                     {isSelected && (
                       <div className="flex items-center gap-2 pt-2 border-t">
                         <label className="text-sm font-medium whitespace-nowrap">
-                          Quantidade a usar:
+                          Peças a usar:
                         </label>
                         <Input
                           type="number"
                           min="0"
                           max={alloc.available_quantity}
-                          step="0.01"
+                          step="1"
                           value={allocatedQty || ''}
                           onChange={(e) =>
                             updateQuantity(
-                              alloc.dof_lote_id,
+                              alloc.carga_id,
                               parseFloat(e.target.value) || 0,
                               alloc.available_quantity
                             )
                           }
                           className="w-32"
                         />
-                        <span className="text-sm text-muted-foreground">{unit}</span>
+                        <span className="text-sm text-muted-foreground">
+                          peças / {getAllocatedVolume(alloc, allocatedQty).toFixed(3)} m³
+                        </span>
                       </div>
                     )}
                   </div>
@@ -376,7 +437,7 @@ export function DofLoteSelector({
               disabled={totalAllocated <= 0 || (remaining > 0 && remaining > 0.01)}
             >
               <CheckCircle2 className="h-4 w-4 mr-2" />
-              Confirmar ({totalAllocated.toFixed(2)} {unit})
+              Confirmar ({totalAllocated.toFixed(0)} peças / {totalAllocatedVolume.toFixed(3)} m³)
             </Button>
           </div>
         </div>

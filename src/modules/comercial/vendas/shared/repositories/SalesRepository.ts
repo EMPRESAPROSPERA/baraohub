@@ -14,6 +14,8 @@ export interface SalesItem {
   unit: string;
   description?: string;
   dof_lote_id?: string;
+  dof_number?: string | null;
+  dof_color_tag?: string | null;
   calc_snapshot?: unknown;
 }
 
@@ -56,6 +58,7 @@ export function buildItemInsertPayload(item: unknown, quoteId: string): Record<s
     (it.dimensions as string | undefined);
   const w = it.width;
   const h = it.height;
+  const t = it.thickness;
   const l = it.length ?? it.depth ?? it.profundidade;
   const composedMeasure = [w, h, l]
     .filter((p) => p !== undefined && p !== null && String(p).trim() !== '')
@@ -80,7 +83,9 @@ export function buildItemInsertPayload(item: unknown, quoteId: string): Record<s
     measurement: measurement ?? baseDescription.measurement,
     width: w ?? baseDescription.width,
     height: h ?? baseDescription.height,
+    thickness: t ?? baseDescription.thickness,
     length: l ?? baseDescription.length,
+    volume_m3: it.volume_m3 ?? baseDescription.volume_m3,
     essence: it.essence ?? baseDescription.essence,
     caliber: it.caliber ?? baseDescription.caliber,
     category: it.categoryName ?? it.category_name ?? it.category ?? baseDescription.category,
@@ -88,6 +93,8 @@ export function buildItemInsertPayload(item: unknown, quoteId: string): Record<s
     furniture_finish: it.furniture_finish ?? baseDescription.furniture_finish ?? it.description_manual ?? baseDescription.description_manual,
     is_custom_manual: it.is_custom_manual ?? baseDescription.is_custom_manual,
     productName: it.productName ?? it.product_name ?? baseDescription.productName,
+    dof_number: it.dof_number ?? baseDescription.dof_number,
+    dof_color_tag: it.dof_color_tag ?? baseDescription.dof_color_tag,
     furniture_dimensions: it.furniture_dimensions ?? baseDescription.furniture_dimensions ?? (
       (w || h || l) ? { width: w, height: h, depth: l } : undefined
     ),
