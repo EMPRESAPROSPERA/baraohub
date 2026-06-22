@@ -278,6 +278,12 @@ export function WoodItemSelectionStep({ onItemsChange, currentItems, config }: I
       const enrichedItems = allocations.map((allocation): WoodItem => {
         const allocatedPieces = Math.max(0, Math.round(Number(allocation.allocated_quantity) || 0));
         const allocatedVolumeM3 = Number(allocation.allocated_volume_m3) || 0;
+        const allocationWidth = allocation.width != null ? Number(allocation.width) : currentItem.width;
+        const allocationThickness = allocation.thickness != null ? Number(allocation.thickness) : currentItem.thickness;
+        const allocationLength = allocation.length != null ? Number(allocation.length) : currentItem.length;
+        const allocationCaliber = allocationWidth && allocationThickness
+          ? `${allocationWidth} x ${allocationThickness} cm`
+          : currentItem.caliber;
         const total = allocatedVolumeM3 * price;
         return {
         ...currentItem,
@@ -291,19 +297,24 @@ export function WoodItemSelectionStep({ onItemsChange, currentItems, config }: I
         dof_number: allocation.dof_number,
         dof_color_tag: allocation.color_tag,
         essence: allocation.material || currentItem.essence,
+        caliber: allocationCaliber,
         dof_lote: {
           id: allocation.dof_lote_id,
           dof_number: allocation.dof_number,
           color_tag: allocation.color_tag,
+          material: allocation.material || currentItem.essence || null,
           carga_id: allocation.carga_id,
           allocated_quantity: allocatedPieces,
           allocated_volume_m3: allocatedVolumeM3,
+          length: allocationLength ?? null,
+          width: allocationWidth ?? null,
+          thickness: allocationThickness ?? null,
         },
-        length: allocation.length != null ? Number(allocation.length) : currentItem.length,
-        selectedLength: allocation.length != null ? Number(allocation.length) : currentItem.selectedLength,
-        width: allocation.width != null ? Number(allocation.width) : currentItem.width,
-        thickness: allocation.thickness != null ? Number(allocation.thickness) : currentItem.thickness,
-        height: allocation.thickness != null ? Number(allocation.thickness) : currentItem.height,
+        length: allocationLength,
+        selectedLength: allocationLength ?? currentItem.selectedLength,
+        width: allocationWidth,
+        thickness: allocationThickness,
+        height: allocationThickness ?? currentItem.height,
         volume_m3: allocatedVolumeM3,
       };
       }).filter((item) => item.quantity > 0 && (item.volume_m3 || 0) > 0);
@@ -823,10 +834,21 @@ export function WoodItemSelectionStep({ onItemsChange, currentItems, config }: I
                                                 {item.selectedLength && (
                                                     <span className="font-mono text-primary/70">{item.selectedLength.toFixed(2)}m</span>
                                                 )}
+                                                {item.essence && (
+                                                    <span className="font-mono text-emerald-700">{item.essence}</span>
+                                                )}
+                                                {(item.width || item.thickness || item.height) && (
+                                                    <span className="font-mono text-primary/70">
+                                                        {[item.width, item.thickness ?? item.height].filter(Boolean).join(' x ')} cm
+                                                    </span>
+                                                )}
                                                 {item.dof_required && (
                                                     <span className="text-[8px] px-1.5 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200">
-                                                        🌲 Requer DOF
+                                                        🌲 {item.dof_number || 'Requer DOF'}{item.dof_color_tag ? ` / ${item.dof_color_tag}` : ''}
                                                     </span>
+                                                )}
+                                                {item.volume_m3 && (
+                                                    <span className="font-mono text-primary/70">{item.volume_m3.toFixed(3)} m³</span>
                                                 )}
                                             </div>
                                         </div>

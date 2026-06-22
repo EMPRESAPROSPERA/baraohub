@@ -133,8 +133,12 @@ export function SalesQuotationDialog(props: SalesQuotationDialogProps) {
             (it.product_name as string | undefined) ||
             (it.name as string | undefined) ||
             null;
+          const productId =
+            it.product_id ||
+            (isMoveis ? it.id : (it.productId || it.id)) ||
+            null;
           const mappedItem = {
-            product_id: it.id || it.product_id || null,
+            product_id: productId,
             product_name: preservedName,
             productName: preservedName,
             product_code: it.product_code || it.sku || it.code || null,
