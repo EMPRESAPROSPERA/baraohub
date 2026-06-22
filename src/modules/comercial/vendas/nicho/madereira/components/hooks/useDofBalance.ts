@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/core/integrations/supabase";
+import { supabase } from "@/integrations/supabase/client";
+import { TABLES } from "@/core/utils/supabase-tables";
 
 export interface DofBalanceInfo {
   total_remaining: number; // Soma de remaining_quantity de todos os lotes ativos
@@ -18,8 +19,8 @@ export const useDofBalance = (productId: string | undefined, companyId: string |
 
       try {
         const { data, error } = await supabase
-          .from('vw_mod_stock_dof_cargas')
-          .select('remaining_quantity')
+          .from(TABLES.DOF_CARGAS_ERP)
+          .select('remaining_quantity, volume_m3')
           .eq('product_id', productId)
           .eq('hub_company_id', companyId)
           .gt('remaining_quantity', 0); // Apenas lotes com saldo
@@ -36,7 +37,7 @@ export const useDofBalance = (productId: string | undefined, companyId: string |
           };
         }
 
-        const total_remaining = data.reduce((sum, item) => sum + (item.remaining_quantity || 0), 0);
+        const total_remaining = data.reduce((sum, item) => sum + (Number(item.volume_m3) || 0), 0);
 
         return {
           total_remaining,

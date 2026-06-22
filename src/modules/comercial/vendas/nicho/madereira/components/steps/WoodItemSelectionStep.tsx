@@ -2,6 +2,8 @@
 import React, { useState } from 'react';
 import { useQuery } from "@tanstack/react-query";
 import { stockRepository } from "@/modules/operacional/estoque/nicho/madereira/repositories/StockRepository";
+import { supabase } from "@/integrations/supabase/client";
+import { TABLES } from "@/core/utils/supabase-tables";
 import { Input } from "@/core/ui/library/input";
 import { Button } from "@/core/ui/library/button";
 import { Box as BoxIcon, Check, ChevronDown, Edit2, Filter, Info, Package, Plus, Ruler, Search, Trash2, X } from "lucide-react";
@@ -118,6 +120,26 @@ export function WoodItemSelectionStep({ onItemsChange, currentItems, config }: I
   const stockByLength = stockByLengthRaw || [];
 
   const { data: dofBalance } = useDofBalance(currentItem.productId, userCompany);
+  const { data: dofVolumeByProduct = new Map<string, number>() } = useQuery({
+    queryKey: ['quote-dof-volume-by-product', userCompany],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from(TABLES.DOF_CARGAS_ERP)
+        .select('product_id, volume_m3, remaining_quantity')
+        .eq('hub_company_id', userCompany)
+        .gt('remaining_quantity', 0);
+
+      if (error) throw error;
+
+      return (data || []).reduce((acc, item: any) => {
+        if (!item.product_id) return acc;
+        acc.set(item.product_id, (acc.get(item.product_id) || 0) + (Number(item.volume_m3) || 0));
+        return acc;
+      }, new Map<string, number>());
+    },
+    enabled: !!userCompany,
+    staleTime: 30000,
+  });
 
   const { data: dimensionBalances } = useQuery({
     queryKey: ['product-dimensions', selectedDimensionalProduct?.id, userCompany],
@@ -358,7 +380,9 @@ export function WoodItemSelectionStep({ onItemsChange, currentItems, config }: I
                           const thicknessNum = product.thickness != null ? Number(product.thickness) : undefined;
                           const heightNum = product.height != null ? Number(product.height) : undefined;
                           const priceNum = Number(product.sale_price ?? product.sellPrice ?? 0);
-                          const stockQty = Number(product.stock_quantity ?? product.effective_stock_quantity ?? 0);
+                          const catalogStockQty = Number(product.stock_quantity ?? product.effective_stock_quantity ?? 0);
+                          const dofStockQty = product.dof_required ? Number(dofVolumeByProduct.get(product.id) || 0) : 0;
+                          const stockQty = product.dof_required ? dofStockQty : catalogStockQty;
                           const unit = product.uom ?? product.uom_code ?? '';
                           return (
                             <div key={product.id}
