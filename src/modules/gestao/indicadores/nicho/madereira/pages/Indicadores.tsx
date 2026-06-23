@@ -45,6 +45,11 @@ export interface IndicadoresFiltersType {
 
 export default function Indicadores() {
   const { theme, setTheme } = useTheme();
+  const { data: companyScope } = useCompanyScope();
+  const empresaLabel =
+    companyScope?.companyCode === 'MOVEIS' ? 'Barão dos Móveis'
+    : companyScope?.companyCode === 'MADEIRAS' ? 'Barão das Madeiras'
+    : 'Barão Hub';
   
   const [filters, setFilters] = useState<IndicadoresFiltersType>({
     dateFrom: new Date(new Date().setHours(0, 0, 0, 0)),
