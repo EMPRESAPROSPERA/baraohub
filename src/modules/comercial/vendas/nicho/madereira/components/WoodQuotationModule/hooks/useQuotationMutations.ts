@@ -214,43 +214,21 @@ export const useQuotationMutations = ({
 
       if (updateError) throw updateError;
 
-      // 3. Generate production order
-      // Para Madeiras, usamos generate_production_orders_from_quote que gera 1 OS por item
-      // ou generate_production_order_v2_from_quote que gera 1 OS por orçamento.
-      
-      const { data: orderId, error: rpcError } = await supabase.rpc(
-        'generate_production_order_v2_from_quote',
+      // 3. Generate production orders.
+      // Madeiras usa a RPC v1: 1 OS por item e snapshot DOF preservado por item.
+      const { data: orderCount, error: rpcError } = await supabase.rpc(
+        'generate_production_orders_from_quote',
         { p_quote_id: quoteId }
       );
 
       if (rpcError) {
-        console.warn('RPC v2 error:', rpcError);
-        // Tentar fallback para a v1 se a v2 falhar
-        const { data: orderIdV1, error: rpcErrorV1 } = await supabase.rpc(
-          'generate_production_orders_from_quote',
-          { p_quote_id: quoteId }
-        );
-        
-        if (rpcErrorV1) {
-          throw new Error('Pedido criado, mas erro ao gerar ordem de serviço: ' + rpcErrorV1.message);
-        }
+        throw new Error('Pedido criado, mas erro ao gerar ordem de serviço: ' + rpcError.message);
       }
 
-      // 4. Create Financial Entry (Pendente para conciliação)
-      if (existingQuote) {
-        await supabase.from('vw_mod_finance_transactions' as any).insert({
-          hub_company_id: existingQuote.hub_company_id,
-          customer_supplier_id: existingQuote.customer_id,
-          amount: existingQuote.total,
-          type: 'receita',
-          status: 'pendente',
-          source_ref: quoteId,
-          description: `Venda Madeiras - Pedido ${orderNumber}`,
-          date: new Date().toISOString().split('T')[0]
-        });
-      }
+      // A RPC de Madeiras já gera as parcelas financeiras idempotentes em
+      // mod_finance.cash_entries. Não duplicar lançamento via view.
 
-      return { orderNumber, orderId: orderId as string, alreadyExists: false };
+      return { orderNumber, orderId: String(orderCount ?? ''), alreadyExists: false };
     },
     onSuccess: ({ orderNumber, orderId, alreadyExists }) => {
       if (alreadyExists) {

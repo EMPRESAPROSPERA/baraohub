@@ -129,6 +129,7 @@ export const useQuotationState = () => {
 
     // Selection
     selectedIds,
+    setSelectedIds,
     isBulkActionLoading,
     setIsBulkActionLoading,
     toggleSelectAll,

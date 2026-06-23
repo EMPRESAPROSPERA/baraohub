@@ -23,6 +23,8 @@ export const useQuotationQueries = ({
   companyData,
   externalQuotes
 }: UseQuotationQueriesProps) => {
+  const hasExternalQuotes = Array.isArray(externalQuotes) && externalQuotes.length > 0;
+
   // Get customers list
   const { data: customers = [] } = useCustomers();
 
@@ -86,7 +88,7 @@ export const useQuotationQueries = ({
 
       return [];
     },
-    enabled: !externalQuotes && (!!userCompany || isAdmin) && companyData !== undefined,
+    enabled: !hasExternalQuotes && (!!userCompany || isAdmin) && companyData !== undefined,
     staleTime: 5 * 60 * 1000 // 5 minutes
   });
 
@@ -139,7 +141,7 @@ export const useQuotationQueries = ({
 
   return {
     // Quotations
-    quotes: externalQuotes || quotesQuery.data || [],
+    quotes: hasExternalQuotes ? externalQuotes : quotesQuery.data || [],
     quotesLoading: quotesQuery.isLoading,
     quotesError: quotesQuery.error,
     refetchQuotes: quotesQuery.refetch,

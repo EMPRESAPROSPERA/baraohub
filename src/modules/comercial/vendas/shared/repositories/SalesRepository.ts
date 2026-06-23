@@ -107,7 +107,7 @@ export function buildItemInsertPayload(item: unknown, quoteId: string): Record<s
 
   return {
     quote_id: quoteId,
-    product_id: it.product_id || it.id || null,
+    product_id: it.product_id || it.productId || it.id || null,
     product_name:
       it.product_name ||
       it.name ||
@@ -126,6 +126,48 @@ export function buildItemInsertPayload(item: unknown, quoteId: string): Record<s
     description: JSON.stringify(enrichedDescription),
     dof_lote_id: it.dof_lote_id || null,
     calc_snapshot: it.calc_snapshot ?? enrichedDescription,
+  };
+}
+
+function parseItemDescription(description: unknown): Record<string, unknown> {
+  if (description && typeof description === 'object') {
+    return description as Record<string, unknown>;
+  }
+
+  if (typeof description !== 'string') {
+    return {};
+  }
+
+  const trimmed = description.trim();
+  if (!trimmed.startsWith('{')) {
+    return {};
+  }
+
+  try {
+    return JSON.parse(trimmed) as Record<string, unknown>;
+  } catch {
+    return {};
+  }
+}
+
+function mapQuoteItem(item: Record<string, any>): SalesItem {
+  const description = parseItemDescription(item.description);
+
+  return {
+    id: item.id,
+    quote_id: item.quote_id,
+    product_id: item.product_id,
+    product_name: item.product_name,
+    product_code: item.product_code,
+    quantity: item.quantity,
+    unit_price: item.unit_price,
+    total_price: item.total_price,
+    unit: item.unit,
+    description: item.description,
+    dof_lote_id: item.dof_lote_id,
+    dof_number: item.dof_number ?? description.dof_number as string | null | undefined,
+    dof_color_tag: item.dof_color_tag ?? description.dof_color_tag as string | null | undefined,
+    calc_snapshot: item.calc_snapshot,
   };
 }
 
@@ -185,20 +227,7 @@ export class SupabaseSalesFallback {
     const itemsByQuote: Record<string, SalesItem[]> = {};
     (allItems || []).forEach(item => {
       if (!itemsByQuote[item.quote_id]) itemsByQuote[item.quote_id] = [];
-      itemsByQuote[item.quote_id].push({
-        id: item.id,
-        quote_id: item.quote_id,
-        product_id: item.product_id,
-        product_name: item.product_name,
-        product_code: item.product_code,
-        quantity: item.quantity,
-        unit_price: item.unit_price,
-        total_price: item.total_price,
-        unit: item.unit,
-        description: item.description,
-        dof_lote_id: item.dof_lote_id,
-        calc_snapshot: item.calc_snapshot,
-      });
+      itemsByQuote[item.quote_id].push(mapQuoteItem(item));
     });
 
     // 4. Map to Quotation interface
@@ -217,7 +246,7 @@ export class SupabaseSalesFallback {
         customer_cidade: customer.city,
         customer_state: customer.state,
         status: p.status || 'draft',
-        total: p.total || p.amount_total || 0,
+        total: p.amount_total ?? p.total ?? 0,
         gross_amount: p.amount_total,
         discount_amount: p.amount_discount,
         notes: p.notes,
@@ -270,7 +299,7 @@ export class SupabaseSalesFallback {
       customer_document: customer.document as string | undefined,
       customer_reference: customer.reference as string | undefined,
       status: p.status || 'draft',
-      total: p.total || p.amount_total || 0,
+      total: p.amount_total ?? p.total ?? 0,
       gross_amount: p.amount_total,
       discount_amount: p.amount_discount,
       notes: p.notes,
@@ -278,13 +307,7 @@ export class SupabaseSalesFallback {
       payment_terms: p.payment_terms,
       valid_until: p.valid_until,
       created_at: p.created_at,
-      quote_items: (items || []).map(i => ({
-        id: i.id, quote_id: i.quote_id, product_id: i.product_id,
-        product_name: i.product_name, product_code: i.product_code,
-        quantity: i.quantity, unit_price: i.unit_price, total_price: i.total_price,
-        unit: i.unit, description: i.description, dof_lote_id: i.dof_lote_id,
-        calc_snapshot: i.calc_snapshot,
-      })),
+      quote_items: (items || []).map(i => mapQuoteItem(i)),
     };
   }
 
