@@ -63,9 +63,20 @@ export const SalesModule = () => {
   const isFurniture = companyCode === "MOVEIS";
   const isWood = companyCode === "MADEIRAS";
 
+  // Resolve o companyId a partir do companyCode ativo via lista de empresas do
+  // useCompanyScope. Corrige o caso em que localStorage.currentCompanyId aponta
+  // para outra empresa enquanto o usuário está com o nicho atual selecionado,
+  // o que fazia a listagem buscar quote_type errado em hub_company_id errado.
+  const resolvedCompanyId = React.useMemo(() => {
+    const byCode = companyScopeCompanies?.find(
+      (c) => (c.code || '').toUpperCase() === companyCode
+    )?.id;
+    return byCode || companyScopeData?.companyId || undefined;
+  }, [companyScopeCompanies, companyCode, companyScopeData?.companyId]);
+
   // Hooks para buscar orçamentos — condicionados ao nicho ativo
-  const { data: woodQuotes = [], isLoading: woodLoading, refetch: refetchWood } = useWoodQuotes(isWood);
-  const { data: furnitureQuotes = [], isLoading: furnitureLoading, refetch: refetchFurniture } = useFurnitureQuotes(isFurniture);
+  const { data: woodQuotes = [], isLoading: woodLoading, refetch: refetchWood } = useWoodQuotes(isWood, resolvedCompanyId);
+  const { data: furnitureQuotes = [], isLoading: furnitureLoading, refetch: refetchFurniture } = useFurnitureQuotes(isFurniture, resolvedCompanyId);
   
   
   
