@@ -136,8 +136,7 @@ const Comercial: React.FC = () => {
     }
     
     return mappedTab;
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [location.pathname]);
+  }, [location.pathname, defaultTab]);
 
   // Função para mudar de aba (navega para a URL correspondente)
   const handleTabChange = (value: string) => {
