@@ -166,7 +166,7 @@ export default function Indicadores() {
         <div className="flex items-center justify-between">
           <div>
             <h1 className="text-lg font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
-              MP Especialista em Consórcio – Indicadores
+              {empresaLabel} – Indicadores
             </h1>
             <p className="text-sm text-muted-foreground dark:text-muted-foreground/80">
               {headerDescription}
