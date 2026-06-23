@@ -13,6 +13,7 @@ import { Badge } from "@/core/ui/library/badge";
 import { Button } from "@/core/ui/library/button";
 import { Skeleton } from "@/core/ui/library/skeleton";
 import { useTheme } from '@/core/ui/context/ThemeProvider';
+import { useCompanyScope } from '@/core/hooks/useCompanyScope';
 import { 
   AlertCircle, 
   CheckCircle, 
@@ -44,6 +45,11 @@ export interface IndicadoresFiltersType {
 
 export default function Indicadores() {
   const { theme, setTheme } = useTheme();
+  const { data: companyScope } = useCompanyScope();
+  const empresaLabel =
+    companyScope?.companyCode === 'MOVEIS' ? 'Barão dos Móveis'
+    : companyScope?.companyCode === 'MADEIRAS' ? 'Barão das Madeiras'
+    : 'Barão Hub';
   
   const [filters, setFilters] = useState<IndicadoresFiltersType>({
     dateFrom: new Date(new Date().setHours(0, 0, 0, 0)),
@@ -160,7 +166,7 @@ export default function Indicadores() {
         <div className="flex items-center justify-between">
           <div>
             <h1 className="text-lg font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
-              MP Especialista em Consórcio – Indicadores
+              {empresaLabel} – Indicadores
             </h1>
             <p className="text-sm text-muted-foreground dark:text-muted-foreground/80">
               {headerDescription}
