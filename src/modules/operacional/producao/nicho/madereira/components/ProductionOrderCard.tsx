@@ -47,6 +47,34 @@ interface ProductionOrderCardProps {
   isDeleting?: boolean;
 }
 
+function formatIssueNotes(rawNotes?: string | null): string[] {
+  if (!rawNotes) return [];
+
+  const raw = String(rawNotes).trim();
+  const markerMatch = raw.match(/\[CRM_QUOTE:([^\]]+)\]\s*(.*)$/s);
+  if (!markerMatch) return [raw];
+
+  const [, quoteId, snapshotText] = markerMatch;
+  const lines = [`Orçamento CRM vinculado: ${quoteId.slice(0, 8).toUpperCase()}`];
+
+  try {
+    const snapshot = JSON.parse(snapshotText);
+    const productSku = snapshot.product_sku || snapshot.sku;
+    const dofNumber = snapshot.dof_number;
+    const dofColor = snapshot.dof_color_tag || snapshot.dof_color;
+    const dofRequired = snapshot.dof_required;
+
+    if (productSku) lines.push(`SKU: ${productSku}`);
+    if (dofNumber) lines.push(`DOF: ${dofNumber}${dofColor ? ` (${dofColor})` : ''}`);
+    if (typeof dofRequired === 'boolean') lines.push(dofRequired ? 'Controle DOF requerido' : 'Sem controle DOF');
+    lines.push('Snapshot operacional preservado');
+    return lines;
+  } catch {
+    lines.push('Snapshot operacional preservado');
+    return lines;
+  }
+}
+
 export function ProductionOrderCard({ order, onStatusUpdate, onQualityAction, onDelete, onRefresh, isPending, isDeleting }: ProductionOrderCardProps) {
   const [viewDetails, setViewDetails] = useState(false);
   const [issueNotes, setIssueNotes] = useState("");
@@ -222,7 +250,7 @@ export function ProductionOrderCard({ order, onStatusUpdate, onQualityAction, on
     const { error } = await supabase
       .from(TABLES.PRODUCTION_ORDERS)
       .update({
-        status: 'finalizado',
+        status: 'quality_check',
         production_finished_at: new Date().toISOString()
       })
       .eq('id', order.id);
@@ -238,7 +266,7 @@ export function ProductionOrderCard({ order, onStatusUpdate, onQualityAction, on
 
     toast({
       title: "Produção finalizada",
-      description: "A ordem de produção foi concluída"
+      description: "A ordem foi enviada para controle de qualidade"
     });
 
     onRefresh?.();
@@ -249,6 +277,7 @@ export function ProductionOrderCard({ order, onStatusUpdate, onQualityAction, on
   const isProductionPaused = order.production_paused_at && !order.production_finished_at;
   const isProductionActive = order.production_started_at && !order.production_paused_at && !order.production_finished_at;
   const isProductionFinished = order.production_finished_at;
+  const formattedIssueNotes = formatIssueNotes(order.issue_notes);
 
 
   return (
@@ -268,7 +297,7 @@ export function ProductionOrderCard({ order, onStatusUpdate, onQualityAction, on
                   </span>
                 </div>
                 <Badge variant={statusConfig.variant}>{statusConfig.label}</Badge>
-                {order.dof_lote_id && (
+                {(order.dof_lote_id || order.dof_number) && (
                   <DofIntegrationBadge 
                     lote={{ 
                       dof_number: order.dof_number, 
@@ -282,10 +311,14 @@ export function ProductionOrderCard({ order, onStatusUpdate, onQualityAction, on
                 {order.expected_finish_date && (
                   <p>Previsão: {new Date(order.expected_finish_date).toLocaleDateString('pt-BR')}</p>
                 )}
-                {order.issue_notes && (
+                {formattedIssueNotes.length > 0 && (
                   <div className="mt-2 p-2 bg-amber-50 border border-amber-200 rounded flex items-start gap-2">
                     <AlertTriangle className="h-4 w-4 text-amber-600 flex-shrink-0 mt-0.5" />
-                    <span className="text-amber-800 text-xs">{order.issue_notes}</span>
+                    <div className="text-amber-800 text-xs space-y-0.5">
+                      {formattedIssueNotes.map((note) => (
+                        <div key={note}>{note}</div>
+                      ))}
+                    </div>
                   </div>
                 )}
               </div>
