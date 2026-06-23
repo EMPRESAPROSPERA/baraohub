@@ -28,7 +28,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { ContactsSubMenu } from '../components/ContactsSubMenu';
 import { PDFTemplatesManager } from '@/modules/comercial/vendas/nicho/madereira/components/PDFTemplatesManager';
-import { isMadeirasCompany } from '@/core/constants/companies';
+import { isMadeirasCompany, isMoveisCompanyCode } from '@/core/constants/companies';
 // CompanyProvider removido - usar useCompanyScope() diretamente
 
 // Componente separado para Atendimento (usa hooks próprios e StandardPage)
@@ -99,12 +99,15 @@ const Comercial: React.FC = () => {
   const queryClient = useQueryClient();
   const { data: companyScopeData, isLoading: companyScopeLoading, companies, setCompanyId, isAdmin } = useCompanyScope();
   const isMadeiras = isMadeirasCompany(companyScopeData.companyCode, companyScopeData.companyId);
+  const isMoveis = isMoveisCompanyCode(companyScopeData.companyCode);
+  const defaultTab = isMoveis ? 'quotations' : 'indicators';
+  const defaultRoute = isMoveis ? '/comercial/orcamentos' : '/comercial/indicadores';
 
   // Determinar aba ativa baseada na URL
   const activeTab = useMemo(() => {
-    // Se estiver em /comercial sem subrota, redirecionar para indicadores
+    // Se estiver em /comercial sem subrota, usar a aba padrão do nicho
     if (location.pathname === '/comercial' || location.pathname === '/comercial/') {
-      return 'indicators';
+      return defaultTab;
     }
     
     // Extrair partes do path
@@ -125,7 +128,7 @@ const Comercial: React.FC = () => {
 
     // Fallback normal
     const currentTab = pathParts[pathParts.length - 1];
-    const mappedTab = ROUTE_TO_TAB[currentTab] || 'indicators';
+    const mappedTab = ROUTE_TO_TAB[currentTab] || defaultTab;
     
     // Se for leads ou clientes, redirecionar para contacts
     if (mappedTab === 'contacts' && (currentTab === 'leads' || currentTab === 'clientes')) {
@@ -133,6 +136,7 @@ const Comercial: React.FC = () => {
     }
     
     return mappedTab;
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [location.pathname]);
 
   // Função para mudar de aba (navega para a URL correspondente)
@@ -175,12 +179,12 @@ const Comercial: React.FC = () => {
     }
   }, [companyScopeData.companyCode]);
 
-  // Redirecionar se estiver na rota base
+  // Redirecionar se estiver na rota base (por nicho)
   useEffect(() => {
     if (location.pathname === '/comercial' || location.pathname === '/comercial/') {
-      navigate('/comercial/indicadores', { replace: true });
+      navigate(defaultRoute, { replace: true });
     }
-  }, [location.pathname, navigate]);
+  }, [location.pathname, navigate, defaultRoute]);
 
   if (companyScopeLoading) {
     return (
@@ -254,10 +258,12 @@ const Comercial: React.FC = () => {
 
               {/* Center: Tabs */}
               <TabsList className="bg-transparent h-auto p-0 gap-4">
-                 <TabsTrigger value="indicators" className={tabTriggerClass}>
-                   <BarChart3 className="h-4 w-4" />
-                   <span>Indicadores</span>
-                 </TabsTrigger>
+                 {!isMoveis && (
+                   <TabsTrigger value="indicators" className={tabTriggerClass}>
+                     <BarChart3 className="h-4 w-4" />
+                     <span>Indicadores</span>
+                   </TabsTrigger>
+                 )}
                  {/* 
                  <TabsTrigger value="atendimento" className={tabTriggerClass}>
                    <MessageSquare className="h-4 w-4" />
@@ -291,11 +297,13 @@ const Comercial: React.FC = () => {
 
             {/* Content Area */}
             <div className="flex-1 overflow-hidden relative">
-               <TabsContent value="indicators" className="h-full m-0 data-[state=inactive]:hidden">
-                  <div className="h-full overflow-y-auto p-4 md:p-6 space-y-6">
-                    <CommercialIndicators />
-                  </div>
-               </TabsContent>
+               {!isMoveis && (
+                 <TabsContent value="indicators" className="h-full m-0 data-[state=inactive]:hidden">
+                    <div className="h-full overflow-y-auto p-4 md:p-6 space-y-6">
+                      <CommercialIndicators />
+                    </div>
+                 </TabsContent>
+               )}
 
                {/* 
                <TabsContent value="atendimento" className="h-full m-0 data-[state=inactive]:hidden">
