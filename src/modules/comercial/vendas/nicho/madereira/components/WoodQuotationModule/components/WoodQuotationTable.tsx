@@ -4,8 +4,7 @@
  */
 
 import React, { useCallback } from 'react';
-import { Checkbox } from '@/core/ui/library/checkbox';
-import { ModuleDataTable, ModuleTableColumn } from '@/core/ui/Layout/module-ui/ModuleDataTable';
+import { ModuleDataTable } from '@/core/ui/Layout/module-ui/ModuleDataTable';
 import { ModuleTableProvider } from '@/core/ui/Layout/module-ui/ModuleTableContext';
 import { ModuleListContent } from '@/core/ui/Layout/ModuleListContent';
 import { ModuleListEmptyState } from '@/core/ui/Layout/ModuleListEmptyState';
@@ -31,59 +30,14 @@ export const WoodQuotationTable: React.FC<WoodQuotationTableProps> = ({
   onRowClick,
   onAddNew
 }) => {
-  const { columns, renderCell, checkInsufficientStock } = useQuotationTableColumns({
+  const { columns, renderCell } = useQuotationTableColumns({
     allWoodProducts
   });
 
-  // Add selection column
-  const tableColumns: ModuleTableColumn[] = [
-    {
-      id: 'select',
-      label: (
-        <Checkbox
-          checked={selectedIds.size === quotes.length && quotes.length > 0}
-          indeterminate={selectedIds.size > 0 && selectedIds.size < quotes.length}
-          onCheckedChange={(checked) => {
-            if (checked) {
-              onSelectionChange(quotes.map(q => q.id));
-            } else {
-              onSelectionChange([]);
-            }
-          }}
-          aria-label="Select all quotations"
-        />
-      ),
-      width: '44px',
-      align: 'center'
-    },
-    ...columns
-  ];
-
-  const renderCellWithSelection = useCallback(
-    (item: unknown, colId: string) => {
-      const quote = item as QuoteWithDetails;
-
-      if (colId === 'select') {
-        return (
-          <Checkbox
-            checked={selectedIds.has(quote.id)}
-            onCheckedChange={(checked) => {
-              const newSelected = new Set(selectedIds);
-              if (checked) {
-                newSelected.add(quote.id);
-              } else {
-                newSelected.delete(quote.id);
-              }
-              onSelectionChange(Array.from(newSelected));
-            }}
-            aria-label={`Select quotation ${quote.id}`}
-          />
-        );
-      }
-
-      return renderCell(colId, quote);
-    },
-    [renderCell, selectedIds, onSelectionChange]
+  // ModuleDataTable calls renderCell(columnId, item) — match that signature.
+  const renderCellAdapter = useCallback(
+    (columnId: string, item: QuoteWithDetails) => renderCell(columnId, item),
+    [renderCell]
   );
 
   if (isLoading) {
@@ -116,9 +70,10 @@ export const WoodQuotationTable: React.FC<WoodQuotationTableProps> = ({
     <ModuleListContent>
       <ModuleTableProvider storageKey="wood_quotations">
         <ModuleDataTable
-          columns={tableColumns}
+          columns={columns}
           data={quotes}
-          renderCell={renderCellWithSelection}
+          totalCount={quotes.length}
+          renderCell={renderCellAdapter}
           onRowClick={(item) => onRowClick?.(item as QuoteWithDetails)}
           selection={{
             selectedIds: Array.from(selectedIds),
