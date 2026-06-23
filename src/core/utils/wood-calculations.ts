@@ -92,7 +92,7 @@ export interface ItemM3Params {
  * Cálculo unificado de m³ por item de orçamento (Madeiras).
  * - Retorna 0 para produto comum (is_wood=false).
  * - uom_code='m3' → volume = quantity (já vendido em m³).
- * - uom_code='m2' → 0 (área, fora do escopo m³).
+ * - uom_code='m2' → converte área em m³ quando houver espessura/altura.
  * - Caso contrário, calcula L×W×T×qty com conversão automática cm→m.
  * - Sempre retorna número finito (nunca NaN).
  */
@@ -107,7 +107,11 @@ export function calculateItemM3(item: ItemM3Params): number {
     return Math.round(qty * 1000) / 1000;
   }
   if (uom === 'm2' || uom === 'm²') {
-    return 0;
+    const T = toMeters(item.thickness ?? item.height ?? null, 'cm');
+    if (!(T > 0)) return 0;
+    const vol = qty * T;
+    if (!isFinite(vol) || isNaN(vol)) return 0;
+    return Math.round(vol * 1000) / 1000;
   }
 
   const L = toMeters(item.length ?? item.selectedLength ?? null);

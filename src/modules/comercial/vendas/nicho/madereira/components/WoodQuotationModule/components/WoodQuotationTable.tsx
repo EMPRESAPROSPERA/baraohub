@@ -18,6 +18,11 @@ interface WoodQuotationTableProps {
   selectedIds: Set<string>;
   onSelectionChange: (ids: string[]) => void;
   onRowClick?: (quote: QuoteWithDetails) => void;
+  onView?: (quote: QuoteWithDetails) => void;
+  onEdit?: (quote: QuoteWithDetails) => void;
+  onPdf?: (quote: QuoteWithDetails) => void;
+  onConvert?: (quote: QuoteWithDetails) => void;
+  onArchive?: (quote: QuoteWithDetails) => void;
   onAddNew?: () => void;
 }
 
@@ -28,13 +33,22 @@ export const WoodQuotationTable: React.FC<WoodQuotationTableProps> = ({
   selectedIds,
   onSelectionChange,
   onRowClick,
+  onView,
+  onEdit,
+  onPdf,
+  onConvert,
+  onArchive,
   onAddNew
 }) => {
   const { columns, renderCell } = useQuotationTableColumns({
-    allWoodProducts
+    allWoodProducts,
+    onView,
+    onEdit,
+    onPdf,
+    onConvert,
+    onArchive
   });
 
-  // ModuleDataTable calls renderCell(columnId, item) — match that signature.
   const renderCellAdapter = useCallback(
     (columnId: string, item: QuoteWithDetails) => renderCell(columnId, item),
     [renderCell]
@@ -72,9 +86,9 @@ export const WoodQuotationTable: React.FC<WoodQuotationTableProps> = ({
         <ModuleDataTable
           columns={columns}
           data={quotes}
-          totalCount={quotes.length}
           renderCell={renderCellAdapter}
           onRowClick={(item) => onRowClick?.(item as QuoteWithDetails)}
+          totalCount={quotes.length}
           selection={{
             selectedIds: Array.from(selectedIds),
             onSelectionChange: (ids) => onSelectionChange(ids as string[])

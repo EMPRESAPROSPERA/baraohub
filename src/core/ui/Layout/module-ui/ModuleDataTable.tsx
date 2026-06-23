@@ -1,11 +1,11 @@
-import React, { useEffect, useMemo, useState } from "react";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/core/ui/library/table";
+import React, { useEffect, useMemo } from "react";
+import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/core/ui/library/table";
 import { useModuleTable } from "./ModuleTableContext";
 import { Button } from "@/core/ui/library/button";
 import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, Loader2 } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/core/ui/library/select";
 import { cn } from "@/core/ui/utils";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/core/ui/library/tooltip";
+import { TooltipProvider } from "@/core/ui/library/tooltip";
 import { ScrollArea } from "@/core/ui/library/scroll-area";
 import { ModuleListContent } from "@/core/ui/Layout/ModuleListContent";
 import { ModuleListEmptyState } from "@/core/ui/Layout/ModuleListEmptyState";
@@ -39,8 +39,6 @@ export interface ModuleTableColumn {
   headerStyle?: ModuleTableColumnStyle;
   cellStyle?: ModuleTableColumnStyle;
 }
-
-type ModuleColumnConfig = ModuleTableColumn;
 
 interface ModuleDataTableProps<T> {
   data: T[];
@@ -174,7 +172,6 @@ export function ModuleDataTable<T extends { id: string | number }>({
     if (col.maxWidth) style.maxWidth = col.maxWidth;
     
     const effectiveSettings = tableContext?.tableSettings;
-    const isHeaderHeightFixed = effectiveSettings?.headerHeightMode === 'fixed';
     const isRowHeightFixed = effectiveSettings?.rowHeightMode === 'fixed';
 
     if (isHeader) {
@@ -196,8 +193,8 @@ export function ModuleDataTable<T extends { id: string | number }>({
 
     // Suporte nativo para coluna de ações e seleção "Padrão Ouro"
     if (col.id === 'actions' || col.id === 'selection') {
-      style.width = '48px';
-      style.minWidth = '48px';
+      style.width = col.width || '48px';
+      style.minWidth = col.minWidth || col.width || '48px';
     }
     
     return style;

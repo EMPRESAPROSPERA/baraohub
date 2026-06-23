@@ -3,7 +3,7 @@
  * Centralized type definitions for wood quotation system
  */
 
-export type QuotationStatus = 'draft' | 'pending' | 'approved' | 'rejected';
+export type QuotationStatus = 'draft' | 'pending' | 'sent' | 'approved' | 'won' | 'rejected' | 'lost' | 'deleted';
 
 export interface QuoteWithDetails {
   id: string;
@@ -11,6 +11,11 @@ export interface QuoteWithDetails {
   customer_name: string;
   customer_phone?: string;
   customer_email?: string;
+  customer_address?: string;
+  customer_bairro?: string;
+  customer_cep?: string;
+  customer_cidade?: string;
+  customer_document?: string;
   total_price: number;
   total?: number;
   total_value?: number;
@@ -24,6 +29,8 @@ export interface QuoteWithDetails {
   quote_items?: unknown[];
   mod_comercial_orcamentos_itens?: unknown[];
   document_number?: string;
+  quote_number?: string;
+  order_number?: string;
   number?: string;
   delivery_forecast?: string;
 }

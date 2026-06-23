@@ -1,5 +1,6 @@
 import { PDFDocument, PDFFont, PDFPage, StandardFonts, rgb } from 'pdf-lib';
 import baraoMadeirasLogo from '@/assets/barao-madeiras-logo.jpg';
+import { calculateItemM3 } from '@/core/utils/wood-calculations';
 
 // ============ INTERFACES ============
 
@@ -12,6 +13,7 @@ export interface WoodQuoteItem {
   width?: number;    // largura (L)
   height?: number;   // altura (A)
   volume_m3?: number;
+  dof_required?: boolean;
   dof_number?: string | null;
   dof_color_tag?: string | null;
   quantity: number;
@@ -19,6 +21,76 @@ export interface WoodQuoteItem {
   total_price: number;
   unit?: string;
   description?: string;
+}
+
+const DEFAULT_DECK_THICKNESS_CM = 2;
+
+function normalizeUnit(unit?: string | null): string {
+  return String(unit || '').trim().toLowerCase();
+}
+
+function isAreaUnit(unit?: string | null): boolean {
+  const normalized = normalizeUnit(unit);
+  return normalized === 'm2' || normalized === 'm²';
+}
+
+function isAreaWoodItem(item: WoodQuoteItem): boolean {
+  const name = String(item.product_name || '').toLowerCase();
+  return isAreaUnit(item.unit) || /\b(deck|forro)\b/.test(name);
+}
+
+function isDeckItem(item: WoodQuoteItem): boolean {
+  return /\bdeck\b/.test(String(item.product_name || '').toLowerCase());
+}
+
+export function hasDofTracking(item: WoodQuoteItem): boolean {
+  return item.dof_required === true || !!String(item.dof_number || '').trim();
+}
+
+export function shouldShowDofVolumeColumns(items: WoodQuoteItem[]): boolean {
+  return items.some(hasDofTracking);
+}
+
+export function normalizeWoodQuoteItemForPdf(item: WoodQuoteItem): WoodQuoteItem {
+  const quantity = Number(item.quantity || 0);
+  const areaWoodItem = isAreaWoodItem(item);
+  const defaultedDeckThickness = isDeckItem(item) && !(Number(item.height) > 0)
+    ? DEFAULT_DECK_THICKNESS_CM
+    : undefined;
+  const height = Number(item.height) > 0
+    ? Number(item.height)
+    : defaultedDeckThickness;
+  const trackedByDof = hasDofTracking(item);
+  const isDimensionalWood = !!(
+    trackedByDof ||
+    item.volume_m3 ||
+    item.length ||
+    item.width ||
+    item.height ||
+    areaWoodItem
+  );
+  const hasCompleteDimensions = !!(item.length && item.width && item.height);
+  const volume = Number(item.volume_m3) > 0
+    ? Number(item.volume_m3)
+    : calculateItemM3({
+        is_wood: isDimensionalWood,
+        uom_code: areaWoodItem ? 'm2' : (hasCompleteDimensions ? 'pc' : item.unit),
+        length: item.length,
+        width: item.width,
+        height,
+        quantity,
+      });
+  const outputUnit = areaWoodItem
+    ? 'm2'
+    : (isDimensionalWood ? 'pc' : (item.unit || 'un'));
+
+  return {
+    ...item,
+    quantity,
+    height: height ?? item.height,
+    unit: outputUnit,
+    volume_m3: volume > 0 ? volume : undefined,
+  };
 }
 
 export interface WoodQuotationPDFData {
@@ -126,6 +198,77 @@ function drawLabelValue(
   drawText(page, value || '', x + labelW, yFromTop, size, fontNormal, DARK);
 }
 
+function truncateToWidth(text: string, font: PDFFont, size: number, maxWidth: number): string {
+  const clean = String(text || '-').replace(/\s+/g, ' ').trim() || '-';
+  if (font.widthOfTextAtSize(clean, size) <= maxWidth) return clean;
+  const ellipsis = '...';
+  let output = clean;
+  while (output.length > 1 && font.widthOfTextAtSize(output + ellipsis, size) > maxWidth) {
+    output = output.slice(0, -1);
+  }
+  return `${output.trimEnd()}${ellipsis}`;
+}
+
+function wrapTextToWidth(text: string, font: PDFFont, size: number, maxWidth: number, maxLines: number): string[] {
+  const clean = String(text || '-').replace(/\s+/g, ' ').trim() || '-';
+  const words = clean.split(' ');
+  const lines: string[] = [];
+  let current = '';
+
+  for (const word of words) {
+    const candidate = current ? `${current} ${word}` : word;
+    if (font.widthOfTextAtSize(candidate, size) <= maxWidth) {
+      current = candidate;
+      continue;
+    }
+    if (current) lines.push(current);
+    current = word;
+    while (font.widthOfTextAtSize(current, size) > maxWidth && lines.length < maxLines - 1) {
+      lines.push(truncateToWidth(current, font, size, maxWidth));
+      current = '';
+    }
+    if (lines.length >= maxLines) break;
+  }
+
+  if (current && lines.length < maxLines) lines.push(current);
+  if (lines.length === 0) lines.push('-');
+
+  const limited = lines.slice(0, maxLines);
+  const last = limited[limited.length - 1];
+  limited[limited.length - 1] = truncateToWidth(last, font, size, maxWidth);
+  return limited;
+}
+
+function drawCellText(
+  page: PDFPage,
+  text: string,
+  x: number,
+  yFromTop: number,
+  width: number,
+  align: ColDef['align'],
+  font: PDFFont,
+  color = DARK,
+  size = 7,
+  maxLines = 2
+) {
+  const padding = 3;
+  const maxWidth = Math.max(8, width - padding * 2);
+  const fittedSize = font.widthOfTextAtSize(String(text || '-'), size) > maxWidth && maxLines === 1
+    ? Math.max(5, size - 1)
+    : size;
+  const lines = wrapTextToWidth(text, font, fittedSize, maxWidth, maxLines);
+
+  lines.forEach((line, index) => {
+    const lineW = font.widthOfTextAtSize(line, fittedSize);
+    const tx = align === 'right'
+      ? x + width - lineW - padding
+      : align === 'center'
+        ? x + (width - lineW) / 2
+        : x + padding;
+    drawText(page, line, tx, yFromTop + 8 + index * (fittedSize + 1), fittedSize, font, color);
+  });
+}
+
 // ============ TABLE COLUMNS ============
 
 interface ColDef {
@@ -153,20 +296,46 @@ function getDofLabel(item: WoodQuoteItem): string {
     : item.dof_number;
 }
 
-function getColumns(): ColDef[] {
-  return [
+export function getDofColorLabelForPdf(item: WoodQuoteItem): string {
+  return item.dof_color_tag ? String(item.dof_color_tag) : '';
+}
+
+export function getTotalDofVolumeM3ForPdf(items: WoodQuoteItem[]): number {
+  return items
+    .map(normalizeWoodQuoteItemForPdf)
+    .reduce((acc, item) => acc + (hasDofTracking(item) && Number(item.volume_m3) > 0 ? Number(item.volume_m3) : 0), 0);
+}
+
+function getColumns(showDofColumns: boolean): ColDef[] {
+  const columns: ColDef[] = [
     { header: 'CÓDIGO', width: 55, align: 'center', getValue: (it) => cleanProductCode(it.code) },
     { header: 'ITEM', width: 30, align: 'center', getValue: (_, i) => String(i + 1) },
-    { header: 'MATERIAL', width: 75, align: 'left', getValue: (it) => it.material || it.product_name || '-' },
+    { header: 'MATERIAL', width: showDofColumns ? 75 : 150, align: 'left', getValue: (it) => it.material || it.product_name || '-' },
     { header: 'C', width: 30, align: 'center', getValue: (it) => fmtNumber(it.length, 2) },
     { header: 'L', width: 30, align: 'center', getValue: (it) => fmtNumber(it.width, 2) },
     { header: 'A', width: 30, align: 'center', getValue: (it) => fmtNumber(it.height, 2) },
-    { header: 'M³', width: 40, align: 'right', getValue: (it) => it.volume_m3 ? it.volume_m3.toFixed(3) : '-' },
-    { header: 'DOF/COR', width: 55, align: 'center', getValue: getDofLabel },
     { header: 'UNID.', width: 35, align: 'center', getValue: (it) => it.unit || 'm³' },
     { header: 'QUANT.', width: 40, align: 'right', getValue: (it) => String(it.quantity) },
     { header: 'TOTAL', width: 55, align: 'right', getValue: (it) => `R$ ${fmtMoney(it.total_price)}` },
   ];
+
+  if (!showDofColumns) {
+    return columns;
+  }
+
+  columns.splice(
+    6,
+    0,
+    {
+      header: 'M³',
+      width: 40,
+      align: 'right',
+      getValue: (it) => hasDofTracking(it) && it.volume_m3 ? it.volume_m3.toFixed(3) : '-',
+    },
+    { header: 'DOF/COR', width: 55, align: 'center', getValue: getDofLabel }
+  );
+
+  return columns;
 }
 
 // ============ MAIN GENERATOR ============
@@ -188,7 +357,8 @@ export const generateWoodQuotationPDF = async (
     console.error('Logo embed failed', e);
   }
 
-  const columns = getColumns();
+  const showDofColumns = shouldShowDofVolumeColumns(quotation.quote_items);
+  const columns = getColumns(showDofColumns);
   const totalTableW = columns.reduce((s, c) => s + c.width, 0);
   // Scale columns to fit CONTENT_W
   const scale = CONTENT_W / totalTableW;
@@ -318,7 +488,7 @@ export const generateWoodQuotationPDF = async (
   y += 6;
 
   // ==================== ITEMS TABLE ====================
-  const ROW_H = 16;
+  const ROW_H = 24;
   const HEADER_H = 18;
 
   const drawTableHeader = (pg: PDFPage, yPos: number) => {
@@ -332,13 +502,7 @@ export const generateWoodQuotationPDF = async (
 
     let cx = MARGIN;
     for (const col of scaledCols) {
-      const textW = fontBold.widthOfTextAtSize(col.header, 7);
-      const tx = col.align === 'right'
-        ? cx + col.width - textW - 3
-        : col.align === 'center'
-          ? cx + (col.width - textW) / 2
-          : cx + 3;
-      drawText(pg, col.header, tx, yPos + 12, 7, fontBold, WHITE);
+      drawCellText(pg, col.header, cx, yPos + 3, col.width, col.align, fontBold, WHITE, 7, 1);
       cx += col.width;
     }
     return yPos + HEADER_H + 2;
@@ -355,7 +519,7 @@ export const generateWoodQuotationPDF = async (
       y = drawTableHeader(page, y);
     }
 
-    const item = quotation.quote_items[i];
+    const item = normalizeWoodQuoteItemForPdf(quotation.quote_items[i]);
 
     // Zebra stripe
     if (i % 2 === 0) {
@@ -380,13 +544,14 @@ export const generateWoodQuotationPDF = async (
     const fontSize = 7;
     for (const col of scaledCols) {
       const val = col.getValue(item, i);
-      const textW = font.widthOfTextAtSize(val, fontSize);
-      const tx = col.align === 'right'
-        ? cx + col.width - textW - 3
-        : col.align === 'center'
-          ? cx + (col.width - textW) / 2
-          : cx + 3;
-      drawText(page, val.substring(0, 30), tx, y + 11, fontSize, font, DARK);
+      if (col.header === 'DOF/COR' && item.dof_number && item.dof_color_tag) {
+        drawCellText(page, String(item.dof_number), cx, y + 1, col.width, col.align, font, DARK, 5.5, 1);
+        drawCellText(page, getDofColorLabelForPdf(item), cx, y + 9, col.width, col.align, font, DARK, 5.5, 1);
+        cx += col.width;
+        continue;
+      }
+
+      drawCellText(page, val, cx, y + 2, col.width, col.align, font, DARK, fontSize, col.header === 'MATERIAL' ? 2 : 1);
       cx += col.width;
     }
 
@@ -407,12 +572,9 @@ export const generateWoodQuotationPDF = async (
   const discount = quotation.discount || 0;
   const subtotal = quotation.total + discount;
   const finalTotal = quotation.total;
-  const totalM3 = quotation.quote_items.reduce(
-    (acc, it) => acc + (Number(it.volume_m3) > 0 ? Number(it.volume_m3) : 0),
-    0
-  );
+  const totalM3 = getTotalDofVolumeM3ForPdf(quotation.quote_items);
 
-  if (totalM3 > 0) {
+  if (showDofColumns && totalM3 > 0) {
     drawTextRight(page, `Total m³ do pedido: ${totalM3.toFixed(3)} m³`, PAGE_W - MARGIN, y, 9, fontBold, GREEN);
     y += 14;
   }

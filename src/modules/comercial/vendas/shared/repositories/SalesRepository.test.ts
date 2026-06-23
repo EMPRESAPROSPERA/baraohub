@@ -39,6 +39,10 @@ const persistedItem = {
   unit_price: 100,
   total_price: 200,
   unit: 'm2',
+  description: JSON.stringify({
+    dof_number: 'DOF-E2E-001',
+    dof_color_tag: 'azul',
+  }),
   calc_snapshot: snapshot,
 };
 
@@ -69,6 +73,19 @@ describe('SalesRepository item payload', () => {
     }, 'quote-1');
 
     expect(payload.calc_snapshot).toBe(snapshot);
+    expect(payload.product_id).toBe('wood-1');
+  });
+
+  it('maps camelCase productId to product_id for Supabase insert payloads', () => {
+    const payload = buildItemInsertPayload({
+      productId: 'wood-1',
+      productName: 'Deck',
+      quantity: 2,
+      unit_price: 100,
+      total_price: 200,
+      unit: 'm2',
+    }, 'quote-1');
+
     expect(payload.product_id).toBe('wood-1');
   });
 
@@ -156,5 +173,9 @@ describe('SalesRepository item payload', () => {
 
     expect(byId.quote_items[0].calc_snapshot).toEqual(snapshot);
     expect(listed.items[0].quote_items[0].calc_snapshot).toEqual(snapshot);
+    expect(byId.quote_items[0].dof_number).toBe('DOF-E2E-001');
+    expect(byId.quote_items[0].dof_color_tag).toBe('azul');
+    expect(listed.items[0].quote_items[0].dof_number).toBe('DOF-E2E-001');
+    expect(listed.items[0].quote_items[0].dof_color_tag).toBe('azul');
   });
 });
