@@ -2,9 +2,9 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
 import { Quotation, SalesRepository } from "@/modules/comercial/vendas/shared/repositories/SalesRepository";
 
-export function useFurnitureQuotes(enabled = true) {
+export function useFurnitureQuotes(enabled = true, companyIdOverride?: string) {
   const { data: companyData, isAdmin } = useCompanyScope();
-  const userCompany = companyData?.companyId;
+  const userCompany = companyIdOverride || companyData?.companyId;
   const userRole = companyData?.role;
   const queryClient = useQueryClient();
 
