@@ -19,6 +19,7 @@ import type { QuoteWithDetails } from './WoodQuotationModule/types/quotation.typ
 
 export interface WoodQuotationModuleProps {
   quotes?: QuoteWithDetails[];
+  companyId?: string;
   searchTerm?: string;
   onEdit?: (quote: QuoteWithDetails) => void;
   isLoading?: boolean;
@@ -27,13 +28,14 @@ export interface WoodQuotationModuleProps {
 
 export function WoodQuotationModule({
   quotes: externalQuotes,
+  companyId,
   searchTerm = '',
   onEdit,
   isLoading: externalLoading,
   onAdd
 }: WoodQuotationModuleProps) {
   const { data: companyData, isAdmin } = useCompanyScope();
-  const userCompany = companyData?.companyId || null;
+  const userCompany = companyId || companyData?.companyId || null;
 
   // State management
   const modalStates = useQuotationState();

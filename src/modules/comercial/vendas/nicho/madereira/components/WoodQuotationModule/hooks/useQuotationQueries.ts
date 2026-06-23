@@ -13,7 +13,7 @@ import type { QuoteWithDetails } from '../types/quotation.types';
 interface UseQuotationQueriesProps {
   userCompany: string | null;
   isAdmin: boolean;
-  companyData: unknown;
+  companyData?: { companyCode?: string | null } | null;
   externalQuotes?: QuoteWithDetails[];
 }
 
@@ -23,6 +23,8 @@ export const useQuotationQueries = ({
   companyData,
   externalQuotes
 }: UseQuotationQueriesProps) => {
+  const hasExternalQuotes = Array.isArray(externalQuotes) && externalQuotes.length > 0;
+
   // Get customers list
   const { data: customers = [] } = useCustomers();
 
@@ -33,8 +35,6 @@ export const useQuotationQueries = ({
   const quotesQuery = useQuery({
     queryKey: ['quotes', userCompany],
     queryFn: async () => {
-      console.log('[useQuotationQueries] 🔍 Fetching quotations for company:', userCompany);
-
       let query = supabase
         .from(TABLES.PROPOSALS)
         .select('*');
@@ -44,7 +44,7 @@ export const useQuotationQueries = ({
       }
 
       // Isolar por quote_type (Regra Barão)
-      const isMoveis = (companyData as any)?.companyCode?.toUpperCase() === 'MOVEIS';
+      const isMoveis = companyData?.companyCode?.toUpperCase() === 'MOVEIS';
       const quoteType = isMoveis ? 'furniture' : 'wood';
       query = query.eq('quote_type', quoteType);
 
@@ -86,7 +86,7 @@ export const useQuotationQueries = ({
 
       return [];
     },
-    enabled: !externalQuotes && (!!userCompany || isAdmin) && companyData !== undefined,
+    enabled: !hasExternalQuotes && (!!userCompany || isAdmin) && companyData !== undefined,
     staleTime: 5 * 60 * 1000 // 5 minutes
   });
 
@@ -139,7 +139,7 @@ export const useQuotationQueries = ({
 
   return {
     // Quotations
-    quotes: externalQuotes || quotesQuery.data || [],
+    quotes: hasExternalQuotes ? externalQuotes : quotesQuery.data || [],
     quotesLoading: quotesQuery.isLoading,
     quotesError: quotesQuery.error,
     refetchQuotes: quotesQuery.refetch,
