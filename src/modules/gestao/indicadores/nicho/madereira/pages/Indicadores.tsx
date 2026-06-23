@@ -13,6 +13,7 @@ import { Badge } from "@/core/ui/library/badge";
 import { Button } from "@/core/ui/library/button";
 import { Skeleton } from "@/core/ui/library/skeleton";
 import { useTheme } from '@/core/ui/context/ThemeProvider';
+import { useCompanyScope } from '@/core/hooks/useCompanyScope';
 import { 
   AlertCircle, 
   CheckCircle, 
