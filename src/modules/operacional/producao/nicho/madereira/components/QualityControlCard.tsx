@@ -18,6 +18,42 @@ interface QualityControlCardProps {
   isPending?: boolean;
 }
 
+function formatIssueNotes(rawNotes?: string | null): string[] {
+  if (!rawNotes) return [];
+
+  const raw = String(rawNotes).trim();
+  const markerMatch = raw.match(/\[CRM_QUOTE:([^\]]+)\]\s*(.*)$/s);
+  if (!markerMatch) return [raw];
+
+  const [, quoteId, snapshotText] = markerMatch;
+  const lines = [`Orçamento CRM vinculado: ${quoteId.slice(0, 8).toUpperCase()}`];
+
+  try {
+    const snapshot = JSON.parse(snapshotText);
+    const productSku = snapshot.product_sku || snapshot.sku;
+    const material = snapshot.material || snapshot.species;
+    const bitola = snapshot.bitola || snapshot.medida || snapshot.caliber || snapshot.measurement;
+    const comprimento = snapshot.comprimento || snapshot.length;
+    const unit = snapshot.unit;
+    const dofNumber = snapshot.dof_number;
+    const dofColor = snapshot.dof_color_tag || snapshot.dof_color;
+    const dofRequired = snapshot.dof_required;
+
+    if (productSku) lines.push(`SKU: ${productSku}`);
+    if (material) lines.push(`Material: ${material}`);
+    if (bitola) lines.push(`Bitola: ${bitola}`);
+    if (comprimento) lines.push(`Comprimento: ${comprimento}`);
+    if (unit) lines.push(`Unidade: ${unit}`);
+    if (dofNumber) lines.push(`DOF: ${dofNumber}${dofColor ? ` (${dofColor})` : ''}`);
+    if (typeof dofRequired === 'boolean') lines.push(dofRequired ? 'Controle DOF requerido' : 'Sem controle DOF');
+    lines.push('Snapshot operacional preservado');
+    return lines;
+  } catch {
+    lines.push('Snapshot operacional preservado');
+    return lines;
+  }
+}
+
 export function QualityControlCard({ productionOrder, qualityCheck, onApprove, onReject, onRevision, isPending }: QualityControlCardProps) {
   const [showApproveDialog, setShowApproveDialog] = useState(false);
   const [showRejectDialog, setShowRejectDialog] = useState(false);
@@ -25,6 +61,7 @@ export function QualityControlCard({ productionOrder, qualityCheck, onApprove, o
   const [showWorkOrder, setShowWorkOrder] = useState(false);
   const [notes, setNotes] = useState("");
   const [issues, setIssues] = useState("");
+  const formattedIssueNotes = formatIssueNotes(productionOrder.issue_notes);
 
   const handleApprove = () => {
     onApprove(notes, productionOrder);
@@ -58,7 +95,7 @@ export function QualityControlCard({ productionOrder, qualityCheck, onApprove, o
                 <Badge variant="outline" className="border-amber-600 text-amber-700">
                   Aguardando Controle
                 </Badge>
-                {productionOrder.dof_lote_id && (
+                {(productionOrder.dof_lote_id || productionOrder.dof_number) && (
                   <DofIntegrationBadge 
                     lote={{ 
                       dof_number: productionOrder.dof_number, 
@@ -70,6 +107,13 @@ export function QualityControlCard({ productionOrder, qualityCheck, onApprove, o
               <p className="text-sm text-muted-foreground mt-1">
                 Quantidade: {productionOrder.quantity} unidades
               </p>
+              {formattedIssueNotes.length > 0 && (
+                <div className="mt-2 text-xs text-amber-800 space-y-0.5">
+                  {formattedIssueNotes.map((note) => (
+                    <div key={note}>{note}</div>
+                  ))}
+                </div>
+              )}
             </div>
 
             <div className="flex gap-2">

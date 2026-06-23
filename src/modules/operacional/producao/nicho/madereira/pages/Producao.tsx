@@ -67,7 +67,7 @@ const Producao = () => {
       const { data, error } = await supabase
         .from(TABLES.PRODUCTION_QUALITY_CONTROL)
         .select('*')
-        .eq('company_id', companyId)
+        .eq('hub_company_id', companyId)
         .order('created_at', { ascending: false });
 
       if (error) throw error;
@@ -174,30 +174,49 @@ const Producao = () => {
     }) => {
       const { data: { user } } = await supabase.auth.getUser();
 
-      const { error: qcError } = await supabase
-        .from(TABLES.PRODUCTION_QUALITY_CONTROL)
-        .upsert({
+      const { data: productionOrder, error: orderLookupError } = await supabase
+        .from(TABLES.PRODUCTION_ORDERS)
+        .select('*')
+        .eq('id', orderId)
+        .single();
+
+      if (orderLookupError) throw new Error(`Não foi possível buscar dados da ordem: ${orderLookupError.message}`);
+      if (!productionOrder) throw new Error('Ordem de produção não encontrada');
+
+      const qualityPayload = {
           production_order_id: orderId,
-          company_id: companyId,
+          hub_company_id: companyId,
+          customer_id: productionOrder.customer_id,
           inspector_id: user?.id,
           status: action === 'approve' ? 'approved' : action === 'revision' ? 'revision' : 'rejected',
           inspection_notes: inspectionNotes,
           issues_found: issuesFound,
           inspected_at: new Date().toISOString(),
-        });
+      };
+
+      const { data: existingQualityCheck, error: existingQualityError } = await supabase
+        .from(TABLES.PRODUCTION_QUALITY_CONTROL)
+        .select('id')
+        .eq('production_order_id', orderId)
+        .maybeSingle();
+
+      if (existingQualityError) throw existingQualityError;
+
+      const { error: qcError } = existingQualityCheck?.id
+        ? await supabase
+            .from(TABLES.PRODUCTION_QUALITY_CONTROL)
+            .update(qualityPayload)
+            .eq('id', existingQualityCheck.id)
+        : await supabase
+            .from(TABLES.PRODUCTION_QUALITY_CONTROL)
+            .insert({
+              id: crypto.randomUUID(),
+              ...qualityPayload,
+            });
 
       if (qcError) throw qcError;
 
       if (action === 'approve') {
-        const { data: productionOrder, error: orderError } = await supabase
-          .from(TABLES.PRODUCTION_ORDERS)
-          .select('*, mod_crm_customers(*)')
-          .eq('id', orderId)
-          .single();
-
-        if (orderError) throw new Error(`Não foi possível buscar dados da ordem: ${orderError.message}`);
-        if (!productionOrder) throw new Error('Ordem de produção não encontrada');
-
         // P0 G3 - Se for Móveis, usamos o FurniturePDFService para formatar o endereço correto
         const isMoveis = companyData?.companyCode?.toUpperCase() === 'MOVEIS';
         let formattedAddress = productionOrder.delivery_address || 'Endereço a definir';
@@ -207,20 +226,32 @@ const Producao = () => {
           formattedAddress = formatCustomerAddress((productionOrder as any).mod_crm_customers);
         }
 
+        const quoteIdFromNotes = String(productionOrder.issue_notes || '').match(/\[CRM_QUOTE:([^\]]+)\]/)?.[1] || null;
+        let quoteReference = productionOrder.order_number || productionOrder.quote_number || null;
+        if (!quoteReference && quoteIdFromNotes) {
+          const { data: quoteRef } = await supabase
+            .from(TABLES.QUOTES)
+            .select('quote_number, order_number')
+            .eq('id', quoteIdFromNotes)
+            .maybeSingle();
+          quoteReference = quoteRef?.order_number || quoteRef?.quote_number || null;
+        }
+
         const { error: deliveryError } = await supabase
           .from(TABLES.LOGISTICS_DELIVERIES)
           .insert({
-            company_id: companyId!,
+            id: crypto.randomUUID(),
             hub_company_id: companyId!,
-            order_id: productionOrder.order_id,
+            created_at: new Date().toISOString(),
+            updated_at: new Date().toISOString(),
+            order_id: productionOrder.order_id || null,
             customer_id: productionOrder.customer_id,
             mod_customer_id: productionOrder.mod_customer_id,
             delivery_address: formattedAddress,
             customer_phone: productionOrder.customer_phone || '',
             payment_terms: productionOrder.payment_terms,
             status: 'pending',
-            notes: `✅ Aprovado no Controle de Qualidade\nProduto: ${productionOrder.product_name}\nQuantidade: ${productionOrder.quantity}\nOrdem de Produção: ${orderId}`,
-            dof_lote_id: productionOrder.dof_lote_id || null,
+            notes: `Aprovado no Controle de Qualidade\nProduto: ${productionOrder.product_name}\nQuantidade: ${productionOrder.quantity}\nOrdem de Produção: ${orderId}\nPedido/Orçamento: ${quoteReference || 'S/N'}`,
             dof_number: productionOrder.dof_number || null,
             dof_color_tag: productionOrder.dof_color_tag || null,
           });
