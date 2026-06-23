@@ -333,18 +333,15 @@ export const SalesModule = () => {
         Escopo: SOMENTE propagação da prop; nada mais do fluxo do dialog/Móveis foi tocado.
       */}
       {(() => {
-          const resolvedByCode = companyScopeCompanies?.find(
-            (c) => (c.code || '').toUpperCase() === companyCode
-          )?.id;
-          const resolvedCompanyId = resolvedByCode || companyScopeData?.companyId || '';
+          // Reusa o resolvedCompanyId derivado no topo do componente.
           const scopeMismatch = !!companyScopeData?.companyId
-            && !!resolvedByCode
-            && companyScopeData.companyId !== resolvedByCode;
+            && !!resolvedCompanyId
+            && companyScopeData.companyId !== resolvedCompanyId;
           return (
             <SalesQuotationDialog
               open={isOpen && !scopeMismatch}
               onOpenChange={(val) => val ? open() : close()}
-              userCompany={resolvedCompanyId}
+              userCompany={resolvedCompanyId || ''}
               onSuccess={() => {
                 refetch();
                 close();
