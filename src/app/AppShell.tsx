@@ -12,6 +12,7 @@ import { ImpersonationControls } from '@/core/components/ImpersonationControls';
 import { BackendHealthIndicator } from '@/core/components/BackendHealthIndicator';
 import { useCompanyScope } from '@/core/hooks/useCompanyScope';
 import { Pages, ROUTES } from './routes';
+import { isMadeirasCompany } from '@/core/constants/companies';
 
 /**
  * AppShell - Componente que define toda a estrutura de roteamento
@@ -35,7 +36,7 @@ const MadeirasOnlyRoute = ({ children, to }: { children?: ReactNode; to?: string
 
   if (isLoading) return <PageLoader />;
 
-  if (companyData?.companyCode?.toUpperCase() !== 'MADEIRAS') {
+  if (!isMadeirasCompany(companyData?.companyCode, companyData?.companyId)) {
     return <Pages.NotFound />;
   }
 
@@ -49,7 +50,7 @@ const MadeirasCommercialRoute = ({ legacy }: { legacy: ReactNode }) => {
 
   if (isLoading) return <PageLoader />;
 
-  if (companyData?.companyCode?.toUpperCase() === 'MADEIRAS') {
+  if (isMadeirasCompany(companyData?.companyCode, companyData?.companyId)) {
     return <Pages.Comercial />;
   }
 
@@ -242,9 +243,7 @@ export const AppShell = () => {
           } />
           <Route path="/comercial/vendas" element={
             <ProtectedRoute>
-              <ModularLayout>
-                <Pages.VendasPage />
-              </ModularLayout>
+              <Navigate to="/comercial/orcamentos/lista" replace />
             </ProtectedRoute>
           } />
           <Route path="/comercial/disparo" element={

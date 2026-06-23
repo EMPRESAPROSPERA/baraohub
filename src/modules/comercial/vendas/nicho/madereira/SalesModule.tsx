@@ -27,6 +27,7 @@ import { Label } from "@/core/ui/library/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/core/ui/library/select";
 import { NewCustomerModal } from './components/NewCustomerModal';
 import type { Customer } from '@/modules/comercial/crm/nicho/madereira/hooks/useCustomers';
+import { isMadeirasCompany, isMoveisCompanyCode } from '@/core/constants/companies';
 
 export const SalesModule = () => {
   const { data: companyScopeData, isLoading, companies: companyScopeCompanies } = useCompanyScope();
@@ -60,8 +61,8 @@ export const SalesModule = () => {
   // Hooks para buscar orçamentos
   // Niche Logic - determine early for conditional queries
   const companyCode = companyScopeData?.companyCode?.toUpperCase();
-  const isFurniture = companyCode === "MOVEIS";
-  const isWood = companyCode === "MADEIRAS";
+  const isFurniture = isMoveisCompanyCode(companyCode);
+  const isWood = isMadeirasCompany(companyCode, companyScopeData?.companyId);
 
   // Resolve o companyId a partir do companyCode ativo via lista de empresas do
   // useCompanyScope. Corrige o caso em que localStorage.currentCompanyId aponta

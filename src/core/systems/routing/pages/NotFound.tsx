@@ -31,7 +31,7 @@ const NotFound = () => {
       routes.push(
         { label: 'CRM', path: '/comercial/crm' },
         { label: 'Atendimento Live', path: '/comercial/atendimento-live' },
-        { label: 'Vendas', path: '/comercial/vendas' }
+        { label: 'Vendas', path: '/comercial/orcamentos/lista' }
       );
     } else {
       routes.push(

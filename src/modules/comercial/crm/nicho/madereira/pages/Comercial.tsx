@@ -28,6 +28,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { ContactsSubMenu } from '../components/ContactsSubMenu';
 import { PDFTemplatesManager } from '@/modules/comercial/vendas/nicho/madereira/components/PDFTemplatesManager';
+import { isMadeirasCompany } from '@/core/constants/companies';
 // CompanyProvider removido - usar useCompanyScope() diretamente
 
 // Componente separado para Atendimento (usa hooks próprios e StandardPage)
@@ -66,7 +67,7 @@ const AtendimentoModule: React.FC = () => {
 const TAB_TO_ROUTE: Record<string, string> = {
   'indicators': 'indicadores',
   // 'atendimento': 'atendimento',
-  // 'contacts': 'contatos',
+  'contacts': 'clientes',
   // 'crm': 'crm',
   'quotations': 'orcamentos',
   // 'templates': 'templates-pdf',
@@ -78,7 +79,8 @@ const TAB_TO_ROUTE: Record<string, string> = {
 const ROUTE_TO_TAB: Record<string, string> = {
   'indicadores': 'indicators',
   // 'atendimento': 'atendimento',
-  // 'contatos': 'contacts',
+  'contacts': 'contacts',
+  'contatos': 'contacts',
   'leads': 'contacts', // Redirecionar leads para contatos
   // 'crm': 'crm',
   'clientes': 'contacts', // Redirecionar clientes para contatos
@@ -96,7 +98,7 @@ const Comercial: React.FC = () => {
   const location = useLocation();
   const queryClient = useQueryClient();
   const { data: companyScopeData, isLoading: companyScopeLoading, companies, setCompanyId, isAdmin } = useCompanyScope();
-  const isMadeiras = companyScopeData.companyCode?.toUpperCase() === 'MADEIRAS';
+  const isMadeiras = isMadeirasCompany(companyScopeData.companyCode, companyScopeData.companyId);
 
   // Determinar aba ativa baseada na URL
   const activeTab = useMemo(() => {

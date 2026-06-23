@@ -9,6 +9,29 @@ export const COMPANY_CODES = {
 
 export type CompanyCode = typeof COMPANY_CODES[keyof typeof COMPANY_CODES];
 
+const MADEIRAS_COMPANY_CODE_ALIASES = new Set([
+  COMPANY_CODES.MADEIRAS,
+  'MADEREIRA',
+  'MAD',
+  'LUMBER',
+]);
+
+export function normalizeCompanyCode(code?: string | null): string {
+  return String(code || '').trim().toUpperCase();
+}
+
+export function isMoveisCompanyCode(code?: string | null): boolean {
+  return normalizeCompanyCode(code) === COMPANY_CODES.MOVEIS;
+}
+
+export function isMadeirasCompanyCode(code?: string | null): boolean {
+  return MADEIRAS_COMPANY_CODE_ALIASES.has(normalizeCompanyCode(code));
+}
+
+export function isMadeirasCompany(code?: string | null, companyId?: string | null): boolean {
+  return isMadeirasCompanyCode(code) || companyId === COMPANY_IDS.MADEIRAS;
+}
+
 /**
  * IDs das empresas (valores reais do banco)
  */

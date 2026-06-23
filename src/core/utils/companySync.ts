@@ -9,6 +9,7 @@
 import { supabase } from "@/core/lib/supabase";
 import { featureFlagService } from "@/core/feature-flags/FeatureFlagService";
 import { BusinessType } from "@/core/feature-flags/types";
+import { isMadeirasCompanyCode, normalizeCompanyCode } from "@/core/constants/companies";
 
 const STORAGE_KEYS = {
   COMPANY_ID: 'currentCompanyId',
@@ -23,9 +24,9 @@ const STORAGE_KEYS = {
 function getBusinessTypeFromCode(code: string | null): BusinessType {
   if (!code) return BusinessType.HYBRID; // Default safe
   
-  const normalizedCode = code.toUpperCase();
+  const normalizedCode = normalizeCompanyCode(code);
   
-  if (normalizedCode === 'MADEIRAS' || normalizedCode === 'LUMBER') {
+  if (isMadeirasCompanyCode(normalizedCode)) {
     return BusinessType.LUMBER;
   }
   

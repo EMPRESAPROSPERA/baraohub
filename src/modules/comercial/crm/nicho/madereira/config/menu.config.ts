@@ -36,7 +36,7 @@ export const comercialMenuConfig: MenuItemConfig[] = [
       {
         id: 'comercial-vendas',
         label: 'Vendas',
-        path: '/comercial/vendas',
+        path: '/comercial/orcamentos/lista',
         description: 'Gestão de vendas',
         show: false
       },
@@ -67,4 +67,3 @@ export const comercialMenuConfig: MenuItemConfig[] = [
     order: 2
   }
 ];
-
