@@ -441,7 +441,10 @@ export class SalesRepository {
   private static readonly ENDPOINT = '/sales';
 
   static async list(params: PaginationParams & { type?: string; search?: string; companyId?: string }): Promise<PaginatedResponse<Quotation>> {
-    if (!HAS_BACKEND) {
+    // Madeiras: manter a listagem de orçamentos de madeira ancorada nas views
+    // públicas do Supabase. O backend comercial pode estar configurado para outro
+    // contexto/nicho e retornar vazio mesmo com registros existentes no banco.
+    if (!HAS_BACKEND || params.type === 'wood') {
       console.log('[SalesRepository] 🔄 Usando fallback Supabase direto (backend não configurado)');
       return SupabaseSalesFallback.list(params);
     }
