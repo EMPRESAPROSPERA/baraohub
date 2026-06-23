@@ -4,6 +4,7 @@ import { SalesModule as BrokerSales } from '@/modules/comercial/vendas/nicho/cor
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
 import { useBusinessType } from "@/core/feature-flags/hooks/useBusinessType";
 import { BusinessType } from "@/core/feature-flags/types";
+import { isMadeirasCompany, isMoveisCompanyCode } from '@/core/constants/companies';
 
 // Tipos comuns
 export * from '@/modules/comercial/vendas/_base/types';
@@ -16,25 +17,28 @@ export * from '@/modules/comercial/vendas/_base/types';
  */
 export const SalesModule: React.FC = () => {
   const { businessType } = useBusinessType();
-  const { data: companyScopeData, isCompanyScopeReady } = useCompanyScope();
+  const { data: companyScopeData, isLoading } = useCompanyScope();
+  const companyCode = companyScopeData?.companyCode || '';
+  const isCoreRetailNiche = React.useMemo(() => {
+    return isMoveisCompanyCode(companyCode) || isMadeirasCompany(companyCode, companyScopeData?.companyId);
+  }, [companyCode, companyScopeData?.companyId]);
 
-  if (!isCompanyScopeReady) {
+  // 🎯 Detecção Robusta de Nicho
+  // Prioriza o companyCode/companyId se disponível, sem depender do role do usuário.
+  const isBroker = React.useMemo(() => {
+    if (isCoreRetailNiche) {
+      return false;
+    }
+    return businessType === BusinessType.BROKERAGE;
+  }, [businessType, isCoreRetailNiche]);
+
+  if (isLoading && !companyScopeData?.companyId) {
     return (
       <div className="flex items-center justify-center p-12">
         <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
       </div>
     );
   }
-
-  // 🎯 Detecção Robusta de Nicho
-  // Prioriza o companyCode se disponível (MADEIRAS/MOVEIS), senão usa a feature flag
-  const isBroker = React.useMemo(() => {
-    const code = companyScopeData?.companyCode || '';
-    if (code === 'MADEIRAS' || code === 'MOVEIS') {
-      return false;
-    }
-    return businessType === BusinessType.BROKERAGE;
-  }, [businessType, companyScopeData?.companyCode]);
 
   if (isBroker) {
     return <BrokerSales />;

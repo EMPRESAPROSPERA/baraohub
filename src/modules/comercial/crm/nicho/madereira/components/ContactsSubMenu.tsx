@@ -15,7 +15,7 @@ type ContactSubType = 'contacts' | 'leads' | 'customers';
 export const ContactsSubMenu: React.FC = () => {
   const location = useLocation();
   const navigate = useNavigate();
-  const [searchParams, setSearchParams] = useSearchParams();
+  const [searchParams] = useSearchParams();
   
   // Determinar sub-tab ativa baseada na URL ou query params
   const activeSubTab = useMemo<ContactSubType>(() => {
@@ -42,12 +42,16 @@ export const ContactsSubMenu: React.FC = () => {
     const subType = value as ContactSubType;
     // Atualizar query params para manter estado na URL
     const newSearchParams = new URLSearchParams(searchParams);
-    if (subType === 'contacts') {
+    if (subType === 'customers') {
       newSearchParams.delete('tab');
+    } else if (subType === 'contacts') {
+      newSearchParams.set('tab', 'contacts');
     } else {
       newSearchParams.set('tab', subType);
     }
-    navigate(`/comercial/contatos?${newSearchParams.toString()}`, { replace: true });
+
+    const query = newSearchParams.toString();
+    navigate(`/comercial/clientes${query ? `?${query}` : ''}`, { replace: true });
   };
 
   return (
