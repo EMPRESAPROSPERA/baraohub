@@ -69,6 +69,18 @@ const RH = () => {
   // Get effective company ID for proper scoping
   const companyScope = useCompanyScope();
 
+  // Tema por empresa: verde Madeireira / azul Móveis
+  const companyCodeUpper = (companyScope.data.companyCode || '').toUpperCase();
+  const isMoveis = companyCodeUpper.includes('MOV');
+  const accentGradient = isMoveis
+    ? 'from-blue-500 to-blue-600'
+    : 'from-green-500 to-emerald-600';
+  const companyBadgeLabel = isMoveis ? 'Móveis' : 'Madeireira';
+  const companyBadgeClass = isMoveis
+    ? 'bg-blue-100 text-blue-700 border-blue-200'
+    : 'bg-green-100 text-green-700 border-green-200';
+
+
   // Watch form values for calculations
   const checkInTime = watch("check_in_time");
   const checkOutTime = watch("check_out_time");
