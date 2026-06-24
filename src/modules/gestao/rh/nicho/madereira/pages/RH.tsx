@@ -22,6 +22,7 @@ import { HRReports } from "@/modules/gestao/rh/nicho/madereira/components/HRRepo
 import { InterviewPipeline } from "@/modules/gestao/rh/nicho/madereira/components/InterviewPipeline";
 import { EmployeeForm } from "@/modules/gestao/rh/nicho/madereira/components/EmployeeForm";
 import { EmployeeDetails } from "@/modules/gestao/rh/nicho/madereira/components/EmployeeDetails";
+import { CredentialsMonitorPanel } from "@/modules/gestao/rh/nicho/madereira/components/CredentialsMonitorPanel";
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
 
 interface TimeTrackingForm {
