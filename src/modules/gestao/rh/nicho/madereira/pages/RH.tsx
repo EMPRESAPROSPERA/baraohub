@@ -424,7 +424,7 @@ const RH = () => {
       </div>
 
       <Tabs defaultValue="pipeline" className="space-y-6">
-        <TabsList className="grid w-full grid-cols-8">
+        <TabsList className="grid w-full grid-cols-9">
           <TabsTrigger value="pipeline">Pipeline</TabsTrigger>
           <TabsTrigger value="time-tracking">Controle de Ponto</TabsTrigger>
           <TabsTrigger value="new-record">Novo Registro</TabsTrigger>
@@ -433,6 +433,7 @@ const RH = () => {
           <TabsTrigger value="interviews">Entrevistas</TabsTrigger>
           <TabsTrigger value="selection-process">Processo Seletivo</TabsTrigger>
           <TabsTrigger value="reports">Relatórios</TabsTrigger>
+          <TabsTrigger value="credentials">Credenciais</TabsTrigger>
         </TabsList>
 
         <TabsContent value="pipeline" className="space-y-6">
