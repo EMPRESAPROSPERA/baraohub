@@ -49,21 +49,21 @@ serve(async (req) => {
       });
     }
 
-    // Gera link de reset de senha (Supabase enviará e-mail conforme template configurado)
-    const { data, error } = await supabase.auth.admin.generateLink({
-      type: "recovery",
-      email: targetEmail,
+    // Dispara o envio efetivo do e-mail de reset (template "Reset password" do Supabase)
+    const redirectTo = `${Deno.env.get("SITE_URL") ?? "https://app.grupoobarao.com.br"}/reset-password`;
+
+    const { error } = await supabase.auth.resetPasswordForEmail(targetEmail, {
+      redirectTo,
     });
 
     if (error) {
-      console.error("[resend-employee-credentials] generateLink:", error);
+      console.error("[resend-employee-credentials] resetPasswordForEmail:", error);
       return json(500, { success: false, error: error.message });
     }
 
     return json(200, {
       success: true,
       email: targetEmail,
-      action_link: data?.properties?.action_link ?? null,
     });
   } catch (err) {
     const message = err instanceof Error ? err.message : "Unknown error";

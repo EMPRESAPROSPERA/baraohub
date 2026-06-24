@@ -94,16 +94,14 @@ serve(async (req) => {
   );
 
   try {
-    // 1) Tentar criar usuário em auth.users
-    const tempPassword = `Temp${crypto.randomUUID().slice(0, 12)}!`;
+    // 1) Convidar usuário por e-mail (cria em auth.users E dispara template "Invite user")
+    const redirectTo = `${Deno.env.get("SITE_URL") ?? "https://app.grupoobarao.com.br"}/reset-password`;
     let userId: string | null = null;
 
     const { data: created, error: createErr } =
-      await supabase.auth.admin.createUser({
-        email,
-        password: tempPassword,
-        email_confirm: true,
-        user_metadata: { name },
+      await supabase.auth.admin.inviteUserByEmail(email, {
+        data: { name },
+        redirectTo,
       });
 
     if (createErr) {
@@ -117,13 +115,13 @@ serve(async (req) => {
 
       if (!exists) {
         console.error(
-          "❌ auth.admin.createUser:",
+          "❌ auth.admin.inviteUserByEmail:",
           JSON.stringify(createErr, Object.getOwnPropertyNames(createErr)),
         );
         return json(400, { success: false, error: createErr.message });
       }
 
-      // Email já existe — buscar perfil em vw_core_profiles
+      // Email já existe — buscar perfil em vw_core_profiles e reenviar recovery
       console.log("⚠️ Email já existe em auth, buscando perfil:", email);
 
       const { data: existing, error: findErr } = await supabase
@@ -149,6 +147,18 @@ serve(async (req) => {
       }
 
       userId = existing.user_id;
+
+      // Como o usuário já existia, dispara link de recovery para ele poder (re)definir senha
+      const { error: resetErr } = await supabase.auth.resetPasswordForEmail(
+        email,
+        { redirectTo },
+      );
+      if (resetErr) {
+        console.warn(
+          "⚠️ resetPasswordForEmail (não-fatal) para usuário existente:",
+          resetErr.message,
+        );
+      }
     } else {
       userId = created?.user?.id ?? null;
     }
