@@ -863,6 +863,18 @@ const RH = () => {
         <TabsContent value="reports">
           <HRReports />
         </TabsContent>
+
+        <TabsContent value="credentials">
+          {companyScope.data.companyId ? (
+            <CredentialsMonitorPanel companyId={companyScope.data.companyId} />
+          ) : (
+            <Card>
+              <CardContent className="text-center py-8 text-muted-foreground">
+                Selecione uma empresa para visualizar as credenciais.
+              </CardContent>
+            </Card>
+          )}
+        </TabsContent>
       </Tabs>
     </div>
   );
