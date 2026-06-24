@@ -389,10 +389,11 @@ const RH = () => {
               <ArrowLeft className="h-4 w-4 mr-2" />
               Voltar
             </Button>
-            <div className="w-8 h-8 rounded-lg bg-gradient-to-r from-indigo-500 to-blue-500 flex items-center justify-center">
+            <div className={`w-8 h-8 rounded-lg bg-gradient-to-r ${accentGradient} flex items-center justify-center`}>
               <UserCheck className="w-5 h-5 text-white" />
             </div>
             <h1 className="text-3xl font-bold">Recursos Humanos</h1>
+            <Badge variant="outline" className={companyBadgeClass}>{companyBadgeLabel}</Badge>
           </div>
           
           {/* Company Selector for Admins */}
