@@ -4,19 +4,13 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useQueryClient } from "@tanstack/react-query";
 import { 
   AlertCircle, 
-  ArrowRight, 
   Boxes, 
   Calendar as CalendarIcon, 
   Check, 
-  CheckCircle2,
   ChevronRight,
   FileText,
-  Info,
   Loader2,
-  Lock,
   Plus,
-  Tag,
-  Upload,
   X
 } from "lucide-react";
 import { toast } from "sonner";
@@ -29,7 +23,6 @@ import { PanelHeader } from "@/core/ui/Layout/module-ui";
 import {
   Form,
   FormControl,
-  FormDescription,
   FormField,
   FormItem,
   FormLabel,
@@ -47,14 +40,9 @@ import {
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
 } from "@/core/ui/library/dialog";
-import { TABLES } from '@/core/utils/supabase-tables';
 import { DatePicker } from '@/core/ui/library/calendar';
 import { Badge } from "@/core/ui/library/badge";
-import { Alert, AlertDescription, AlertTitle } from "@/core/ui/library/alert";
 
 import { useCreateDofLote } from "../../hooks/useCreateDofLote";
 import { useCheckDofExists } from "../../hooks/useCheckDofExists";
@@ -117,9 +105,6 @@ export function CreateDofLoteDialogRefactored({
   const isGeneralInfoComplete = !!dofNumber && !!entryDate && !!colorTag && !!speciesId && (initialQty > 0) && (unitPrice > 0);
   const isDocumentsComplete = form.watch("dof_file_url").length > 0 && form.watch("nota_fiscal_url").length > 0 && form.watch("romaneio_url").length > 0;
   
-  const isDistributionUnlocked = !!speciesId;
-  const isDocumentsUnlocked = isGeneralInfoComplete;
-
   const currentStepIndex = STEPS.findIndex(s => s.id === activeTab);
   const currentStep = currentStepIndex + 1;
   const totalSteps = STEPS.length;
@@ -552,6 +537,7 @@ export function CreateDofLoteDialogRefactored({
         companyId={companyId}
         maxVolume={initialQty || 0}
         madeiraId={speciesId}
+        madeiraName={species.find(s => s.id === speciesId)?.nome_popular || null}
         initialData={stockDistribution}
         pricePerCubicMeter={unitPrice || 0}
         onDistributionChange={setStockDistribution}
