@@ -1,88 +1,51 @@
 
-# Correção cirúrgica: novo funcionário não recebe e-mail de convite
+## Contexto confirmado
 
-## Causa raiz (confirmada por leitura do código)
+O arquivo `src/modules/gestao/rh/nicho/madereira/pages/RH.tsx` (nome de pasta legado) já é **multi-empresa** via `useCompanyScope()`: filtra `mod_rh_funcionarios` por `hub_company_id` e tem seletor de empresa para admins. Madeireira e Móveis veem seus próprios dados na mesma tela. Não vamos duplicar página.
 
-**Fluxo:** `EmployeeForm.tsx` (linha 116) → invoca edge function `create-employee-user`.
+Dois ajustes cirúrgicos:
 
-Em `supabase/functions/create-employee-user/index.ts` (linhas 101-107):
+## 1. Expor o botão "Reenviar Convite"
 
-```ts
-await supabase.auth.admin.createUser({
-  email,
-  password: tempPassword,
-  email_confirm: true,    // <-- bypassa envio de e-mail
-  user_metadata: { name },
-});
-```
+O componente `CredentialsMonitorPanel.tsx` já existe, recebe `companyId`, lista os e-mails enviados e chama `resend-employee-credentials` (edge function já corrigida e usando Resend). Ele só não está montado em `RH.tsx`.
 
-`email_confirm: true` faz o Supabase criar o usuário **já confirmado** e **não disparar nenhum e-mail**. A `tempPassword` aleatória nunca chega a ninguém. O funcionário fica sem como entrar.
+- Importar `CredentialsMonitorPanel` em `RH.tsx`.
+- Adicionar uma **nova aba "Credenciais"** no `TabsList` (passando de `grid-cols-8` para `grid-cols-9`).
+- Adicionar o `<TabsContent value="credentials">` renderizando `<CredentialsMonitorPanel companyId={companyScope.data.companyId} />` (com guard para `companyId` ausente, igual aos demais).
+- Como o painel filtra por `hub_company_id`, ele automaticamente mostra só os funcionários da empresa ativa no seletor — funciona para Móveis e Madeireira sem código condicional.
 
-Em `supabase/functions/resend-employee-credentials/index.ts` (linhas 53-56) o mesmo problema:
+## 2. Cor por empresa (verde Madeireira / azul Móveis)
+
+`useCompanyScope` já expõe `companyCode`. Vamos derivar:
 
 ```ts
-await supabase.auth.admin.generateLink({ type: "recovery", email: targetEmail });
+const isMoveis = companyScope.companyCode?.toUpperCase().includes('MOVEIS')
+              || companyScope.companyCode?.toUpperCase().includes('MOV');
+const accent = isMoveis
+  ? 'from-blue-500 to-blue-600'      // Móveis
+  : 'from-green-500 to-emerald-600'; // Madeireira
 ```
 
-`generateLink` **apenas gera o link e o retorna no JSON** — não envia e-mail. Logo, o botão "reenviar credenciais" também não entrega nada.
+Aplicar **apenas** em elementos de acento visual de identidade da página RH:
+- Ícone do header (`div` na linha 379 que hoje é `from-indigo-500 to-blue-500`) → usar `accent`.
+- Badge sutil ao lado do título mostrando "Madeireira" (verde) ou "Móveis" (azul) usando classes condicionais.
 
-O painel Supabase está usando SMTP padrão (built-in) e os templates "Invite user" e "Reset password" estão habilitados (visíveis no print). Portanto, ao chamar a API correta, o e-mail será efetivamente disparado.
+Sem tocar em tokens globais do design system, sem mudar `index.css`, sem afetar outras telas, sem alterar Madeireira de forma separada — é a mesma classe condicional dentro do arquivo compartilhado.
 
-> **Importante (produção):** o painel mostra o aviso *"You're using the built-in email service. This service has rate limits and is not meant to be used for production apps."* O fix abaixo resolve o problema imediato, mas o SMTP built-in tem limite agressivo (cerca de 2 e-mails/hora por projeto). Recomendo, em paralelo, configurar SMTP customizado (Resend/Sendgrid) em **Authentication → Emails → SMTP Settings**. Sem isso, em volume maior os e-mails de convite serão silenciosamente descartados pelo Supabase.
+## Fora de escopo
 
-## Mudanças
+- Nenhuma alteração em edge functions, SQL, RLS, views, `mod_rh.employees`, ou outros módulos.
+- Nenhuma duplicação de página/rota (nada de `/rh-moveis`).
+- Nenhum mexer em `RHAlt.tsx` ou `CredentialsMonitorPanel.tsx` (já estão prontos).
+- Nenhum mexer em Madeireira de forma destrutiva — a cor verde fica como default, então a Madeireira muda do indigo/blue atual para verde (alinhado à regra global de cores do projeto). Se preferir manter o gradient atual da Madeireira intocado, me avise.
 
-### 1) `supabase/functions/create-employee-user/index.ts`
+## Arquivos alterados
 
-Substituir `auth.admin.createUser({ ..., email_confirm: true })` por `auth.admin.inviteUserByEmail`, que cria o usuário **e** dispara o template "Invite user":
+- `src/modules/gestao/rh/nicho/madereira/pages/RH.tsx` (1 import + cálculo `isMoveis`/`accent` + 1 aba nova + classe condicional no ícone do header + badge da empresa).
 
-```ts
-const redirectTo = `${Deno.env.get("SITE_URL") ?? "https://app.grupoobarao.com.br"}/reset-password`;
+## Validação
 
-const { data: created, error: createErr } =
-  await supabase.auth.admin.inviteUserByEmail(email, {
-    data: { name },
-    redirectTo,
-  });
-```
-
-- Remover `tempPassword` (não é mais necessária — o usuário define a senha ao clicar no convite).
-- Manter intactos: detecção "e-mail já existe" (fallback para `vw_core_profiles`), `update` em `vw_core_profiles`, `upsert` em `vw_core_user_companies`, mapeamento de roles legacy, tratamento de erro/CORS.
-- O tratamento de "already registered" no `catch` continua reaproveitando o `user_id` existente e refaz o vínculo de empresa (idempotente).
-
-### 2) `supabase/functions/resend-employee-credentials/index.ts`
-
-Substituir `auth.admin.generateLink({ type: 'recovery' })` por `auth.resetPasswordForEmail`, que efetivamente envia o e-mail:
-
-```ts
-const redirectTo = `${Deno.env.get("SITE_URL") ?? "https://app.grupoobarao.com.br"}/reset-password`;
-
-const { error } = await supabase.auth.resetPasswordForEmail(targetEmail, {
-  redirectTo,
-});
-```
-
-- Retorno passa a ser `{ success: true, email: targetEmail }` (drop do `action_link`, que não é usado pelo `CredentialsMonitorPanel`).
-- Resto inalterado: lookup por `userId`, CORS, tratamento de erro.
-
-### 3) Deploy
-
-`supabase--deploy_edge_functions` para `["create-employee-user", "resend-employee-credentials"]`.
-
-### 4) Verificação pós-deploy
-
-- Criar um funcionário de teste no Móveis e confirmar via `supabase--edge_function_logs create-employee-user` que retornou 200.
-- Consultar `auth_logs` (analytics) por `user_invited` / `recovery_requested` no e-mail testado.
-- Verificar inbox do e-mail de teste.
-
-## Fora de escopo (nada disso é alterado)
-
-- `EmployeeForm.tsx`, `CredentialsMonitorPanel.tsx`, qualquer outro arquivo frontend (Móveis e Madeiras).
-- `user-management/index.ts` (caminho diferente, não usado pelo RH).
-- Tabelas, RLS, views, `mod_rh.employees`, `core_profiles`, `core_user_companies`, mapeamento de roles.
-- Layout, navegação, módulos. Página `/reset-password` (já existente) é apenas o destino do link — não é tocada.
-- Comercial, freeze de Móveis, lógica de nicho.
-
-## Pendência operacional (informativa, não código)
-
-Configurar SMTP customizado em **Authentication → Emails → SMTP Settings** para evitar rate limits do SMTP built-in em produção. Esse passo é manual no painel Supabase e não faz parte deste fix.
+1. Build limpo.
+2. Admin entra no `/rh`, troca empresa para "Móveis" → header fica azul, aba "Credenciais" lista funcionários do Móveis, botão **Reenviar Convite** dispara `resend-employee-credentials` (já via Resend pós-fix anterior).
+3. Troca para "Madeireira" → header fica verde, aba lista funcionários da Madeireira, reenvio funciona igual.
+4. Não-admins veem apenas a empresa deles, com a cor correspondente.

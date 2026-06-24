@@ -22,6 +22,7 @@ import { HRReports } from "@/modules/gestao/rh/nicho/madereira/components/HRRepo
 import { InterviewPipeline } from "@/modules/gestao/rh/nicho/madereira/components/InterviewPipeline";
 import { EmployeeForm } from "@/modules/gestao/rh/nicho/madereira/components/EmployeeForm";
 import { EmployeeDetails } from "@/modules/gestao/rh/nicho/madereira/components/EmployeeDetails";
+import { CredentialsMonitorPanel } from "@/modules/gestao/rh/nicho/madereira/components/CredentialsMonitorPanel";
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
 
 interface TimeTrackingForm {
@@ -67,6 +68,18 @@ const RH = () => {
   
   // Get effective company ID for proper scoping
   const companyScope = useCompanyScope();
+
+  // Tema por empresa: verde Madeireira / azul Móveis
+  const companyCodeUpper = (companyScope.data.companyCode || '').toUpperCase();
+  const isMoveis = companyCodeUpper.includes('MOV');
+  const accentGradient = isMoveis
+    ? 'from-blue-500 to-blue-600'
+    : 'from-green-500 to-emerald-600';
+  const companyBadgeLabel = isMoveis ? 'Móveis' : 'Madeireira';
+  const companyBadgeClass = isMoveis
+    ? 'bg-blue-100 text-blue-700 border-blue-200'
+    : 'bg-green-100 text-green-700 border-green-200';
+
 
   // Watch form values for calculations
   const checkInTime = watch("check_in_time");
@@ -376,10 +389,11 @@ const RH = () => {
               <ArrowLeft className="h-4 w-4 mr-2" />
               Voltar
             </Button>
-            <div className="w-8 h-8 rounded-lg bg-gradient-to-r from-indigo-500 to-blue-500 flex items-center justify-center">
+            <div className={`w-8 h-8 rounded-lg bg-gradient-to-r ${accentGradient} flex items-center justify-center`}>
               <UserCheck className="w-5 h-5 text-white" />
             </div>
             <h1 className="text-3xl font-bold">Recursos Humanos</h1>
+            <Badge variant="outline" className={companyBadgeClass}>{companyBadgeLabel}</Badge>
           </div>
           
           {/* Company Selector for Admins */}
@@ -410,7 +424,7 @@ const RH = () => {
       </div>
 
       <Tabs defaultValue="pipeline" className="space-y-6">
-        <TabsList className="grid w-full grid-cols-8">
+        <TabsList className="grid w-full grid-cols-9">
           <TabsTrigger value="pipeline">Pipeline</TabsTrigger>
           <TabsTrigger value="time-tracking">Controle de Ponto</TabsTrigger>
           <TabsTrigger value="new-record">Novo Registro</TabsTrigger>
@@ -419,6 +433,7 @@ const RH = () => {
           <TabsTrigger value="interviews">Entrevistas</TabsTrigger>
           <TabsTrigger value="selection-process">Processo Seletivo</TabsTrigger>
           <TabsTrigger value="reports">Relatórios</TabsTrigger>
+          <TabsTrigger value="credentials">Credenciais</TabsTrigger>
         </TabsList>
 
         <TabsContent value="pipeline" className="space-y-6">
@@ -847,6 +862,18 @@ const RH = () => {
 
         <TabsContent value="reports">
           <HRReports />
+        </TabsContent>
+
+        <TabsContent value="credentials">
+          {companyScope.data.companyId ? (
+            <CredentialsMonitorPanel companyId={companyScope.data.companyId} />
+          ) : (
+            <Card>
+              <CardContent className="text-center py-8 text-muted-foreground">
+                Selecione uma empresa para visualizar as credenciais.
+              </CardContent>
+            </Card>
+          )}
         </TabsContent>
       </Tabs>
     </div>
