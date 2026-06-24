@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { TABLES } from "@/core/utils/supabase-tables";
 import { useCompanyScope } from '@/core/hooks/useCompanyScope';
+import { isEligibleDofDistributionProduct } from '../utils/dofCatalogEligibility';
 
 /**
  * Hook para buscar quantos produtos cada madeira tem associados
@@ -16,36 +17,41 @@ export function useMadeirasWithProductCount() {
     queryFn: async () => {
       if (!companyId) return new Map();
 
-      // 1. Buscar todas as madeiras para ter a lista de IDs válidos
       const { data: woods, error: woodsError } = await supabase
         .from(TABLES.SPECIES_CATALOG)
         .select('id, popular_name')
         .or(`hub_company_id.eq.${companyId},is_global.eq.true`);
 
-      if (woodsError) throw woodsError;
+      if (woodsError) {
+        console.error('Erro ao buscar espécies:', woodsError);
+        throw woodsError;
+      }
 
-      // 2. Buscar produtos que tenham species_id (antigo madeira_id)
+      // Buscar produtos DOF elegiveis; produtos legados podem estar sem species_id.
       const { data: products, error: productsError } = await supabase
         .from(TABLES.CATALOG_ITEMS)
-        .select('species_id')
+        .select('id, name, sku, species_id, hub_company_id, is_active, is_wood, dof_required')
         .eq('hub_company_id', companyId)
         .eq('is_active', true)
-        .not('species_id', 'is', null);
+        .eq('is_wood', true)
+        .eq('dof_required', true);
 
       if (productsError) {
         console.error('Erro ao buscar produtos:', productsError);
         throw productsError;
       }
 
-      // 3. Contar
       const countMap = new Map<string, number>();
-      
-      (products || []).forEach(p => {
-        if (p.species_id) {
-          const woodId = p.species_id;
-          const currentCount = countMap.get(woodId) || 0;
-          countMap.set(woodId, currentCount + 1);
-        }
+
+      (woods || []).forEach((wood) => {
+        const count = (products || []).filter((product) =>
+          isEligibleDofDistributionProduct(product, {
+            companyId,
+            speciesId: wood.id,
+            speciesName: wood.popular_name,
+          })
+        ).length;
+        countMap.set(wood.id, count);
       });
 
       return countMap;
@@ -54,5 +60,3 @@ export function useMadeirasWithProductCount() {
     staleTime: 5 * 60 * 1000, 
   });
 }
-
-

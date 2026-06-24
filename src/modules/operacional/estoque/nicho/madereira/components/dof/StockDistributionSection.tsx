@@ -1,19 +1,24 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowRightLeft, Box as BoxIcon, Check, ChevronRight, Edit, Plus, Search, Trash2 } from 'lucide-react';
+import { ArrowRightLeft, Box as BoxIcon, Check, Edit, Plus, Search, Trash2 } from 'lucide-react';
 import { Button } from '@/core/ui/library/button';
 import { Input } from '@/core/ui/library/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/core/ui/library/select';
 import { Label } from '@/core/ui/library/label';
 import { Card } from '@/core/ui/library/card';
-import { Alert, AlertDescription } from '@/core/ui/library/alert';
 import { Badge } from '@/core/ui/library/badge';
-import { ScrollArea } from '@/core/ui/library/scroll-area';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { TABLES } from '@/core/utils/supabase-tables';
 import { cn } from '@/core/ui/utils';
 import { toast } from "sonner";
 import { MasterDetailPanel } from '@/core/ui/Layout/module-ui';
+import { DOF_VOLUME_TOLERANCE_PERCENT, calculateDofDistributionVolumeM3, calculateDofPieceVolumeM3, isDofVolumeBalanced } from '../../utils/dofVolume';
+import {
+  type DofCatalogProductLike,
+  buildDofDistributionSearchText,
+  isEligibleDofDistributionProduct,
+  normalizeSearchText,
+} from '../../utils/dofCatalogEligibility';
 
 export interface StockPieceDistribution {
   product_id: string;
@@ -32,6 +37,7 @@ interface StockDistributionSectionProps {
   companyId: string;
   maxVolume: number;
   madeiraId?: string;
+  madeiraName?: string | null;
   initialData?: StockPieceDistribution[];
   pricePerCubicMeter?: number;
   onDistributionChange: (distribution: StockPieceDistribution[]) => void;
@@ -44,6 +50,7 @@ export function StockDistributionSection({
   companyId, 
   maxVolume,
   madeiraId,
+  madeiraName,
   initialData,
   pricePerCubicMeter,
   onDistributionChange,
@@ -51,21 +58,27 @@ export function StockDistributionSection({
   onTotalVolumeChange,
   className
 }: StockDistributionSectionProps) {
-  // Helpers
-  const cleanName = (name: string) => name.replace(/\s+/g, ' ').trim();
-  const formatProductDimensions = (product: unknown) => {
-       if (!product) return { formatted: '', raw: { w:0, t:0, l:0 } };
-       return {
-           formatted: `${product.height}x${product.width}${product.length > 0 ? `x${product.length}` : ''}`,
-           raw: { w: product.width, t: product.height, l: product.length }
-       };
+  type DofDistributionProduct = DofCatalogProductLike & {
+    id: string;
+    name: string;
+    sku?: string | null;
+    width?: number | null;
+    height?: number | null;
+    thickness?: number | null;
+    length?: number | null;
+    sale_price?: number | null;
+    sellPrice?: number | null;
+    category_name?: string | null;
+    material?: string | null;
+    processing_type?: string | null;
+    dimension_schema?: string | null;
   };
 
   const [pieces, setPieces] = useState<StockPieceDistribution[]>(initialData || []);
   const [unitMode, setUnitMode] = useState<'cm' | 'm'>('cm');
   
   // Staging State
-  const [selectedProduct, setSelectedProduct] = useState<unknown>(null);
+  const [selectedProduct, setSelectedProduct] = useState<DofDistributionProduct | null>(null);
   const [stagingItem, setStagingItem] = useState<Partial<StockPieceDistribution>>({
       quantity: 1,
       processing_type: 'madeira_serrada',
@@ -84,56 +97,37 @@ export function StockDistributionSection({
      }
   }, [initialData]);
 
-  const toggleUnitMode = () => setUnitMode(prev => prev === 'cm' ? 'm' : 'cm');
-
   // Buscar produtos
   const { data: products = [], isLoading: isLoadingProducts } = useQuery({
-    queryKey: ['products-for-distribution', companyId, madeiraId],
+    queryKey: ['products-for-dof-distribution', companyId, madeiraId, madeiraName],
     queryFn: async () => {
         if (!madeiraId) return [];
 
         const { data, error } = await supabase
         .from(TABLES.CATALOG_ITEMS)
-        .select(`
-            id, 
-            name, 
-            sku,
-            width, 
-            height, 
-            length, 
-            sale_price
-        `)
-        .eq('species_id', madeiraId)
-        .eq('is_active', true);
+        .select('*')
+        .eq('hub_company_id', companyId)
+        .eq('is_active', true)
+        .eq('is_wood', true)
+        .eq('dof_required', true)
+        .order('name', { ascending: true });
 
         if (error) throw error;
-        return data || [];
+        return ((data || []) as DofDistributionProduct[]).filter((product) =>
+          isEligibleDofDistributionProduct(product, { companyId, speciesId: madeiraId, speciesName: madeiraName })
+        );
     },
-    enabled: !!madeiraId
+    enabled: !!companyId && !!madeiraId
   });
 
   const filteredProducts = useMemo(() => {
-    return products.filter(p => 
-        p.name?.toLowerCase().includes(searchTerm.toLowerCase()) || 
-        p.sku?.toLowerCase().includes(searchTerm.toLowerCase())
-    );
-  }, [products, searchTerm]);
+    const term = normalizeSearchText(searchTerm);
+    if (!term) return products;
 
-  const getDimensionConfig = (schema: string = 'general') => {
-    switch (schema) {
-      case 'madeira_serrada':
-      case 'madereira':
-        return {
-          labels: { width: 'Largura', thickness: 'Espessura', length: 'Comprimento' },
-          units: unitMode
-        };
-      default:
-        return {
-          labels: { width: 'Largura', thickness: 'Altura', length: 'Comprimento' },
-          units: unitMode
-        };
-    }
-  };
+    return products.filter((product) =>
+      buildDofDistributionSearchText(product, madeiraName).includes(term)
+    );
+  }, [madeiraName, products, searchTerm]);
 
   const getDisplayValue = (cmValue: number | undefined) => {
     if (cmValue === undefined) return '';
@@ -146,8 +140,6 @@ export function StockDistributionSection({
         return;
     }
 
-    const { formatted } = formatProductDimensions(selectedProduct);
-    
     const newPiece: StockPieceDistribution = {
       product_id: stagingItem.product_id as string,
       product_name: stagingItem.product_name || selectedProduct?.name || "Produto",
@@ -157,6 +149,7 @@ export function StockDistributionSection({
       length: stagingItem.length || 0,
       quantity: stagingItem.quantity || 1,
       processing_type: stagingItem.processing_type || 'madeira_serrada',
+      dimension_schema: stagingItem.dimension_schema || selectedProduct?.dimension_schema || undefined,
       unit_price: (((stagingItem.width || 0) / 100 * (stagingItem.thickness || 0) / 100 * (stagingItem.length || 0) / 100) * (pricePerCubicMeter || 0))
     };
 
@@ -187,7 +180,8 @@ export function StockDistributionSection({
               width: pieceToEdit.width,
               thickness: pieceToEdit.thickness,
               quantity: pieceToEdit.quantity,
-              processing_type: pieceToEdit.processing_type
+              processing_type: pieceToEdit.processing_type,
+              dimension_schema: pieceToEdit.dimension_schema
           });
           removePiece(index);
           toast.info("Item carregado para edição.");
@@ -202,20 +196,8 @@ export function StockDistributionSection({
     setPieces(newPieces);
   };
 
-  const updatePiece = (index: number, field: keyof StockPieceDistribution, value: unknown) => {
-    const newPieces = [...pieces];
-    const piece = newPieces[index];
-    (piece as unknown)[field] = value;
-    setPieces(newPieces);
-  };
-
   // Calculate Totals
-  const totalVolume = pieces.reduce((acc, piece) => {
-    const w = (piece.width || 0) / 100;
-    const h = (piece.thickness || 0) / 100;
-    const l = (piece.length || 0) / 100;
-    return acc + ((w * h * l) * (piece.quantity || 0));
-  }, 0);
+  const totalVolume = calculateDofDistributionVolumeM3(pieces);
 
   const totalLinearMeters = pieces.reduce((acc, piece) => {
     return acc + ((piece.length || 0) / 100 * (piece.quantity || 0));
@@ -226,13 +208,10 @@ export function StockDistributionSection({
   // Stats for the metrics box
   const progressPercent = maxVolume > 0 ? Math.min((totalVolume / maxVolume) * 100, 100) : 0;
   const difference = totalVolume - maxVolume;
-  const absDifference = Math.abs(difference);
 
   // Validation
-  const tolerance = maxVolume * 0.10;
-  const minVolume = maxVolume - tolerance;
-  const maxVolumeLimit = maxVolume + tolerance;
-  const isWithinTolerance = totalVolume >= minVolume && totalVolume <= maxVolumeLimit;
+  const maxVolumeLimit = maxVolume * (1 + DOF_VOLUME_TOLERANCE_PERCENT);
+  const isWithinTolerance = isDofVolumeBalanced(totalVolume, maxVolume);
   const isAboveMaximum = totalVolume > maxVolumeLimit;
 
   // Sync
@@ -241,8 +220,6 @@ export function StockDistributionSection({
     onValidationChange?.(isWithinTolerance);
     onTotalVolumeChange?.(totalVolume);
   }, [pieces, isWithinTolerance, totalVolume]);
-
-  const hasRequiredFilters = !!madeiraId;
 
   return (
     <MasterDetailPanel
@@ -268,7 +245,11 @@ export function StockDistributionSection({
             {!isLoadingProducts && filteredProducts.length === 0 && (
                 <div className="flex flex-col items-center justify-center py-12 text-muted-foreground/40 gap-3 border-2 border-dashed rounded-lg mx-2 border-muted">
                      <BoxIcon className="h-8 w-8 stroke-[1.5]" />
-                     <p className="text-[11px] font-medium text-center px-4">Nenhum produto encontrado para esta essência.</p>
+                     <p className="text-[11px] font-medium text-center px-4">
+                        {products.length === 0
+                          ? "Nenhum produto com DOF publicado para a essência selecionada."
+                          : "Nenhum produto com DOF encontrado para esta busca."}
+                     </p>
                 </div>
             )}
             {filteredProducts.map(product => (
@@ -285,12 +266,13 @@ export function StockDistributionSection({
                         setStagingItem({
                             product_id: product.id,
                             product_name: product.name,
-                            sku: product.sku,
-                            width: product.width || 0,
-                            thickness: product.height || 0,
-                            length: product.length || 0, 
+                            sku: product.sku || undefined,
+                            width: Number(product.width || 0),
+                            thickness: Number(product.thickness ?? product.height ?? 0),
+                            length: Number(product.length || 0),
                             quantity: 1,
-                            processing_type: 'madeira_serrada'
+                            processing_type: product.processing_type || 'madeira_serrada',
+                            dimension_schema: product.dimension_schema || undefined,
                         });
                     }}
                 >
@@ -305,10 +287,14 @@ export function StockDistributionSection({
                     
                     <div className="flex items-center gap-2 text-[10px] font-semibold text-muted-foreground/80">
                         <span className="flex items-center gap-1 bg-muted/30 px-1.5 py-0.5 rounded leading-none dark:bg-stone-800/50">
-                            {product.height}x{product.width}{product.length > 0 ? `x${product.length}` : ''}
+                            {product.thickness ?? product.height ?? '-'}x{product.width ?? '-'}{Number(product.length || 0) > 0 ? `x${product.length}` : ''}
                         </span>
                         <ArrowRightLeft className="h-2.5 w-2.5 opacity-40" />
-                        <span className="text-primary/70">{product.sale_price ? (product.sale_price).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }) : 'R$ 0,00'}</span>
+                        <span className="text-primary/70">
+                          {product.sale_price || product.sellPrice
+                            ? Number(product.sale_price ?? product.sellPrice).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
+                            : 'R$ 0,00'}
+                        </span>
                     </div>
                     
                     {selectedProduct?.id === product.id && (
@@ -498,7 +484,8 @@ export function StockDistributionSection({
                         <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
                             {(['width', 'thickness', 'length'] as const).map(key => {
                                 const dimLabel = key === 'width' ? 'Largura' : key === 'thickness' ? 'Espessura/Altura' : 'Comprimento';
-                                const isLocked = key !== 'length' && selectedProduct && selectedProduct[key === 'thickness' ? 'height' : key] > 0;
+                                const lockedValue = selectedProduct?.[key === 'thickness' ? 'height' : key];
+                                const isLocked = key !== 'length' && Number(lockedValue || 0) > 0;
                                 
                                 return (
                                     <div key={key}>
@@ -591,7 +578,7 @@ export function StockDistributionSection({
                 )}
                 
                 {pieces.map((piece, index) => {
-                    const volume = (piece.width / 100) * (piece.thickness / 100) * (piece.length / 100) * piece.quantity;
+                    const volume = calculateDofPieceVolumeM3(piece);
                     const totalValue = volume * (pricePerCubicMeter || 0);
 
                     return (

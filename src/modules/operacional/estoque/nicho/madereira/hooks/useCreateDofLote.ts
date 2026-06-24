@@ -3,6 +3,8 @@ import { supabase } from '@/integrations/supabase/client';
 import { TABLES } from "@/core/utils/supabase-tables";
 import { toast } from 'sonner';
 import type { CreateDofLoteInput } from '../types/dof.types';
+import { isEligibleDofDistributionProduct } from '../utils/dofCatalogEligibility';
+import { DOF_VOLUME_TOLERANCE_PERCENT, calculateDofDistributionVolumeM3, calculateDofPieceVolumeM3, isDofVolumeBalanced } from '../utils/dofVolume';
 
 export interface StockPieceDistribution {
   product_id: string;
@@ -117,19 +119,11 @@ export function useCreateDofLote(companyId: string) {
       // Calcular volume total da distribuição se fornecida
       let volumeDistributed = 0;
       if (stockDistribution && stockDistribution.length > 0) {
-        volumeDistributed = stockDistribution.reduce((sum, piece) => {
-          const lengthM = piece.length / 100;
-          const widthM = piece.width / 100;
-          const thicknessM = piece.thickness / 100;
-          return sum + (lengthM * widthM * thicknessM * piece.quantity);
-        }, 0);
+        volumeDistributed = calculateDofDistributionVolumeM3(stockDistribution);
 
-        // Validar que não excede volume do DOF (com tolerância de 10% para erros de arredondamento)
-        const tolerance = 0.1; // 10%
-        const maxAllowedVolume = data.initial_quantity * (1 + tolerance);
-        if (volumeDistributed > maxAllowedVolume) {
+        if (!isDofVolumeBalanced(volumeDistributed, data.initial_quantity)) {
           throw new Error(
-            `Volume distribuído (${volumeDistributed.toFixed(3)}m³) excede o volume máximo permitido do DOF (${data.initial_quantity.toFixed(3)}m³ + ${(tolerance * 100).toFixed(0)}% de tolerância = ${maxAllowedVolume.toFixed(3)}m³)`
+            `Volume distribuído (${volumeDistributed.toFixed(3)}m³) deve ficar dentro da tolerância de ${(DOF_VOLUME_TOLERANCE_PERCENT * 100).toFixed(0)}% do DOF (${data.initial_quantity.toFixed(3)}m³). Ajuste as peças antes de finalizar.`
           );
         }
       }
@@ -244,7 +238,7 @@ export function useCreateDofLote(companyId: string) {
         if (productIds.length > 0 && madeiraIdForValidation && !madeiraIdForValidation.startsWith('wood_essence_')) {
           const { data: products, error: productsError } = await supabase
             .from(TABLES.CATALOG_ITEMS)
-            .select('id, name, species_id')
+            .select('id, name, sku, species_id, is_active, is_wood, dof_required')
             .in('id', productIds)
             .eq('hub_company_id', companyId);
 
@@ -253,14 +247,17 @@ export function useCreateDofLote(companyId: string) {
             throw new Error('Erro ao validar produtos selecionados. Tente novamente.');
           }
 
-          const invalidProducts = products?.filter(p => {
-              const productSpeciesId = (p as unknown).species_id; 
-              return productSpeciesId !== finalSpeciesId;
-          }) || [];
+          const invalidProducts = products?.filter(p =>
+            !isEligibleDofDistributionProduct(p, {
+              companyId,
+              speciesId: finalSpeciesId,
+              speciesName: finalWoodSpecies,
+            })
+          ) || [];
 
           if (invalidProducts.length > 0) {
             const invalidNames = invalidProducts.map(p => p.name).join(', ');
-            throw new Error(`Os seguintes produtos não pertencem à espécie selecionada: ${invalidNames}`);
+            throw new Error(`Os seguintes produtos não são elegíveis para esta carga DOF: ${invalidNames}`);
           }
         }
 
@@ -268,7 +265,7 @@ export function useCreateDofLote(companyId: string) {
         
         let profile = null;
         if (user?.user?.id) {
-          const { data: profileData, error: profileError } = await supabase
+          const { data: profileData } = await supabase
             .from('vw_core_profiles')
             .select('user_id')
             .eq('user_id', user.user.id)
@@ -296,10 +293,7 @@ export function useCreateDofLote(companyId: string) {
            if (!piece.thickness || piece.thickness <= 0) throw new Error(`Espessura inválida para ${piece.product_name}`);
            if (!piece.quantity || piece.quantity <= 0) throw new Error(`Quantidade inválida para ${piece.product_name}`);
 
-           const lengthM = piece.length / 100;
-           const widthM = piece.width / 100;
-           const thicknessM = piece.thickness / 100;
-           const pieceVolume = lengthM * widthM * thicknessM * piece.quantity;
+           const pieceVolume = calculateDofPieceVolumeM3(piece);
            
            totalVolumeToAdd += pieceVolume;
 
@@ -320,13 +314,8 @@ export function useCreateDofLote(companyId: string) {
            group.items.push(piece);
         }
 
-        // Validar volume total do lote
-        const tolerance = Math.max(0.1, data.initial_quantity * 0.1);
-        const maxAllowedVolume = data.initial_quantity + tolerance;
-        
-        if (totalVolumeToAdd > maxAllowedVolume) {
-          const excess = totalVolumeToAdd - data.initial_quantity;
-          const msg = `Volume excedido! Total: ${totalVolumeToAdd.toFixed(4)}m³, Permitido: ${maxAllowedVolume.toFixed(4)}m³`;
+        if (!isDofVolumeBalanced(totalVolumeToAdd, data.initial_quantity)) {
+          const msg = `Volume do DOF fora da tolerância de ${(DOF_VOLUME_TOLERANCE_PERCENT * 100).toFixed(0)}%. Total das peças: ${totalVolumeToAdd.toFixed(4)}m³, DOF: ${data.initial_quantity.toFixed(4)}m³`;
           throw new Error(msg);
         }
 
@@ -367,10 +356,7 @@ export function useCreateDofLote(companyId: string) {
 
            // 2.2 Criar Movimentações Individuais e Atualizar Saldos para cada ITEM do grupo
            for (const piece of group.items) {
-             const lengthM = piece.length / 100;
-             const widthM = piece.width / 100;
-             const thicknessM = piece.thickness / 100;
-             const pieceVolume = lengthM * widthM * thicknessM * piece.quantity;
+             const pieceVolume = calculateDofPieceVolumeM3(piece);
 
               // Atualizar/Inserir Saldo (Dimension Balance)
               const { data: existingStock } = await supabase
