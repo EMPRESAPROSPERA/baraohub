@@ -216,10 +216,6 @@ export function CreateDofLoteDialogRefactored({
       toast.error("A distribuição de estoque não é válida.");
       return;
     }
-    if (stockDistribution.length === 0) {
-      toast.error("Distribua o volume do DOF em produtos do estoque antes de finalizar.");
-      return;
-    }
 
     try {
       await createMutation.mutateAsync({
@@ -227,7 +223,14 @@ export function CreateDofLoteDialogRefactored({
         stockDistribution: stockDistribution.length > 0 ? stockDistribution : undefined,
       } as unknown);
 
-      toast.success("Carga DOF registrada com sucesso!");
+      if (stockDistribution.length === 0) {
+        toast.warning(
+          "Carga DOF registrada SEM rastreio. Cadastre as peças depois em 'Peças do Lote' para liberar o saldo por produto.",
+          { duration: 7000 }
+        );
+      } else {
+        toast.success("Carga DOF registrada com sucesso!");
+      }
       onOpenChange(false);
       form.reset();
       setStockDistribution([]);
