@@ -722,14 +722,29 @@ export function CreateDofLoteDialogRefactored({
                   Próximo Passo <ChevronRight className="h-4 w-4 ml-1" />
                 </Button>
               ) : (
-                <Button 
+                <Button
                   type="submit"
                   form="create-dof-form"
-                  disabled={createMutation.isPending || !isDistributionValid || !isGeneralInfoComplete || !isDocumentsComplete || stockDistribution.length === 0}
-                  className="w-48 shadow-md font-bold bg-green-600 hover:bg-green-700 text-white gap-2"
+                  disabled={
+                    createMutation.isPending ||
+                    !isGeneralInfoComplete ||
+                    !isDocumentsComplete ||
+                    (stockDistribution.length > 0 && !isDistributionValid)
+                  }
+                  className={cn(
+                    "w-56 shadow-md font-bold text-white gap-2",
+                    stockDistribution.length === 0
+                      ? "bg-amber-600 hover:bg-amber-700"
+                      : "bg-green-600 hover:bg-green-700"
+                  )}
+                  title={
+                    stockDistribution.length === 0
+                      ? "Finalizar sem distribuir peças (sem rastreio)"
+                      : "Finalizar e registrar com rastreio completo"
+                  }
                 >
                   {createMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
-                  Finalizar e Registrar
+                  {stockDistribution.length === 0 ? "Finalizar sem rastreio" : "Finalizar e Registrar"}
                 </Button>
               )}
             </div>
