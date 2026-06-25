@@ -1,51 +1,41 @@
+## Objetivo
 
-## Contexto confirmado
+Permitir o cadastro de carga DOF **sem distribuir as peças no estoque**, exibindo um aviso claro de que o lote ficará **sem rastreabilidade individual** e com **restrição de quantidade** (o saldo só será movimentado quando as peças forem cadastradas depois).
 
-O arquivo `src/modules/gestao/rh/nicho/madereira/pages/RH.tsx` (nome de pasta legado) já é **multi-empresa** via `useCompanyScope()`: filtra `mod_rh_funcionarios` por `hub_company_id` e tem seletor de empresa para admins. Madeireira e Móveis veem seus próprios dados na mesma tela. Não vamos duplicar página.
+Escopo cirúrgico: apenas o diálogo `CreateDofLoteDialogRefactored.tsx` do nicho Madeiras. Nenhuma alteração em banco, edge functions, RLS, hooks, schemas, ou no nicho Móveis.
 
-Dois ajustes cirúrgicos:
+## Mudanças
 
-## 1. Expor o botão "Reenviar Convite"
+**Arquivo único:** `src/modules/operacional/estoque/nicho/madereira/components/dof/CreateDofLoteDialogRefactored.tsx`
 
-O componente `CredentialsMonitorPanel.tsx` já existe, recebe `companyId`, lista os e-mails enviados e chama `resend-employee-credentials` (edge function já corrigida e usando Resend). Ele só não está montado em `RH.tsx`.
+1. **Etapa 4 (Finalização) deixa de exigir distribuição**
+   - Remover o bloqueio `stockDistribution.length === 0` em `setActiveTab` (target index 3) e em `onSubmit`.
+   - O usuário pode ir para Finalização e enviar mesmo com `stockDistribution.length === 0`.
 
-- Importar `CredentialsMonitorPanel` em `RH.tsx`.
-- Adicionar uma **nova aba "Credenciais"** no `TabsList` (passando de `grid-cols-8` para `grid-cols-9`).
-- Adicionar o `<TabsContent value="credentials">` renderizando `<CredentialsMonitorPanel companyId={companyScope.data.companyId} />` (com guard para `companyId` ausente, igual aos demais).
-- Como o painel filtra por `hub_company_id`, ele automaticamente mostra só os funcionários da empresa ativa no seletor — funciona para Móveis e Madeireira sem código condicional.
+2. **Botão "Finalizar e Registrar"**
+   - Remover `stockDistribution.length === 0` da condição `disabled`.
+   - Quando não houver distribuição, alterar o rótulo para **"Finalizar sem rastreio"** e usar cor de aviso (âmbar) em vez de verde, deixando óbvio que é o caminho com restrição.
 
-## 2. Cor por empresa (verde Madeireira / azul Móveis)
+3. **Aviso claro de restrição (novo bloco visual)**
+   - Em `renderDistribuicao()` e em `renderFinalizacao()`, quando `stockDistribution.length === 0`, exibir um `Alert` (cor âmbar) com texto:
+     > **Liberado com restrição de quantidade.** Você pode salvar este DOF sem distribuir as peças agora, mas o lote ficará **sem rastreabilidade individual** até que as peças sejam cadastradas. O volume total será registrado, porém o saldo por produto **só será movimentado depois** que as peças forem adicionadas em "Peças do Lote". Recomendado para registro emergencial; para rastreio completo, distribua agora.
 
-`useCompanyScope` já expõe `companyCode`. Vamos derivar:
+4. **Indicador de etapas (`renderStepIndicator`)**
+   - Tornar a etapa "Finalização" alcançável sem distribuição: a regra `idx === 3` deixa de exigir `stockDistribution`, mantendo só `isGeneralInfoComplete && isDocumentsComplete && !!speciesId`.
 
-```ts
-const isMoveis = companyScope.companyCode?.toUpperCase().includes('MOVEIS')
-              || companyScope.companyCode?.toUpperCase().includes('MOV');
-const accent = isMoveis
-  ? 'from-blue-500 to-blue-600'      // Móveis
-  : 'from-green-500 to-emerald-600'; // Madeireira
-```
-
-Aplicar **apenas** em elementos de acento visual de identidade da página RH:
-- Ícone do header (`div` na linha 379 que hoje é `from-indigo-500 to-blue-500`) → usar `accent`.
-- Badge sutil ao lado do título mostrando "Madeireira" (verde) ou "Móveis" (azul) usando classes condicionais.
-
-Sem tocar em tokens globais do design system, sem mudar `index.css`, sem afetar outras telas, sem alterar Madeireira de forma separada — é a mesma classe condicional dentro do arquivo compartilhado.
+5. **Toast de sucesso diferenciado**
+   - Após `createMutation.mutateAsync`, se `stockDistribution.length === 0`, usar `toast.warning("Carga DOF registrada sem rastreio. Cadastre as peças depois para liberar o saldo por produto.")` em vez do `toast.success` atual.
 
 ## Fora de escopo
 
-- Nenhuma alteração em edge functions, SQL, RLS, views, `mod_rh.employees`, ou outros módulos.
-- Nenhuma duplicação de página/rota (nada de `/rh-moveis`).
-- Nenhum mexer em `RHAlt.tsx` ou `CredentialsMonitorPanel.tsx` (já estão prontos).
-- Nenhum mexer em Madeireira de forma destrutiva — a cor verde fica como default, então a Madeireira muda do indigo/blue atual para verde (alinhado à regra global de cores do projeto). Se preferir manter o gradient atual da Madeireira intocado, me avise.
-
-## Arquivos alterados
-
-- `src/modules/gestao/rh/nicho/madereira/pages/RH.tsx` (1 import + cálculo `isMoveis`/`accent` + 1 aba nova + classe condicional no ícone do header + badge da empresa).
+- **Banco, RLS, triggers, hooks (`useCreateDofLote`), schemas Zod** — não tocados. O backend já aceita `stockDistribution` opcional (o código atual passa `undefined` quando vazio).
+- **Móveis** — congelado, nenhuma mudança.
+- **Tabela de lotes, edição, exclusão, peças** — sem alteração.
+- **Etapas 1, 2 e 3** — continuam com as mesmas validações; só a transição para a 4 e o submit ficam mais permissivos.
 
 ## Validação
 
-1. Build limpo.
-2. Admin entra no `/rh`, troca empresa para "Móveis" → header fica azul, aba "Credenciais" lista funcionários do Móveis, botão **Reenviar Convite** dispara `resend-employee-credentials` (já via Resend pós-fix anterior).
-3. Troca para "Madeireira" → header fica verde, aba lista funcionários da Madeireira, reenvio funciona igual.
-4. Não-admins veem apenas a empresa deles, com a cor correspondente.
+- Build limpo (`tsgo`).
+- Fluxo manual no preview Madeiras:
+  - Preencher infos básicas + documentos, **pular distribuição**, ir para Finalização → aviso âmbar visível, botão "Finalizar sem rastreio" habilitado, submit grava o lote, toast de aviso aparece.
+  - Mesmo fluxo **com** distribuição → comportamento atual preservado (botão verde "Finalizar e Registrar", toast de sucesso).
