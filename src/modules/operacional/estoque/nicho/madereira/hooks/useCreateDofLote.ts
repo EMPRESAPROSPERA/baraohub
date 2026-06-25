@@ -63,9 +63,8 @@ export function useCreateDofLote(companyId: string) {
       if (!data.romaneio_url?.length) {
         throw new Error('Pelo menos um arquivo do Romaneio é obrigatório');
       }
-      if (!stockDistribution?.length) {
-        throw new Error('Distribua o volume do DOF em produtos do estoque antes de finalizar.');
-      }
+      // Distribuição de peças é OPCIONAL — operador pode finalizar "sem rastreio"
+      // e cadastrar peças depois em "Peças do Lote".
 
       // Verificar se DOF já existe
       const { data: existing } = await supabase
@@ -442,9 +441,8 @@ export function useCreateDofLote(companyId: string) {
       const distributed = variables.stockDistribution?.length || 0;
       if (distributed > 0) {
         toast.success(`Carga DOF registrada e ${distributed} produto(s) adicionado(s) ao estoque!`);
-      } else {
-        toast.success('Carga DOF registrada com sucesso!');
       }
+      // Quando distributed === 0, o dialog emite o toast.warning "sem rastreio" — não duplicar aqui.
     },
     onError: (error: Error) => {
       toast.error(error.message || 'Erro ao registrar carga DOF');
