@@ -43,6 +43,7 @@ import {
 } from "@/core/ui/library/dialog";
 import { DatePicker } from '@/core/ui/library/calendar';
 import { Badge } from "@/core/ui/library/badge";
+import { Alert, AlertDescription, AlertTitle } from "@/core/ui/library/alert";
 
 import { useCreateDofLote } from "../../hooks/useCreateDofLote";
 import { useCheckDofExists } from "../../hooks/useCheckDofExists";
