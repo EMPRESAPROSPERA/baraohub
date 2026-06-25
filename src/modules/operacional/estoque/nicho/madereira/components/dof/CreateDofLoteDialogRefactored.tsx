@@ -231,11 +231,15 @@ export function CreateDofLoteDialogRefactored({
       } else {
         toast.success("Carga DOF registrada com sucesso!");
       }
-      onOpenChange(false);
-      form.reset();
-      setStockDistribution([]);
-      setActiveTabInternal("infogerais");
       queryClient.invalidateQueries({ queryKey: ["dof-lotes"] });
+      onOpenChange(false);
+      // Adia reset de estado para após o Radix Dialog desmontar o portal,
+      // evitando NotFoundError: removeChild durante a reconciliação.
+      setTimeout(() => {
+        form.reset();
+        setStockDistribution([]);
+        setActiveTabInternal("infogerais");
+      }, 300);
     } catch (error: unknown) {
       console.error("Erro ao criar DOF:", error);
       toast.error(error.message || "Erro ao registrar carga DOF.");
