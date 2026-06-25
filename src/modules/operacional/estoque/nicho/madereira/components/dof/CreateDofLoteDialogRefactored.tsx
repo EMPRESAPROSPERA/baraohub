@@ -537,6 +537,18 @@ export function CreateDofLoteDialogRefactored({
 
   const renderDistribuicao = () => (
     <div className="h-full flex flex-col p-0 animate-in fade-in duration-300">
+      <div className="px-6 pt-4">
+        <Alert className="border-amber-300 bg-amber-50 text-amber-900 dark:bg-amber-950/30 dark:text-amber-200 dark:border-amber-800">
+          <AlertCircle className="h-4 w-4 !text-amber-600" />
+          <AlertTitle className="font-bold">Distribuição opcional — liberado com restrição de quantidade</AlertTitle>
+          <AlertDescription className="text-xs leading-relaxed">
+            Você pode <strong>finalizar este DOF sem distribuir as peças agora</strong>. O lote ficará registrado com o volume total,
+            porém <strong>sem rastreabilidade individual</strong> e o saldo por produto <strong>só será movimentado</strong> depois
+            que as peças forem cadastradas em <em>"Peças do Lote"</em>. Recomendado apenas para registro emergencial — para rastreio
+            completo, distribua agora.
+          </AlertDescription>
+        </Alert>
+      </div>
       <StockDistributionSection
         companyId={companyId}
         maxVolume={initialQty || 0}
