@@ -43,6 +43,7 @@ import {
 } from "@/core/ui/library/dialog";
 import { DatePicker } from '@/core/ui/library/calendar';
 import { Badge } from "@/core/ui/library/badge";
+import { Alert, AlertDescription, AlertTitle } from "@/core/ui/library/alert";
 
 import { useCreateDofLote } from "../../hooks/useCreateDofLote";
 import { useCheckDofExists } from "../../hooks/useCheckDofExists";
@@ -153,7 +154,7 @@ export function CreateDofLoteDialogRefactored({
     }
 
     // Target: Finalizacao (Index 3)
-    // Strict: Needs everything
+    // Strict: Needs basic info, documents and species. Distribution is OPTIONAL (com aviso de restrição).
     if (targetIndex === 3) {
       if (!isGeneralInfoComplete) {
          toast.error("Complete as informações básicas (Etapa 1) antes de finalizar.");
@@ -167,8 +168,8 @@ export function CreateDofLoteDialogRefactored({
          toast.error("Selecione a essência.");
          return;
       }
-      if (stockDistribution.length === 0 || !isDistributionValid) {
-         toast.error("Distribua o volume do DOF em produtos do estoque antes de finalizar.");
+      if (stockDistribution.length > 0 && !isDistributionValid) {
+         toast.error("A distribuição informada está inválida. Ajuste ou remova as peças antes de finalizar.");
          return;
       }
     }
@@ -215,10 +216,6 @@ export function CreateDofLoteDialogRefactored({
       toast.error("A distribuição de estoque não é válida.");
       return;
     }
-    if (stockDistribution.length === 0) {
-      toast.error("Distribua o volume do DOF em produtos do estoque antes de finalizar.");
-      return;
-    }
 
     try {
       await createMutation.mutateAsync({
@@ -226,7 +223,14 @@ export function CreateDofLoteDialogRefactored({
         stockDistribution: stockDistribution.length > 0 ? stockDistribution : undefined,
       } as unknown);
 
-      toast.success("Carga DOF registrada com sucesso!");
+      if (stockDistribution.length === 0) {
+        toast.warning(
+          "Carga DOF registrada SEM rastreio. Cadastre as peças depois em 'Peças do Lote' para liberar o saldo por produto.",
+          { duration: 7000 }
+        );
+      } else {
+        toast.success("Carga DOF registrada com sucesso!");
+      }
       onOpenChange(false);
       form.reset();
       setStockDistribution([]);
@@ -533,6 +537,18 @@ export function CreateDofLoteDialogRefactored({
 
   const renderDistribuicao = () => (
     <div className="h-full flex flex-col p-0 animate-in fade-in duration-300">
+      <div className="px-6 pt-4">
+        <Alert className="border-amber-300 bg-amber-50 text-amber-900 dark:bg-amber-950/30 dark:text-amber-200 dark:border-amber-800">
+          <AlertCircle className="h-4 w-4 !text-amber-600" />
+          <AlertTitle className="font-bold">Distribuição opcional — liberado com restrição de quantidade</AlertTitle>
+          <AlertDescription className="text-xs leading-relaxed">
+            Você pode <strong>finalizar este DOF sem distribuir as peças agora</strong>. O lote ficará registrado com o volume total,
+            porém <strong>sem rastreabilidade individual</strong> e o saldo por produto <strong>só será movimentado</strong> depois
+            que as peças forem cadastradas em <em>"Peças do Lote"</em>. Recomendado apenas para registro emergencial — para rastreio
+            completo, distribua agora.
+          </AlertDescription>
+        </Alert>
+      </div>
       <StockDistributionSection
         companyId={companyId}
         maxVolume={initialQty || 0}
@@ -549,6 +565,18 @@ export function CreateDofLoteDialogRefactored({
 
   const renderFinalizacao = () => (
     <div className="space-y-6 animate-in fade-in duration-300">
+      {stockDistribution.length === 0 && (
+        <Alert className="border-amber-300 bg-amber-50 text-amber-900 dark:bg-amber-950/30 dark:text-amber-200 dark:border-amber-800">
+          <AlertCircle className="h-4 w-4 !text-amber-600" />
+          <AlertTitle className="font-bold">Liberado com restrição de quantidade — sem rastreio</AlertTitle>
+          <AlertDescription className="text-xs leading-relaxed">
+            Este DOF será salvo <strong>sem distribuição de peças</strong>. O volume total ({(initialQty || 0).toFixed(4)} m³) ficará
+            registrado, mas o <strong>saldo por produto não será movimentado</strong> e o lote ficará <strong>sem rastreabilidade
+            individual</strong> até que as peças sejam adicionadas em <em>"Peças do Lote"</em>. Para liberar a movimentação por produto,
+            volte à etapa anterior e distribua o volume agora.
+          </AlertDescription>
+        </Alert>
+      )}
 
       <FormField
         control={form.control}
@@ -694,14 +722,29 @@ export function CreateDofLoteDialogRefactored({
                   Próximo Passo <ChevronRight className="h-4 w-4 ml-1" />
                 </Button>
               ) : (
-                <Button 
+                <Button
                   type="submit"
                   form="create-dof-form"
-                  disabled={createMutation.isPending || !isDistributionValid || !isGeneralInfoComplete || !isDocumentsComplete || stockDistribution.length === 0}
-                  className="w-48 shadow-md font-bold bg-green-600 hover:bg-green-700 text-white gap-2"
+                  disabled={
+                    createMutation.isPending ||
+                    !isGeneralInfoComplete ||
+                    !isDocumentsComplete ||
+                    (stockDistribution.length > 0 && !isDistributionValid)
+                  }
+                  className={cn(
+                    "w-56 shadow-md font-bold text-white gap-2",
+                    stockDistribution.length === 0
+                      ? "bg-amber-600 hover:bg-amber-700"
+                      : "bg-green-600 hover:bg-green-700"
+                  )}
+                  title={
+                    stockDistribution.length === 0
+                      ? "Finalizar sem distribuir peças (sem rastreio)"
+                      : "Finalizar e registrar com rastreio completo"
+                  }
                 >
                   {createMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
-                  Finalizar e Registrar
+                  {stockDistribution.length === 0 ? "Finalizar sem rastreio" : "Finalizar e Registrar"}
                 </Button>
               )}
             </div>
