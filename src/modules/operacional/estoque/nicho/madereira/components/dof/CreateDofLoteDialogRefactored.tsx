@@ -154,7 +154,7 @@ export function CreateDofLoteDialogRefactored({
     }
 
     // Target: Finalizacao (Index 3)
-    // Strict: Needs everything
+    // Strict: Needs basic info, documents and species. Distribution is OPTIONAL (com aviso de restrição).
     if (targetIndex === 3) {
       if (!isGeneralInfoComplete) {
          toast.error("Complete as informações básicas (Etapa 1) antes de finalizar.");
@@ -168,8 +168,8 @@ export function CreateDofLoteDialogRefactored({
          toast.error("Selecione a essência.");
          return;
       }
-      if (stockDistribution.length === 0 || !isDistributionValid) {
-         toast.error("Distribua o volume do DOF em produtos do estoque antes de finalizar.");
+      if (stockDistribution.length > 0 && !isDistributionValid) {
+         toast.error("A distribuição informada está inválida. Ajuste ou remova as peças antes de finalizar.");
          return;
       }
     }
