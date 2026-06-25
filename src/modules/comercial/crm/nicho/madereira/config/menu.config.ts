@@ -52,7 +52,15 @@ export const comercialMenuConfig: MenuItemConfig[] = [
         label: 'Indicadores',
         path: '/comercial/indicadores',
         description: 'Métricas e performance comercial',
-        show: true
+        // Esconder para Móveis — painel é exclusivo de Madeiras.
+        show: () => {
+          try {
+            const code = (localStorage.getItem('activeCompanyCode') || '').toUpperCase();
+            return code !== 'MOVEIS';
+          } catch {
+            return true;
+          }
+        }
       },
       {
         // Exclusivo Barão dos Móveis — a página guarda por nicho.

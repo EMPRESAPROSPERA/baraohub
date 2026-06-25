@@ -54,7 +54,11 @@ const MadeirasCommercialRoute = ({ legacy }: { legacy: ReactNode }) => {
     return <Pages.Comercial />;
   }
 
-  return <ModularLayout>{legacy}</ModularLayout>;
+  // Móveis (e qualquer outro nicho não-Madeiras): a tela legada de
+  // Indicadores/CRM (estilo MP Consórcio) não pode renderizar aqui.
+  // Mandar para a rota canônica de Móveis em Comercial.
+  void legacy;
+  return <Navigate to="/comercial/orcamentos" replace />;
 };
 
 export const AppShell = () => {

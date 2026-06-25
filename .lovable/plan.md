@@ -1,41 +1,63 @@
-## Objetivo
+## Diagnóstico
 
-Permitir o cadastro de carga DOF **sem distribuir as peças no estoque**, exibindo um aviso claro de que o lote ficará **sem rastreabilidade individual** e com **restrição de quantidade** (o saldo só será movimentado quando as peças forem cadastradas depois).
+A tela que aparece no print é o painel `src/modules/gestao/indicadores/nicho/madereira/pages/Indicadores.tsx` (KPIs "Mensagens Recebidas / Conversas / Chats sem Resposta / Fontes de Lead / Tempo de Resposta / Leads Ganhos / Leads Ativos…"). Apesar do título já ter sido tornado dinâmico ("Barão dos Móveis – Indicadores"), o conteúdo é o dashboard estilo MP Consórcio e não faz sentido para Móveis.
 
-Escopo cirúrgico: apenas o diálogo `CreateDofLoteDialogRefactored.tsx` do nicho Madeiras. Nenhuma alteração em banco, edge functions, RLS, hooks, schemas, ou no nicho Móveis.
+Pontos de entrada que ainda levam Móveis a essa tela:
 
-## Mudanças
+1. **Rota direta em `src/app/AppShell.tsx`** (linhas 130‑134): `/comercial/indicadores` está declarada antes do wildcard, e em `MadeirasCommercialRoute` (linhas 48‑58) **qualquer empresa que não seja Madeiras** cai no `legacy={<Pages.IndicadoresPage />}` — exatamente o painel da reclamação.
+2. **Item de menu em `src/modules/comercial/crm/nicho/madereira/config/menu.config.ts`** (linha 51‑56): item `comercial-indicadores` com `show: true`, visível para Móveis na sidebar.
+3. **Resquício MP Consórcio em `src/modules/gestao/indicadores/nicho/comercial/`**: pasta inteira (`IndicadoresComercialModule.tsx`, hooks, components) — **ninguém importa**, confirmado por `rg`. É lixo legado seguro de remover.
 
-**Arquivo único:** `src/modules/operacional/estoque/nicho/madereira/components/dof/CreateDofLoteDialogRefactored.tsx`
+Móveis também é o único nicho que cai em `MadeirasCommercialRoute` com `legacy = CRMPage` em `/comercial/crm`, mas o foco aqui é Indicadores conforme print.
 
-1. **Etapa 4 (Finalização) deixa de exigir distribuição**
-   - Remover o bloqueio `stockDistribution.length === 0` em `setActiveTab` (target index 3) e em `onSubmit`.
-   - O usuário pode ir para Finalização e enviar mesmo com `stockDistribution.length === 0`.
+## Mudanças (escopo cirúrgico — Móveis e código órfão)
 
-2. **Botão "Finalizar e Registrar"**
-   - Remover `stockDistribution.length === 0` da condição `disabled`.
-   - Quando não houver distribuição, alterar o rótulo para **"Finalizar sem rastreio"** e usar cor de aviso (âmbar) em vez de verde, deixando óbvio que é o caminho com restrição.
+### 1. `src/app/AppShell.tsx`
+Em `MadeirasCommercialRoute`, trocar o fallback legado por um redirect explícito quando a empresa não for Madeiras:
 
-3. **Aviso claro de restrição (novo bloco visual)**
-   - Em `renderDistribuicao()` e em `renderFinalizacao()`, quando `stockDistribution.length === 0`, exibir um `Alert` (cor âmbar) com texto:
-     > **Liberado com restrição de quantidade.** Você pode salvar este DOF sem distribuir as peças agora, mas o lote ficará **sem rastreabilidade individual** até que as peças sejam cadastradas. O volume total será registrado, porém o saldo por produto **só será movimentado depois** que as peças forem adicionadas em "Peças do Lote". Recomendado para registro emergencial; para rastreio completo, distribua agora.
+```text
+- if (isMadeirasCompany(...)) return <Pages.Comercial />;
+- return <ModularLayout>{legacy}</ModularLayout>;
++ if (isMadeirasCompany(...)) return <Pages.Comercial />;
++ // Móveis (e qualquer outro nicho não-Madeiras): não pode cair na
++ // página legada de Indicadores/CRM (estilo MP Consórcio).
++ return <Navigate to="/comercial/orcamentos" replace />;
+```
 
-4. **Indicador de etapas (`renderStepIndicator`)**
-   - Tornar a etapa "Finalização" alcançável sem distribuição: a regra `idx === 3` deixa de exigir `stockDistribution`, mantendo só `isGeneralInfoComplete && isDocumentsComplete && !!speciesId`.
+Resultado: `/comercial/indicadores` e `/comercial/crm` deixam de renderizar o painel para Móveis e mandam direto para Orçamentos (rota canônica de Móveis já definida em `Comercial.tsx`). Madeiras continua intacta.
 
-5. **Toast de sucesso diferenciado**
-   - Após `createMutation.mutateAsync`, se `stockDistribution.length === 0`, usar `toast.warning("Carga DOF registrada sem rastreio. Cadastre as peças depois para liberar o saldo por produto.")` em vez do `toast.success` atual.
+### 2. `src/modules/comercial/crm/nicho/madereira/config/menu.config.ts`
+Trocar `show: true` do item `comercial-indicadores` por uma função que esconde para Móveis lendo o `companyCode` ativo do `localStorage` (mesmo padrão usado no resto do app):
+
+```text
+show: () => {
+  try {
+    const code = (localStorage.getItem('activeCompanyCode') || '').toUpperCase();
+    return code !== 'MOVEIS';
+  } catch { return true; }
+}
+```
+
+Madeiras continua vendo o item; Móveis nunca vê a referência no menu lateral.
+
+### 3. Excluir resquício MP Consórcio (código morto)
+Remover a pasta inteira `src/modules/gestao/indicadores/nicho/comercial/` (verificado: zero imports em `src/`). Garante que o nome "MP Consórcio Indicadores" não possa mais ser referenciado por engano em refatores futuros.
+
+### 4. Limpar `src/core/hooks/usePrefetchRoute.ts`
+Manter o prefetch de `/comercial/indicadores` apenas se for Madeiras seria sobre-engenharia; deixar como está — o prefetch só dispara navegação real, e Móveis nunca chega na tela porque o redirect da etapa 1 intercepta. **Sem alteração.**
 
 ## Fora de escopo
 
-- **Banco, RLS, triggers, hooks (`useCreateDofLote`), schemas Zod** — não tocados. O backend já aceita `stockDistribution` opcional (o código atual passa `undefined` quando vazio).
-- **Móveis** — congelado, nenhuma mudança.
-- **Tabela de lotes, edição, exclusão, peças** — sem alteração.
-- **Etapas 1, 2 e 3** — continuam com as mesmas validações; só a transição para a 4 e o submit ficam mais permissivos.
+- Backend, RLS, edge functions, schema do banco, hooks de dados.
+- Página Madeiras de Indicadores (`nicho/madereira/pages/Indicadores.tsx`) — continua intacta, é o painel oficial de Madeiras.
+- Demais abas/rotas do Comercial Móveis (Orçamentos, Clientes, Configurações) — não tocadas.
+- Outros módulos (Financeiro, Operacional, RH, etc.).
 
 ## Validação
 
-- Build limpo (`tsgo`).
-- Fluxo manual no preview Madeiras:
-  - Preencher infos básicas + documentos, **pular distribuição**, ir para Finalização → aviso âmbar visível, botão "Finalizar sem rastreio" habilitado, submit grava o lote, toast de aviso aparece.
-  - Mesmo fluxo **com** distribuição → comportamento atual preservado (botão verde "Finalizar e Registrar", toast de sucesso).
+- Build (`tsgo`) limpo no arquivo `AppShell.tsx` e `menu.config.ts`.
+- Logado como Móveis:
+  - Sidebar não exibe mais o item "Indicadores" em Comercial.
+  - Digitar manualmente `/comercial/indicadores` redireciona para `/comercial/orcamentos`.
+  - Entrar em "Comercial" pela home abre direto Orçamentos (já era o comportamento esperado e agora sem janela de flash no painel legado).
+- Logado como Madeiras: nada muda — vê Indicadores no menu, navega normalmente, painel completo carrega.
