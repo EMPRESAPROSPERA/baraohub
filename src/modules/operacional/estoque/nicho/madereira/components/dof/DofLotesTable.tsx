@@ -8,7 +8,9 @@ import {
 } from '@/core/ui/library/table';
 import { Badge } from '@/core/ui/library/badge';
 import { Button } from '@/core/ui/library/button';
-import { Eye, FileText, Lock, MoreVertical, Pencil, ShieldAlert, Trash2, Unlock } from 'lucide-react';
+import { Eye, FileText, Lock, MoreVertical, Package, Pencil, ShieldAlert, Trash2, Unlock } from 'lucide-react';
+import { AddStockPiecesDialog } from './AddStockPiecesDialog';
+import { useQueryClient } from '@tanstack/react-query';
 import {
   DropdownMenu,
   DropdownMenuContent,
