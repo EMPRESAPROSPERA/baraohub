@@ -1,33 +1,25 @@
-## Causa-raiz
+## Objetivo
 
-`useCreateDofLote.ts` (linhas 66-68) lança erro client-side quando `stockDistribution` está vazio, mesmo após a UI ter sido habilitada para “Finalizar sem rastreio”. O hook nunca chega a chamar o Supabase, então o DOF não é cadastrado como pendente.
+Adicionar uma ação **"Incluir Produtos"** em cada DOF já cadastrado (especialmente os finalizados sem rastreio), permitindo abrir direto o cadastro de peças/produtos sem precisar entrar nos detalhes.
 
-Schema, RLS e view foram auditados e estão OK para o INSERT sem distribuição.
+## Escopo (cirúrgico — só Madeiras)
 
-## Correção cirúrgica (1 arquivo, escopo Madeiras)
+Hoje só dá pra incluir peças entrando em **Detalhes do DOF → seção Peças**. Para lotes registrados com "Finalizar sem rastreio" (saldo 0), o operador não vê de cara como adicionar produtos. Vou expor o fluxo direto na linha da tabela.
 
-**Arquivo:** `src/modules/operacional/estoque/nicho/madereira/hooks/useCreateDofLote.ts`
+## Mudanças
 
-1. Remover o `throw` das linhas 66-68 (`!stockDistribution?.length`).
-2. Garantir que, quando `stockDistribution` for vazio/undefined:
-   - O bloco de validação de volume balanceado (linhas 119-129) é pulado (já é condicional — manter).
-   - O bloco de criação de cargas/movimentações/saldos (a partir da linha 232) é pulado (já é condicional — manter).
-   - O lote é gravado com `current_quantity: 0` e `status: 'ativo'` (já é o default do `insertData`).
-3. Ajustar o `onSuccess` (linhas 442-447) para não exibir toast de sucesso “distribuído” quando 0 — o dialog já emite o `toast.warning` de “sem rastreio”, então basta não duplicar mensagens conflitantes (deixar o sucesso somente quando `distributed > 0`; quando = 0, não emitir toast aqui).
+### 1. `DofLotesTable.tsx` (Madeiras)
+- Importar `AddStockPiecesDialog` e ícone `Package`.
+- Adicionar estado local `loteToAddPieces`.
+- Acrescentar ação **"Incluir Produtos"** no `ModuleRowActions` de cada linha (acima de "Editar"), com ícone `Package`. Sempre disponível para lotes não bloqueados; destacada (label "Incluir Produtos ⚠") quando `currentQuantity === 0` (DOF sem rastreio).
+- Renderizar `<AddStockPiecesDialog lote={loteToAddPieces} open=... />` no fim do componente.
+- Invalidar `dof-lotes` e `dof-products` no `onOpenChange(false)` para o saldo/status recalcular automaticamente.
 
-## Não-objetivos (fora do escopo)
+### 2. Nada mais é alterado
+- `EditDofLoteDialog` continua só para editar metadados do DOF (número, espécie, fornecedor, quantidade inicial, preços, notas) — não vou misturar produtos lá.
+- `AddStockPiecesDialog` já existe e funciona (usado em `DofLotePiecesSection`) — só reaproveito.
+- Móveis: nada tocado (FREEZE respeitado — DOF é exclusivo de Madeiras).
 
-- Não mexer em schema, RLS, views ou triggers.
-- Não alterar a UI do dialog — o aviso âmbar, o botão “Finalizar sem rastreio” e o `toast.warning` pós-criação já estão corretos.
-- Não mexer em nada de Móveis (módulo congelado).
-- Não alterar `useUpdateDofLote`, `useDofPieces` ou demais hooks.
+## Resultado para o usuário
 
-## Validação após a correção
-
-1. Abrir “Registrar Nova Carga DOF” em Madeiras (`app.grupoobarao.com.br/produtos/estoque`).
-2. Preencher etapas 1 e 2, pular etapa 3 (Distribuição) sem adicionar peças.
-3. Etapa 4: clicar “Finalizar sem rastreio”.
-4. Conferir:
-   - Toast âmbar “Carga DOF registrada SEM rastreio…”
-   - `SELECT id, dof_number, current_quantity, status FROM mod_erp_stock_dof_lotes ORDER BY created_at DESC LIMIT 1;` deve mostrar o lote recém-criado com `current_quantity = 0` e `status = 'ativo'`.
-   - O lote aparece na listagem com saldo zero, pronto para receber peças depois em “Peças do Lote”.
+Na lista de DOF (Madeiras), no menu "…" de cada linha aparece **"Incluir Produtos"**. Clicando, abre o mesmo dialog de peças já usado nos detalhes, com o lote pré-selecionado. Ao salvar, o saldo do lote sobe e o status passa de "encerrado" (saldo 0) para "ativo" automaticamente.
