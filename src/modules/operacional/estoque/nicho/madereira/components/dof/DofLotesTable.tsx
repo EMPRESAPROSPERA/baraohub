@@ -126,6 +126,7 @@ const DofLoteActionsMenu = memo(({
   lote,
   onViewDetails,
   onEdit,
+  onAddPieces,
   onBlock,
   onUnlock,
   onDelete,
@@ -135,6 +136,7 @@ const DofLoteActionsMenu = memo(({
   lote: DofLote;
   onViewDetails?: (lote: DofLote) => void;
   onEdit?: (lote: DofLote) => void;
+  onAddPieces: (lote: DofLote) => void;
   onBlock: (id: string) => void;
   onUnlock: (id: string) => void;
   onDelete: (lote: DofLote) => void;
@@ -152,8 +154,16 @@ const DofLoteActionsMenu = memo(({
         ? 'ativo' 
         : 'encerrado';
   
+  const semRastreio = currentQuantity <= 0 && lote.status !== 'bloqueado';
+
   const actions: ModuleAction[] = [
     { id: 'view', onClick: (e) => { e.stopPropagation(); onViewDetails?.(lote); } },
+    ...(lote.status !== 'bloqueado' ? [{
+      id: 'add-pieces',
+      label: semRastreio ? 'Incluir Produtos (sem rastreio)' : 'Incluir Produtos',
+      icon: Package,
+      onClick: (e: React.MouseEvent) => { e.stopPropagation(); onAddPieces(lote); }
+    }] : []),
     { id: 'edit', onClick: (e) => { e.stopPropagation(); onEdit?.(lote); } },
     ...(calculatedStatus === 'ativo' ? [{
       id: 'block',
