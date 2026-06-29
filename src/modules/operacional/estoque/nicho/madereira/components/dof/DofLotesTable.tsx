@@ -8,7 +8,9 @@ import {
 } from '@/core/ui/library/table';
 import { Badge } from '@/core/ui/library/badge';
 import { Button } from '@/core/ui/library/button';
-import { Eye, FileText, Lock, MoreVertical, Pencil, ShieldAlert, Trash2, Unlock } from 'lucide-react';
+import { Eye, FileText, Lock, MoreVertical, Package, Pencil, ShieldAlert, Trash2, Unlock } from 'lucide-react';
+import { AddStockPiecesDialog } from './AddStockPiecesDialog';
+import { useQueryClient } from '@tanstack/react-query';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -124,6 +126,7 @@ const DofLoteActionsMenu = memo(({
   lote,
   onViewDetails,
   onEdit,
+  onAddPieces,
   onBlock,
   onUnlock,
   onDelete,
@@ -133,6 +136,7 @@ const DofLoteActionsMenu = memo(({
   lote: DofLote;
   onViewDetails?: (lote: DofLote) => void;
   onEdit?: (lote: DofLote) => void;
+  onAddPieces: (lote: DofLote) => void;
   onBlock: (id: string) => void;
   onUnlock: (id: string) => void;
   onDelete: (lote: DofLote) => void;
@@ -150,8 +154,16 @@ const DofLoteActionsMenu = memo(({
         ? 'ativo' 
         : 'encerrado';
   
+  const semRastreio = currentQuantity <= 0 && lote.status !== 'bloqueado';
+
   const actions: ModuleAction[] = [
     { id: 'view', onClick: (e) => { e.stopPropagation(); onViewDetails?.(lote); } },
+    ...(lote.status !== 'bloqueado' ? [{
+      id: 'add-pieces',
+      label: semRastreio ? 'Incluir Produtos (sem rastreio)' : 'Incluir Produtos',
+      icon: Package,
+      onClick: (e: React.MouseEvent) => { e.stopPropagation(); onAddPieces(lote); }
+    }] : []),
     { id: 'edit', onClick: (e) => { e.stopPropagation(); onEdit?.(lote); } },
     ...(calculatedStatus === 'ativo' ? [{
       id: 'block',
@@ -191,8 +203,10 @@ export function DofLotesTable({
   const { data: companyScope, isRealSuperAdmin } = useCompanyScope();
   const companyId = companyScope?.companyId || '';
   const deleteLote = useDeleteDofLote(companyId);
+  const queryClient = useQueryClient();
   const [loteToDelete, setLoteToDelete] = useState<DofLote | null>(null);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+  const [loteToAddPieces, setLoteToAddPieces] = useState<DofLote | null>(null);
   const [selectedIds, setSelectedIds] = useState<(string | number)[]>([]);
 
   const handleDeleteClick = (lote: DofLote) => {
@@ -274,6 +288,7 @@ export function DofLotesTable({
             lote={lote}
             onViewDetails={onViewDetails}
             onEdit={onEdit}
+            onAddPieces={setLoteToAddPieces}
             onBlock={(id) => blockLote.mutate(id)}
             onUnlock={(id) => unlockLote.mutate(id)}
             onDelete={handleDeleteClick}
@@ -348,6 +363,20 @@ export function DofLotesTable({
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {loteToAddPieces && (
+        <AddStockPiecesDialog
+          lote={loteToAddPieces}
+          open={!!loteToAddPieces}
+          onOpenChange={(open) => {
+            if (!open) {
+              setLoteToAddPieces(null);
+              queryClient.invalidateQueries({ queryKey: ['dof-lotes'] });
+              queryClient.invalidateQueries({ queryKey: ['dof-products'] });
+            }
+          }}
+        />
+      )}
     </>
   );
 }
