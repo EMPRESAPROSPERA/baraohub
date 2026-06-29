@@ -363,6 +363,20 @@ export function DofLotesTable({
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {loteToAddPieces && (
+        <AddStockPiecesDialog
+          lote={loteToAddPieces}
+          open={!!loteToAddPieces}
+          onOpenChange={(open) => {
+            if (!open) {
+              setLoteToAddPieces(null);
+              queryClient.invalidateQueries({ queryKey: ['dof-lotes'] });
+              queryClient.invalidateQueries({ queryKey: ['dof-products'] });
+            }
+          }}
+        />
+      )}
     </>
   );
 }
