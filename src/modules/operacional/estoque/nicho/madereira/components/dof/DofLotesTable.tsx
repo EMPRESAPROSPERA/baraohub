@@ -288,6 +288,7 @@ export function DofLotesTable({
             lote={lote}
             onViewDetails={onViewDetails}
             onEdit={onEdit}
+            onAddPieces={setLoteToAddPieces}
             onBlock={(id) => blockLote.mutate(id)}
             onUnlock={(id) => unlockLote.mutate(id)}
             onDelete={handleDeleteClick}
