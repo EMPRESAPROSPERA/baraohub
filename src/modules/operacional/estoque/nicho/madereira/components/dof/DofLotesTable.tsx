@@ -203,8 +203,10 @@ export function DofLotesTable({
   const { data: companyScope, isRealSuperAdmin } = useCompanyScope();
   const companyId = companyScope?.companyId || '';
   const deleteLote = useDeleteDofLote(companyId);
+  const queryClient = useQueryClient();
   const [loteToDelete, setLoteToDelete] = useState<DofLote | null>(null);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+  const [loteToAddPieces, setLoteToAddPieces] = useState<DofLote | null>(null);
   const [selectedIds, setSelectedIds] = useState<(string | number)[]>([]);
 
   const handleDeleteClick = (lote: DofLote) => {
