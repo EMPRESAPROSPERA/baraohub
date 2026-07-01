@@ -75,6 +75,37 @@ export const CredentialsMonitorPanel = ({ companyId }: CredentialsMonitorPanelPr
     },
   });
 
+  // Diagnóstico: enviar e-mail de teste para o próprio admin logado
+  const testEmailMutation = useMutation({
+    mutationFn: async () => {
+      const { data: userData, error: userErr } = await supabase.auth.getUser();
+      if (userErr || !userData?.user?.email) {
+        throw new Error("Não foi possível obter o e-mail do usuário logado.");
+      }
+      const started = Date.now();
+      const { data, error } = await supabase.functions.invoke(
+        "resend-employee-credentials",
+        { body: { email: userData.user.email } },
+      );
+      if (error) throw error;
+      if (!data?.success) throw new Error(data?.error || "Falha no envio de teste");
+      return { ...data, elapsedMs: Date.now() - started, target: userData.user.email };
+    },
+    onSuccess: (data) => {
+      toast({
+        title: "E-mail de teste enviado",
+        description: `Destino: ${data.target} · ação: ${data.action ?? "recovered"} · ${data.elapsedMs}ms. Verifique a caixa de entrada e spam.`,
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Falha no teste de envio",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
   const getStatusBadge = (status: string) => {
     const statusConfig = {
       sent: { label: "Enviado", variant: "default" as const, icon: Mail },
