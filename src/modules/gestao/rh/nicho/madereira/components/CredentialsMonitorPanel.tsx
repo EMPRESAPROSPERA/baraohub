@@ -175,14 +175,26 @@ export const CredentialsMonitorPanel = ({ companyId }: CredentialsMonitorPanelPr
 
       {/* Lista de Emails */}
       <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Mail className="w-5 h-5" />
-            Histórico de Envios de Credenciais
-          </CardTitle>
-          <CardDescription>
-            Acompanhe o status dos emails enviados aos funcionários
-          </CardDescription>
+        <CardHeader className="flex flex-row items-start justify-between gap-4">
+          <div>
+            <CardTitle className="flex items-center gap-2">
+              <Mail className="w-5 h-5" />
+              Histórico de Envios de Credenciais
+            </CardTitle>
+            <CardDescription>
+              Acompanhe o status dos emails enviados aos funcionários
+            </CardDescription>
+          </div>
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => testEmailMutation.mutate()}
+            disabled={testEmailMutation.isPending}
+            title="Envia um e-mail de teste para o admin logado para validar SMTP/Resend"
+          >
+            <Send className="w-4 h-4 mr-2" />
+            {testEmailMutation.isPending ? "Enviando..." : "Testar envio p/ mim"}
+          </Button>
         </CardHeader>
         <CardContent>
           {isLoading ? (
