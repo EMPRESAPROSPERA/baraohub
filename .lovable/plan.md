@@ -1,57 +1,85 @@
 
-## Decisão: solução definitiva e automática (escopo estrito Barão dos Móveis)
+# Card "Missão 550 – Indicadores do Grupo"
 
-Análise confirmada no banco: hoje "converter em pedido" no Móveis **é** marcar o orçamento como `status='won'` (nenhum orçamento de Móveis usa `order_number`/`converted_at`). Portanto o gatilho correto e definitivo é `won`.
+Card único e compartilhado, exibido na Home de **Barão das Madeiras** (verde) e **Barão dos Móveis** (azul). Mesma fonte de dados, mesma lógica, apenas o accent de cor muda.
 
-Uma única migration no banco, **sem tocar em uma linha de código** de Móveis, Madeiras, frontend ou edge function.
+## 1. Modelo de dados (novo schema `mod_group_goals`)
 
-## O que a migration faz
+Isolado — não toca schema de Móveis (congelado) nem de Madeiras.
 
-**1) Função `mod_finance.fn_quote_won_to_cash_entry()` + trigger `AFTER INSERT OR UPDATE OF status` em `mod_crm.mod_crm_quotes`**
+**`mod_group_goals.missions`** — configuração mensal
+- `year_month` (date, dia 1 do mês, único)
+- `target_madeiras` numeric (default 350000)
+- `target_moveis` numeric (default 200000)
+- `target_total` numeric generated (soma)
+- `created_by`, timestamps
 
-Regras da função (nesta ordem, com early-return):
-- Se `hub_company_id <> Barão dos Móveis` → sai. **Madeiras nunca é afetada.**
-- Se `NEW.status <> 'won'` → sai.
-- Se `TG_OP='UPDATE' AND OLD.status='won'` → sai (evita re-inserção em edições posteriores do orçamento já ganho).
-- Se `COALESCE(amount_net, amount_total, 0) <= 0` → sai.
-- Insere em `mod_finance.cash_entries`:
-  - `hub_company_id = NEW.hub_company_id`
-  - `date = CURRENT_DATE`
-  - `type = 'receita'`
-  - `status = 'pendente'`
-  - `amount = COALESCE(amount_net, amount_total)`
-  - `account = 'Venda - Orçamento #' || quote_number`
-  - `source_ref = 'quote:' || NEW.id`
-  - `customer_supplier_id = NEW.customer_id`
-  - `description = 'Lançamento automático — orçamento ganho'`
-- `ON CONFLICT (hub_company_id, source_ref) DO NOTHING` (índice único já existe) → **nunca duplica**, inclusive protege os dois lançamentos que já inseri manualmente hoje (R$ 3.000 e R$ 12.000).
+Seed automático: função `ensure_current_mission()` cria linha do mês corrente se não existir, com os defaults do doc.
 
-**2) Backfill idempotente (uma vez, na própria migration)**
+**`mod_group_goals.entries`** — lançamentos que somam à meta
+- `hub_company_id` (Madeiras ou Móveis)
+- `year_month` (date)
+- `amount` numeric > 0
+- `source` enum: `quote_won` | `cash_entry` | `manual`
+- `source_ref` text — chave de deduplicação:
+  - `quote:<uuid>` para orçamento ganho
+  - `cash:<uuid>` para receita do financeiro
+  - `manual:<uuid>` para lançamento manual (uuid gerado)
+- `description` text
+- `entry_date` date (default hoje) — usado para agrupar no mês
+- `created_by` uuid, `created_at`
+- **UNIQUE (hub_company_id, source_ref)** → dedup absoluto
 
-`INSERT ... SELECT` de todos os orçamentos de Móveis com `status='won'` que **ainda não têm** um `cash_entries.source_ref = 'quote:<id>'` correspondente, aplicando as mesmas regras (valor > 0, mesmo `account`, mesmo `source_ref`). Assim tudo que já foi ganho e ficou órfão entra no financeiro como `pendente`, sem duplicar nada que já exista.
+## 2. Alimentação automática (sem duplicar)
 
-**3) Segurança**
+Dois triggers idempotentes, escopo restrito às duas empresas do grupo:
 
-- Função `SECURITY DEFINER` com `search_path = mod_finance, mod_crm, public` fixo.
-- Guard de empresa é a **primeira** instrução da função.
-- Nenhuma alteração em RLS, grants, views ou tabelas existentes.
-- Nenhum arquivo do repositório é modificado.
+**a) `trg_group_goal_from_quote_won`** em `mod_crm.mod_crm_quotes`
+- Dispara quando status vira `won`.
+- Insere `entries` com `source='quote_won'`, `source_ref='quote:<uuid>'`, `amount = quote.total`.
+- `ON CONFLICT (hub_company_id, source_ref) DO NOTHING`.
 
-## Reversível
+**b) `trg_group_goal_from_cash_entry`** em `mod_finance.cash_entries`
+- Dispara após INSERT/UPDATE quando `type='receita'` e `status IN ('pago','conciliado')`.
+- Insere `entries` com `source='cash_entry'`, `source_ref='cash:<uuid>'`.
+- Se a cash_entry já veio de um quote won (source_ref começa com `quote:`), o INSERT vira `source_ref='quote:<uuid>'` — colide com o do trigger (a), **DO NOTHING**, sem duplicar.
+- Isso satisfaz a regra "ambos, deduplicando por source_ref".
 
-Se algo der errado: `DROP TRIGGER trg_quote_won_to_cash_entry ON mod_crm.mod_crm_quotes;` volta ao comportamento manual atual. Os lançamentos criados ficam (ou podem ser apagados por `source_ref LIKE 'quote:%'`).
+**Backfill inicial** roda uma vez para popular o mês corrente com o que já existe (won + receitas do mês), respeitando o mesmo unique.
 
-## O que NÃO muda (garantias de escopo)
+## 3. Lançamento manual
 
-- Madeiras: nada. Guard na primeira linha da função bloqueia.
-- Código de Móveis (congelado): nada é tocado.
-- Frontend, edge functions, RLS, grants, hooks React: nada é tocado.
-- Ordens de produção e estoque de Móveis: nada é tocado (continuam como estão hoje).
+- Qualquer usuário autenticado da empresa pode lançar (política RLS: `hub_company_id = current company do usuário`).
+- Campos: valor, descrição (obrigatória), data (default hoje).
+- Gera `source='manual'`, `source_ref='manual:<uuid_novo>'` — nunca colide.
+- Autor gravado em `created_by` para auditoria.
+- Edição/remoção: só o autor ou admin/manager (RLS separada).
 
-## Comportamento final para o usuário
+## 4. UI — card na Home
 
-- Toda vez que um orçamento de Móveis for marcado como **Ganho**, aparece **automaticamente** um lançamento **pendente de receita** no Financeiro (Móveis), pronto para conciliação com os pagamentos parciais que entram pelo extrato.
-- Os dois pedidos de hoje já estão lá (via inserção manual anterior) — o backfill os detecta como existentes pelo `source_ref` e não duplica.
-- Pedidos "won" antigos que ficaram órfãos entram no Financeiro em uma única passada.
+Um único componente `MissaoGrupoCard` renderizado nas duas Homes. Detecta `businessType` só para escolher o accent (verde Madeiras / azul Móveis) e o destaque da "minha empresa".
 
-Se aprovar, aplico exatamente esta migration.
+Conteúdo (respondendo "% do grupo + ambas empresas"):
+- **Topo:** "Missão 550 – <mês/ano>" + barra de progresso consolidada + `52% • R$ 286.000 / R$ 550.000 • faltam R$ 264.000`.
+- **Duas mini-barras** lado a lado:
+  - Madeiras: `R$ 210.000 / R$ 350.000 (60%)` — sempre verde.
+  - Móveis: `R$ 110.000 / R$ 200.000 (55%)` — sempre azul.
+  - A da empresa atual fica destacada (borda/sombra).
+- **Rodapé:** botão `+ Lançamento manual` (abre dialog) e link `Ver histórico` (dialog com meses anteriores + lista de entries do mês, filtrável por origem).
+
+Query única `useMissaoGrupo(yearMonth)` via React Query, invalida em INSERT no `entries` (realtime opcional; MVP: refetch on focus + após mutation).
+
+## 5. Escopo e segurança
+
+- **Móveis continua congelado**: nenhum arquivo do nicho é tocado. O trigger lê `mod_crm_quotes` (evento DB) sem alterar código de Móveis. O card é montado no `_base` da Home, que os dois nichos já consomem.
+- Novo schema isolado com RLS por `hub_company_id` (mesma política dos outros módulos de grupo).
+- GRANTs completos para `authenticated` e `service_role` na criação.
+
+## 6. Entregáveis (build mode)
+
+1. Migração: schema `mod_group_goals`, 2 tabelas, unique constraints, RLS+GRANTs, função `ensure_current_mission()`, 2 triggers, backfill do mês corrente.
+2. Hook `src/modules/plataforma/home/_base/hooks/useMissaoGrupo.ts`.
+3. Componente `src/modules/plataforma/home/_base/components/dashboard/MissaoGrupoCard.tsx` + `ManualEntryDialog.tsx` + `HistoricoDialog.tsx`.
+4. Inserção do card em `Home.tsx` (uma linha, dentro do grid existente — sem refator de layout).
+
+Nenhum outro arquivo é modificado. Sem alteração em rotas, menu ou módulos existentes.
