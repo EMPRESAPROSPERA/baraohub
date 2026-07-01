@@ -47,6 +47,7 @@ import { COMPANY_CODES } from "@/core/constants/companies";
 import { MadeirasHelpActions } from "@/modules/plataforma/home/_base/components/MadeirasHelpActions";
 import { MoveisHelpActions } from "@/modules/plataforma/home/_base/components/MoveisHelpActions";
 import { NoCompanyAccess } from "@/core/ui/components/NoCompanyAccess";
+import { MissaoGrupoCard } from "@/modules/plataforma/home/_base/components/dashboard/MissaoGrupoCard";
 
 const Dashboard = () => {
   const { data: userProfile } = useUserProfile();
