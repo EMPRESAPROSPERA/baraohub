@@ -509,6 +509,9 @@ const Dashboard = () => {
           </div>
         </div>
 
+        {/* Missão 550 — Indicadores do Grupo */}
+        <MissaoGrupoCard currentCompanyId={companyId} />
+
         {/* Key Metrics */}
         <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
           <Card className="glass-card border-l-4 border-l-green-500">
