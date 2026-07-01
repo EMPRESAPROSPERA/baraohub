@@ -13,6 +13,8 @@ import { useMadeirasParaDof } from '@/modules/operacional/estoque/nicho/madereir
 import { useSuppliers } from '../../hooks/useSuppliers';
 import { COLOR_TAGS } from '../../types/dof.types';
 import { format } from 'date-fns';
+import { DofLotePiecesSection } from './DofLotePiecesSection';
+import { Separator } from '@/core/ui/library/separator';
 
 interface EditDofLoteDialogProps {
   open: boolean;
