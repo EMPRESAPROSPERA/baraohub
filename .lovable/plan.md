@@ -1,71 +1,62 @@
-# Plano: Auditoria e estabilização do fluxo de convite por e-mail (RH)
+## Situação real no banco (auditada agora)
 
-## Diagnóstico até agora
+| Verificação | Resultado |
+|---|---|
+| Duplicatas em `mod_finance.transactions` por `(hub_company_id, source_ref)` | **113 grupos, 565 linhas excedentes** |
+| Duplicatas em `mod_finance.cash_entries` por `(hub_company_id, source_ref)` | 0 |
+| Sobreposição entre `transactions` e `cash_entries` (mesmo `source_ref`) | 0 |
+| Linhas Móveis em `transactions` (todas com `source_ref`) | 1.228 |
 
-O fluxo de convite RH usa a mesma função `create-employee-user` para Móveis e Madeiras. Em produção, usuários cadastrados em Móveis relatam não receber o e-mail. Não há logs recentes das edge functions `create-employee-user` nem `resend-employee-credentials`, o que sugere que:
+Ou seja: o operador re-importou o mesmo extrato várias vezes, mas como estava indo para uma tabela que ninguém lê, o problema ficou invisível. Se eu simplesmente migrasse tudo, jogaria essas 565 duplicatas dentro dos Lançamentos.
 
-1. Ou o botão “Salvar/Reenviar” não está chegando na função (falha no front),
-2. Ou o SMTP customizado (Resend) está aceitando mas o domínio remetente/API key não está entregando (bounce silencioso, rate limit ou sender não verificado).
+## Plano cirúrgico — em 4 passos, com dedup ANTES do release
 
-Também detectei um ponto frágil:
-- `create-employee-user` chama `inviteUserByEmail(email, { redirectTo: '/reset-password' })`. Se o usuário já existia em `auth.users` (comum quando o cadastro é retentado), a função cai no ramo de `resetPasswordForEmail` — que usa outro template. O operador pensa que “enviou convite”, mas o e-mail que sai é o de **Reset Password**, cujo template pode estar desativado ou não configurado no Supabase.
-- Não há telemetria pós-envio: a função não persiste sucesso/erro do envio real (o `inviteUserByEmail` retorna sucesso mesmo se o SMTP falhar posteriormente na entrega).
+### 1. Índice único preventivo (migration)
+`CREATE UNIQUE INDEX CONCURRENTLY IF NOT EXISTS ux_cash_entries_company_source_ref ON mod_finance.cash_entries (hub_company_id, source_ref) WHERE source_ref IS NOT NULL;`
+Blindagem permanente: nenhum futuro re-import consegue duplicar por `source_ref`.
 
-## Objetivo
+### 2. Backfill deduplicado (insert tool)
+```sql
+INSERT INTO mod_finance.cash_entries
+  (id, hub_company_id, hub_unit_id, date, type, account, amount, source_ref,
+   description, chart_account_id, cost_center_id, bank_account_id,
+   payment_method_id, customer_supplier_id, payment_date, status,
+   document_number, created_at, updated_at)
+SELECT DISTINCT ON (t.hub_company_id, t.source_ref)
+  gen_random_uuid(), t.hub_company_id, t.hub_unit_id, t.date, t.type, t.account,
+  t.amount, t.source_ref, t.description, t.chart_account_id, t.cost_center_id,
+  t.bank_account_id, t.payment_method_id, t.customer_supplier_id, t.payment_date,
+  COALESCE(t.status,'pendente'), t.document_number, t.created_at, now()
+FROM mod_finance.transactions t
+WHERE t.source_ref IS NOT NULL
+ORDER BY t.hub_company_id, t.source_ref, t.created_at DESC
+ON CONFLICT (hub_company_id, source_ref) WHERE source_ref IS NOT NULL DO NOTHING;
+```
+- `DISTINCT ON` mantém 1 linha por `(company, source_ref)` — a mais recente.
+- `ON CONFLICT` garante idempotência do próprio backfill.
+- Resultado esperado: **1.228 − 565 = 663 linhas** entrando em `cash_entries` (das quais ~226 são as do import de 30/06 dos Móveis).
 
-Auditar o fluxo ponta-a-ponta, testar em produção com um endereço controlado, e liberar somente após validação de entrega efetiva do e-mail — sem alterar nada de Madeiras nem do congelamento de Móveis além do estritamente necessário no fluxo de convite.
+### 3. Corrigir a edge function `supabase/functions/finance-import-batch/index.ts`
+- Trocar `.from('transactions')` → `.from('cash_entries')` (schema `mod_finance`, via view/RPC como o resto do módulo faz).
+- Manter validação de JWT e checagem de acesso ao `hub_company_id`.
+- Trocar a estratégia de upsert para respeitar o novo índice único: `.upsert(rows, { onConflict: 'hub_company_id,source_ref', ignoreDuplicates: true })` — assim, se o mesmo extrato for reimportado, nada duplica.
+- Retornar contagem separada de `inserted` vs `skipped_duplicates` no response para o toast do frontend informar "X novos, Y já existiam".
 
-## Escopo (cirúrgico)
+### 4. Verificação antes de liberar para o usuário
+Consultas de sanity que rodo antes de anunciar o release:
+- `cash_entries` Móveis deve subir de 561 → **~1.224** (561 + 663 backfill).
+- Zero duplicatas por `(hub_company_id, source_ref)` em `cash_entries`.
+- Import de 30/06 (226 linhas) visível no ranger de datas 01/06–16/06 na aba Lançamentos.
 
-Somente as duas edge functions de convite e um painel de diagnóstico no RH. **Não** mexer em UI de Móveis, schemas, RLS ou lógica de negócio.
+## Fora de escopo (não vou tocar)
+- Não deleto `mod_finance.transactions` — fica como backup até você validar visualmente (pode ser removida em migração futura).
+- Não altero UI de Móveis nem de Madeiras.
+- Não mexo no limite de 500 linhas do `useCashEntries` (assunto separado).
 
-## Etapas
+## Riscos e mitigações
+- **Móveis congelado**: você já autorizou a quebra cirúrgica; toda a mudança é servidor (edge function + índice + backfill) — nenhum arquivo de UI de Móveis é tocado.
+- **Impacto em Madeiras**: positivo — o mesmo bug afeta Madeiras hoje; o backfill dedupa e resgata históricos das duas empresas.
+- **Rollback**: `transactions` intacta; basta reverter a edge function.
 
-### 1. Auditoria de configuração (sem código)
-- Confirmar em Supabase Auth → Emails:
-  - SMTP: host `smtp.resend.com`, user `resend`, senha = API Key, sender = `no-reply@grupoobarao.com.br` (ou o domínio verificado no Resend).
-  - Templates **Invite user** e **Reset Password** ambos ativos com `{{ .ConfirmationURL }}`.
-  - `Site URL` e `Redirect URLs` incluem `https://app.grupoobarao.com.br`.
-- Confirmar em Resend: domínio `grupoobarao.com.br` com status **Verified** (SPF/DKIM/DMARC verdes) e API key com escopo `Sending access`.
-
-### 2. Instrumentação nas edge functions
-- Em `create-employee-user`:
-  - Registrar em `console.log` estruturado: `{ action: 'invite'|'recover', email, userId, redirectTo, source: 'moveis'|'madereira', ts }`.
-  - Retornar no response `action` (`invited` ou `recovered`) para o front saber qual template foi disparado.
-- Em `resend-employee-credentials`:
-  - Log estruturado idêntico + retornar `action: 'recover'`.
-- Zero mudanças na assinatura pública nem na lógica de vínculo de empresa.
-
-### 3. Correção cirúrgica de comportamento
-- Quando o usuário já existe **e nunca fez login** (`last_sign_in_at` nulo em `auth.users`), reenviar como **invite** (chamando `admin.generateLink({ type: 'invite' })` + envio pelo próprio Supabase) em vez de `resetPasswordForEmail`. Isso resolve o caso “cadastrei duas vezes e o e-mail vira reset”.
-- Fallback para reset apenas quando o usuário já tiver logado alguma vez.
-
-### 4. Painel de diagnóstico no RH (Móveis e Madeiras, mesma tela)
-- Botão “Testar envio para meu e-mail” dentro do card **Credenciais** que:
-  - Chama `resend-employee-credentials` com o e-mail do admin logado.
-  - Mostra o `action` retornado + timestamp.
-  - Link direto para os logs da edge function (Supabase dashboard).
-- Botão “Verificar status de convite” em cada linha da lista de funcionários: mostra `has_password`, `email_confirmed_at`, `last_sign_in_at`, `last_invite_sent_at` (via view read-only já existente `vw_core_profiles` + `auth.users` através de RPC read-only).
-
-### 5. Teste em produção (validado antes de liberar)
-1. Configurar um alias de e-mail controlado (ex.: `qa+moveis@grupoobarao.com.br`).
-2. Cadastrar como funcionário em Móveis → verificar recebimento + link válido + reset de senha completo.
-3. Repetir cadastro (usuário já existe) → validar que dispara invite, não recover.
-4. Cadastrar em Madeiras com outro alias → validar isolamento.
-5. Clicar “Reenviar” em ambos os casos → validar recebimento.
-6. Só liberar após checklist verde.
-
-## Fora de escopo
-- Qualquer mudança visual/lógica em Móveis fora do card Credenciais.
-- Mudanças em Madeiras além da mesma função compartilhada.
-- Refatoração do sistema de roles / RLS.
-
-## Riscos e mitigação
-- **Rate limit Resend em produção**: já em SMTP customizado; monitorar via logs após teste.
-- **Sender não verificado**: bloqueia entrega silenciosa; validado na etapa 1 antes de qualquer código.
-- **Template Invite desativado no Supabase**: validado na etapa 1.
-
-## Entrega
-- 2 edge functions atualizadas (log + fallback invite/recover corrigido) e redeploy.
-- Painel de diagnóstico no card Credenciais do RH.
-- Checklist de teste executado com prints/logs anexados na resposta final.
+## Confirmação que preciso de você
+Autoriza executar exatamente os 4 passos acima (índice único + backfill dedup + edge function apontando para `cash_entries` com `onConflict` + verificação)?
