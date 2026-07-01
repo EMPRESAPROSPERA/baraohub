@@ -77,7 +77,7 @@ Deno.serve(async (req) => {
     const payloads: ImportPayload[] = Array.isArray(body?.payloads) ? body.payloads : [];
     if (payloads.length === 0) {
       return new Response(
-        JSON.stringify({ inserted: 0, failed: 0, errors: [] } as ImportResult),
+        JSON.stringify({ inserted: 0, skipped_duplicates: 0, failed: 0, errors: [] } as ImportResult),
         { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
