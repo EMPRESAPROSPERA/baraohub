@@ -27,6 +27,7 @@ import { ScrollArea } from '@/core/ui/library/scroll-area';
 import { ModuleDataToolbar } from "@/core/ui/Layout/module-ui/ModuleDataToolbar";
 import { DofLotesTable } from './DofLotesTable';
 import { DofLoteDetailsDialog } from './DofLoteDetailsDialog';
+import { EditDofLoteDialog } from './EditDofLoteDialog';
 import { useDofLotes } from '../../hooks/useDofLotes';
 import { useCompanyScope } from '@/core/hooks/useCompanyScope';
 import { COLOR_TAGS, DOF_STATUS_LABELS } from '../../types/dof.types';
