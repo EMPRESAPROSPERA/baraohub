@@ -47,6 +47,7 @@ import { COMPANY_CODES } from "@/core/constants/companies";
 import { MadeirasHelpActions } from "@/modules/plataforma/home/_base/components/MadeirasHelpActions";
 import { MoveisHelpActions } from "@/modules/plataforma/home/_base/components/MoveisHelpActions";
 import { NoCompanyAccess } from "@/core/ui/components/NoCompanyAccess";
+import { MissaoGrupoCard } from "@/modules/plataforma/home/_base/components/dashboard/MissaoGrupoCard";
 
 const Dashboard = () => {
   const { data: userProfile } = useUserProfile();
@@ -508,6 +509,9 @@ const Dashboard = () => {
             </div>
           </div>
         </div>
+
+        {/* Missão 550 — Indicadores do Grupo */}
+        <MissaoGrupoCard currentCompanyId={companyId} />
 
         {/* Key Metrics */}
         <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
