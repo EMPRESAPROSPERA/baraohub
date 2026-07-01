@@ -1,12 +1,14 @@
 /**
  * finance-import-batch
- * Insere lotes de transações financeiras direto em mod_finance.transactions
- * usando service_role, contornando a limitação da view não-atualizável.
+ * Insere lotes de transações financeiras direto em mod_finance.cash_entries
+ * (tabela lida pela view vw_mod_finance_transactions e por todos os hooks
+ * de Lançamentos / Fluxo de Caixa / DRE) usando service_role.
  *
  * Segurança:
  * - valida JWT do usuário via getClaims()
  * - verifica que o usuário tem acesso ao hub_company_id (core.core_user_companies ou superadmin/admin)
- * - cada payload é validado individualmente
+ * - deduplica por (hub_company_id, source_ref) usando o índice único ux_cash_entries_company_source_ref
+ * - respostas incluem `inserted`, `skipped_duplicates` e `failed` para o toast do frontend
  */
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.57.4';
 
