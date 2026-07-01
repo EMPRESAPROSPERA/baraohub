@@ -13,6 +13,8 @@ import { useMadeirasParaDof } from '@/modules/operacional/estoque/nicho/madereir
 import { useSuppliers } from '../../hooks/useSuppliers';
 import { COLOR_TAGS } from '../../types/dof.types';
 import { format } from 'date-fns';
+import { DofLotePiecesSection } from './DofLotePiecesSection';
+import { Separator } from '@/core/ui/library/separator';
 
 interface EditDofLoteDialogProps {
   open: boolean;
@@ -65,7 +67,7 @@ export function EditDofLoteDialog({ open, onOpenChange, lote }: EditDofLoteDialo
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+      <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Editar DOF</DialogTitle>
         </DialogHeader>
@@ -240,6 +242,11 @@ export function EditDofLoteDialog({ open, onOpenChange, lote }: EditDofLoteDialo
                 </FormItem>
               )}
             />
+
+            <Separator className="my-2" />
+
+            {/* Produtos vinculados a este DOF (peças) */}
+            <DofLotePiecesSection lote={lote as any} />
 
             <div className="flex justify-end gap-2 pt-4">
               <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>

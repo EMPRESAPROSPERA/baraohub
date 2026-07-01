@@ -27,6 +27,7 @@ import { ScrollArea } from '@/core/ui/library/scroll-area';
 import { ModuleDataToolbar } from "@/core/ui/Layout/module-ui/ModuleDataToolbar";
 import { DofLotesTable } from './DofLotesTable';
 import { DofLoteDetailsDialog } from './DofLoteDetailsDialog';
+import { EditDofLoteDialog } from './EditDofLoteDialog';
 import { useDofLotes } from '../../hooks/useDofLotes';
 import { useCompanyScope } from '@/core/hooks/useCompanyScope';
 import { COLOR_TAGS, DOF_STATUS_LABELS } from '../../types/dof.types';
@@ -40,6 +41,7 @@ export function DofLotesPage({ onOpenDofDialog }: DofLotesPageProps) {
   const [filters, setFilters] = useState<DofLoteFilters>({});
   const [selectedLote, setSelectedLote] = useState<DofLote | null>(null);
   const [showDetails, setShowDetails] = useState(false);
+  const [loteToEdit, setLoteToEdit] = useState<DofLote | null>(null);
   const [isFiltersOpen, setIsFiltersOpen] = useState(false);
   const [pageSize, setPageSize] = useState(50);
   const [page, setPage] = useState(1);
@@ -231,7 +233,7 @@ export function DofLotesPage({ onOpenDofDialog }: DofLotesPageProps) {
               <DofLotesTable
                   lotes={filteredLotes}
                   onViewDetails={handleViewDetails}
-                  onEdit={handleViewDetails}
+                  onEdit={setLoteToEdit}
                   isLoading={isLoading}
                   page={page}
                   pageSize={pageSize}
@@ -249,6 +251,21 @@ export function DofLotesPage({ onOpenDofDialog }: DofLotesPageProps) {
           lote={selectedLote}
           open={showDetails}
           onOpenChange={setShowDetails}
+        />
+      )}
+
+      {loteToEdit && (
+        <EditDofLoteDialog
+          open={!!loteToEdit}
+          onOpenChange={(open) => {
+            if (!open) {
+              setLoteToEdit(null);
+              queryClient.invalidateQueries({ queryKey: ['dof-lotes'] });
+              queryClient.invalidateQueries({ queryKey: ['dof-products'] });
+              queryClient.invalidateQueries({ queryKey: ['dof-pieces'] });
+            }
+          }}
+          lote={loteToEdit}
         />
       )}
     </div>
