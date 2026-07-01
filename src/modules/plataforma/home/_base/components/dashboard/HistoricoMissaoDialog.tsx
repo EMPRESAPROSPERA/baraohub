@@ -29,7 +29,6 @@ const sourceLabel: Record<string, string> = {
 export const HistoricoMissaoDialog = ({ open, onOpenChange }: Props) => {
   const { data, isLoading } = useMissaoGrupo();
   const del = useDeleteManualEntry();
-  const { toast } = useToast();
 
   const rows = data?.entries ?? [];
 
@@ -37,13 +36,9 @@ export const HistoricoMissaoDialog = ({ open, onOpenChange }: Props) => {
     if (!confirm("Excluir este lançamento manual?")) return;
     try {
       await del.mutateAsync(id);
-      toast({ title: "Lançamento removido" });
+      toast.success("Lançamento removido");
     } catch (e: any) {
-      toast({
-        title: "Erro ao remover",
-        description: e?.message,
-        variant: "destructive",
-      });
+      toast.error("Erro ao remover", { description: e?.message });
     }
   };
 
