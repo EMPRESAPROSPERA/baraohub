@@ -34,7 +34,7 @@ export const ManualEntryDialog = ({
   onOpenChange,
   defaultCompanyId,
 }: Props) => {
-  const { toast } = useToast();
+  
   const create = useCreateManualEntry();
   const [companyId, setCompanyId] = useState(defaultCompanyId);
   const [amount, setAmount] = useState("");
@@ -73,7 +73,7 @@ export const ManualEntryDialog = ({
         description: description.trim(),
         entry_date: entryDate,
       });
-      toast({ title: "Lançamento registrado na Missão 550" });
+      toast.success("Lançamento registrado na Missão 550");
       reset();
       onOpenChange(false);
     } catch (e: any) {
