@@ -17,7 +17,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/core/ui/library/select";
-import { useToast } from "@/core/hooks/use-toast";
+import { toast } from "sonner";
 import { COMPANY_IDS } from "@/core/constants/companies";
 import { useCreateManualEntry } from "@/modules/plataforma/home/_base/hooks/useMissaoGrupo";
 
