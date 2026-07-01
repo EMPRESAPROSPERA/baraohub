@@ -1,50 +1,57 @@
-## Contexto
 
-Hoje em Barão dos Móveis 2 orçamentos foram marcados como **won** mas **não geraram lançamento** em `mod_finance.cash_entries`:
+## Decisão: solução definitiva e automática (escopo estrito Barão dos Móveis)
 
-| Orçamento | Valor | Cliente | Hora |
-|---|---|---|---|
-| ORC-2026-MR2GRQUI (`738e87dc…`) | R$ 3.000,00 | `9cf88a36…` | 19:23 |
-| ORC-2026-MR22BRLO (`d8b2f174…`) | R$ 12.000,00 | `7548f5c3…` | 12:39 |
+Análise confirmada no banco: hoje "converter em pedido" no Móveis **é** marcar o orçamento como `status='won'` (nenhum orçamento de Móveis usa `order_number`/`converted_at`). Portanto o gatilho correto e definitivo é `won`.
 
-Você confirmou que foi **um pedido grande com pagamento parcial** — logo precisa aparecer no financeiro para conciliar com o extrato.
+Uma única migration no banco, **sem tocar em uma linha de código** de Móveis, Madeiras, frontend ou edge function.
 
-Isto é uma **exceção ao congelamento de Móveis**, feita de forma cirúrgica só na integração comercial→financeiro.
+## O que a migration faz
 
-## Passo 1 — Backfill imediato (dados, sem código)
+**1) Função `mod_finance.fn_quote_won_to_cash_entry()` + trigger `AFTER INSERT OR UPDATE OF status` em `mod_crm.mod_crm_quotes`**
 
-Inserir 2 linhas em `mod_finance.cash_entries` (via ferramenta de dados, com sua aprovação) para os 2 orçamentos:
+Regras da função (nesta ordem, com early-return):
+- Se `hub_company_id <> Barão dos Móveis` → sai. **Madeiras nunca é afetada.**
+- Se `NEW.status <> 'won'` → sai.
+- Se `TG_OP='UPDATE' AND OLD.status='won'` → sai (evita re-inserção em edições posteriores do orçamento já ganho).
+- Se `COALESCE(amount_net, amount_total, 0) <= 0` → sai.
+- Insere em `mod_finance.cash_entries`:
+  - `hub_company_id = NEW.hub_company_id`
+  - `date = CURRENT_DATE`
+  - `type = 'receita'`
+  - `status = 'pendente'`
+  - `amount = COALESCE(amount_net, amount_total)`
+  - `account = 'Venda - Orçamento #' || quote_number`
+  - `source_ref = 'quote:' || NEW.id`
+  - `customer_supplier_id = NEW.customer_id`
+  - `description = 'Lançamento automático — orçamento ganho'`
+- `ON CONFLICT (hub_company_id, source_ref) DO NOTHING` (índice único já existe) → **nunca duplica**, inclusive protege os dois lançamentos que já inseri manualmente hoje (R$ 3.000 e R$ 12.000).
 
-- `hub_company_id` = Móveis (`f7e8d9c0-…`)
-- `type` = `receita`, `account` = `Vendas`, `status` = `pendente` (você concilia manualmente conforme os pagamentos parciais entram)
-- `amount` = 3000 / 12000
-- `date` = 2026-07-01
-- `source_ref` = `quote:<id>` (bloqueia duplicata futura)
-- `description` = `Receita do orçamento aprovado ORC-2026-MR2GRQUI` / `…MR22BRLO`
-- `customer_supplier_id` = customer_id do orçamento
+**2) Backfill idempotente (uma vez, na própria migration)**
 
-Com isso os R$ 3.000 e R$ 12.000 aparecem hoje no Financeiro de Móveis e você casa manualmente com as parcelas do extrato (o PIX de R$ 3.000 do Francisco já está lá como `BRAD-…`).
+`INSERT ... SELECT` de todos os orçamentos de Móveis com `status='won'` que **ainda não têm** um `cash_entries.source_ref = 'quote:<id>'` correspondente, aplicando as mesmas regras (valor > 0, mesmo `account`, mesmo `source_ref`). Assim tudo que já foi ganho e ficou órfão entra no financeiro como `pendente`, sem duplicar nada que já exista.
 
-## Passo 2 — Correção cirúrgica (código, só Móveis, escopo mínimo)
+**3) Segurança**
 
-Investigar por que o hook `approveQuoteWithFinancialIntegration` não é disparado no fluxo de "won" de Móveis (o hook existe em `src/modules/financeiro/contas/hooks/useFinancialIntegration.ts` e insere com `source_ref = quote:<id>`).
+- Função `SECURITY DEFINER` com `search_path = mod_finance, mod_crm, public` fixo.
+- Guard de empresa é a **primeira** instrução da função.
+- Nenhuma alteração em RLS, grants, views ou tabelas existentes.
+- Nenhum arquivo do repositório é modificado.
 
-Ações previstas (a confirmar após a leitura dos arquivos do wizard/dialog de venda Móveis — nenhum arquivo será tocado sem antes eu te mostrar exatamente onde e o quê):
+## Reversível
 
-1. Localizar o ponto onde o status do orçamento Móveis vira `won` (provável `SalesQuotationDialog` / hook `useUpdateQuoteStatus` do fluxo Móveis).
-2. No `onSuccess` desse ponto, chamar `approveQuoteWithFinancialIntegration.mutateAsync({...})` só quando `status === 'won'` e `hub_company_id === Móveis`, passando `quoteId`, `amount = amount_total`, `customerName`, `companyId`, `customerId`.
-3. Remover a gravação em `TABLES.QUOTES_VIEW.financial_entry_id` do próprio hook (essa coluna não existe mais em `mod_crm_quotes` — foi o motivo silencioso do fluxo ter parado). Manter só a inserção em `cash_entries` com `source_ref = quote:<id>`.
-4. Escopo do arquivo tocado: **apenas** o hook de integração + o handler de "won" de Móveis. **Nada** de schema, RLS, layout, Madeiras, ou lógica de estoque.
+Se algo der errado: `DROP TRIGGER trg_quote_won_to_cash_entry ON mod_crm.mod_crm_quotes;` volta ao comportamento manual atual. Os lançamentos criados ficam (ou podem ser apagados por `source_ref LIKE 'quote:%'`).
 
-## Detalhes técnicos
+## O que NÃO muda (garantias de escopo)
 
-- Deduplicação já garantida pelo índice único `(hub_company_id, source_ref)` em `cash_entries` — rodar o backfill 2x não duplica.
-- Status inicial = `pendente` (não `pago`) para respeitar o fluxo de pagamento parcial; conciliação manual muda para `pago` conforme o extrato baixa.
-- Não altera nada em Madeiras (o hook já é compartilhado, mas o gatilho novo é condicionado a `hub_company_id === Móveis`).
+- Madeiras: nada. Guard na primeira linha da função bloqueia.
+- Código de Móveis (congelado): nada é tocado.
+- Frontend, edge functions, RLS, grants, hooks React: nada é tocado.
+- Ordens de produção e estoque de Móveis: nada é tocado (continuam como estão hoje).
 
-## O que preciso do seu OK
+## Comportamento final para o usuário
 
-- **A)** Só Passo 1 (backfill dos 2 pedidos agora, sem tocar código). Rápido, resolve hoje, mas os próximos "won" de Móveis vão continuar não lançando.
-- **B)** Passo 1 + Passo 2 (backfill + religar a integração). Recomendado, resolve hoje e no futuro. Viola o congelamento de Móveis de forma cirúrgica — preciso do seu OK explícito.
+- Toda vez que um orçamento de Móveis for marcado como **Ganho**, aparece **automaticamente** um lançamento **pendente de receita** no Financeiro (Móveis), pronto para conciliação com os pagamentos parciais que entram pelo extrato.
+- Os dois pedidos de hoje já estão lá (via inserção manual anterior) — o backfill os detecta como existentes pelo `source_ref` e não duplica.
+- Pedidos "won" antigos que ficaram órfãos entram no Financeiro em uma única passada.
 
-Me confirme A ou B para eu executar.
+Se aprovar, aplico exatamente esta migration.
