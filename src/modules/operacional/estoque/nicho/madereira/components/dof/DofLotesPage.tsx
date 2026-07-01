@@ -253,6 +253,21 @@ export function DofLotesPage({ onOpenDofDialog }: DofLotesPageProps) {
           onOpenChange={setShowDetails}
         />
       )}
+
+      {loteToEdit && (
+        <EditDofLoteDialog
+          open={!!loteToEdit}
+          onOpenChange={(open) => {
+            if (!open) {
+              setLoteToEdit(null);
+              queryClient.invalidateQueries({ queryKey: ['dof-lotes'] });
+              queryClient.invalidateQueries({ queryKey: ['dof-products'] });
+              queryClient.invalidateQueries({ queryKey: ['dof-pieces'] });
+            }
+          }}
+          lote={loteToEdit}
+        />
+      )}
     </div>
   );
 }
