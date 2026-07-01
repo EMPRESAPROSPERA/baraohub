@@ -51,19 +51,11 @@ export const ManualEntryDialog = ({
   const handleSubmit = async () => {
     const value = Number(amount.replace(",", "."));
     if (!value || value <= 0) {
-      toast({
-        title: "Valor inválido",
-        description: "Informe um valor maior que zero.",
-        variant: "destructive",
-      });
+      toast.error("Valor inválido", { description: "Informe um valor maior que zero." });
       return;
     }
     if (!description.trim()) {
-      toast({
-        title: "Descrição obrigatória",
-        description: "Explique a origem do lançamento.",
-        variant: "destructive",
-      });
+      toast.error("Descrição obrigatória", { description: "Explique a origem do lançamento." });
       return;
     }
     try {
@@ -77,11 +69,7 @@ export const ManualEntryDialog = ({
       reset();
       onOpenChange(false);
     } catch (e: any) {
-      toast({
-        title: "Erro ao registrar",
-        description: e?.message ?? "Falha inesperada",
-        variant: "destructive",
-      });
+      toast.error("Erro ao registrar", { description: e?.message ?? "Falha inesperada" });
     }
   };
 
