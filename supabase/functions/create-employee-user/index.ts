@@ -229,7 +229,18 @@ serve(async (req) => {
       });
     }
 
-    return json(200, { success: true, user_id: userId });
+    console.log(
+      JSON.stringify({
+        evt: "create_employee_done",
+        email,
+        userId,
+        companyId,
+        action,
+        elapsedMs: Date.now() - startedAt,
+      }),
+    );
+
+    return json(200, { success: true, user_id: userId, action });
   } catch (err) {
     const detail =
       err instanceof Error
