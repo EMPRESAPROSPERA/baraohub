@@ -4,7 +4,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/cor
 import { Badge } from "@/core/ui/library/badge";
 import { Button } from "@/core/ui/library/button";
 import { useToast } from "@/core/ui/hooks/useToast";
-import { AlertCircle, CheckCircle, Clock, Mail, RefreshCw, XCircle } from "lucide-react";
+import { AlertCircle, CheckCircle, Clock, Mail, RefreshCw, Send, XCircle } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { ptBR } from "date-fns/locale";
 
@@ -69,6 +69,37 @@ export const CredentialsMonitorPanel = ({ companyId }: CredentialsMonitorPanelPr
     onError: (error) => {
       toast({
         title: "Erro ao reenviar credenciais",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Diagnóstico: enviar e-mail de teste para o próprio admin logado
+  const testEmailMutation = useMutation({
+    mutationFn: async () => {
+      const { data: userData, error: userErr } = await supabase.auth.getUser();
+      if (userErr || !userData?.user?.email) {
+        throw new Error("Não foi possível obter o e-mail do usuário logado.");
+      }
+      const started = Date.now();
+      const { data, error } = await supabase.functions.invoke(
+        "resend-employee-credentials",
+        { body: { email: userData.user.email } },
+      );
+      if (error) throw error;
+      if (!data?.success) throw new Error(data?.error || "Falha no envio de teste");
+      return { ...data, elapsedMs: Date.now() - started, target: userData.user.email };
+    },
+    onSuccess: (data) => {
+      toast({
+        title: "E-mail de teste enviado",
+        description: `Destino: ${data.target} · ação: ${data.action ?? "recovered"} · ${data.elapsedMs}ms. Verifique a caixa de entrada e spam.`,
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Falha no teste de envio",
         description: error.message,
         variant: "destructive",
       });
@@ -144,14 +175,26 @@ export const CredentialsMonitorPanel = ({ companyId }: CredentialsMonitorPanelPr
 
       {/* Lista de Emails */}
       <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Mail className="w-5 h-5" />
-            Histórico de Envios de Credenciais
-          </CardTitle>
-          <CardDescription>
-            Acompanhe o status dos emails enviados aos funcionários
-          </CardDescription>
+        <CardHeader className="flex flex-row items-start justify-between gap-4">
+          <div>
+            <CardTitle className="flex items-center gap-2">
+              <Mail className="w-5 h-5" />
+              Histórico de Envios de Credenciais
+            </CardTitle>
+            <CardDescription>
+              Acompanhe o status dos emails enviados aos funcionários
+            </CardDescription>
+          </div>
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => testEmailMutation.mutate()}
+            disabled={testEmailMutation.isPending}
+            title="Envia um e-mail de teste para o admin logado para validar SMTP/Resend"
+          >
+            <Send className="w-4 h-4 mr-2" />
+            {testEmailMutation.isPending ? "Enviando..." : "Testar envio p/ mim"}
+          </Button>
         </CardHeader>
         <CardContent>
           {isLoading ? (

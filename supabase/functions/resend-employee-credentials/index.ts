@@ -51,19 +51,38 @@ serve(async (req) => {
 
     // Dispara o envio efetivo do e-mail de reset (template "Reset password" do Supabase)
     const redirectTo = `${Deno.env.get("SITE_URL") ?? "https://app.grupoobarao.com.br"}/reset-password`;
+    const startedAt = Date.now();
 
     const { error } = await supabase.auth.resetPasswordForEmail(targetEmail, {
       redirectTo,
     });
 
     if (error) {
-      console.error("[resend-employee-credentials] resetPasswordForEmail:", error);
+      console.error(
+        JSON.stringify({
+          evt: "resend_failed",
+          email: targetEmail,
+          userId: targetUserId,
+          err: error.message,
+        }),
+      );
       return json(500, { success: false, error: error.message });
     }
+
+    console.log(
+      JSON.stringify({
+        evt: "resend_sent",
+        email: targetEmail,
+        userId: targetUserId,
+        action: "recovered",
+        elapsedMs: Date.now() - startedAt,
+      }),
+    );
 
     return json(200, {
       success: true,
       email: targetEmail,
+      action: "recovered",
     });
   } catch (err) {
     const message = err instanceof Error ? err.message : "Unknown error";
