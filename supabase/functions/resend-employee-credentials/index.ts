@@ -64,10 +64,19 @@ serve(async (req) => {
           email: targetEmail,
           userId: targetUserId,
           err: error.message,
+          name: (error as any).name,
+          status: (error as any).status,
+          code: (error as any).code,
+          full: JSON.stringify(error, Object.getOwnPropertyNames(error)),
         }),
       );
-      return json(500, { success: false, error: error.message });
+      return json(500, {
+        success: false,
+        error: error.message || "Falha desconhecida ao enviar email",
+        details: { status: (error as any).status, code: (error as any).code },
+      });
     }
+
 
     console.log(
       JSON.stringify({
