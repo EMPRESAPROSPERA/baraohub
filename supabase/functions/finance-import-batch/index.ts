@@ -35,6 +35,7 @@ interface ImportPayload {
 
 interface ImportResult {
   inserted: number;
+  skipped_duplicates: number;
   failed: number;
   errors: Array<{ ref: string; message: string }>;
 }
