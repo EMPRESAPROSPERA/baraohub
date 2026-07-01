@@ -13,7 +13,7 @@ import {
   formatBRL,
   useDeleteManualEntry,
 } from "@/modules/plataforma/home/_base/hooks/useMissaoGrupo";
-import { useToast } from "@/core/hooks/use-toast";
+import { toast } from "sonner";
 
 interface Props {
   open: boolean;
