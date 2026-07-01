@@ -17,7 +17,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/core/ui/library/select";
-import { useToast } from "@/core/hooks/use-toast";
+import { toast } from "sonner";
 import { COMPANY_IDS } from "@/core/constants/companies";
 import { useCreateManualEntry } from "@/modules/plataforma/home/_base/hooks/useMissaoGrupo";
 
@@ -34,7 +34,7 @@ export const ManualEntryDialog = ({
   onOpenChange,
   defaultCompanyId,
 }: Props) => {
-  const { toast } = useToast();
+  
   const create = useCreateManualEntry();
   const [companyId, setCompanyId] = useState(defaultCompanyId);
   const [amount, setAmount] = useState("");
@@ -51,19 +51,11 @@ export const ManualEntryDialog = ({
   const handleSubmit = async () => {
     const value = Number(amount.replace(",", "."));
     if (!value || value <= 0) {
-      toast({
-        title: "Valor inválido",
-        description: "Informe um valor maior que zero.",
-        variant: "destructive",
-      });
+      toast.error("Valor inválido", { description: "Informe um valor maior que zero." });
       return;
     }
     if (!description.trim()) {
-      toast({
-        title: "Descrição obrigatória",
-        description: "Explique a origem do lançamento.",
-        variant: "destructive",
-      });
+      toast.error("Descrição obrigatória", { description: "Explique a origem do lançamento." });
       return;
     }
     try {
@@ -73,15 +65,11 @@ export const ManualEntryDialog = ({
         description: description.trim(),
         entry_date: entryDate,
       });
-      toast({ title: "Lançamento registrado na Missão 550" });
+      toast.success("Lançamento registrado na Missão 550");
       reset();
       onOpenChange(false);
     } catch (e: any) {
-      toast({
-        title: "Erro ao registrar",
-        description: e?.message ?? "Falha inesperada",
-        variant: "destructive",
-      });
+      toast.error("Erro ao registrar", { description: e?.message ?? "Falha inesperada" });
     }
   };
 
