@@ -4,7 +4,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/cor
 import { Badge } from "@/core/ui/library/badge";
 import { Button } from "@/core/ui/library/button";
 import { useToast } from "@/core/ui/hooks/useToast";
-import { AlertCircle, CheckCircle, Clock, Mail, RefreshCw, XCircle } from "lucide-react";
+import { AlertCircle, CheckCircle, Clock, Mail, RefreshCw, Send, XCircle } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { ptBR } from "date-fns/locale";
 
