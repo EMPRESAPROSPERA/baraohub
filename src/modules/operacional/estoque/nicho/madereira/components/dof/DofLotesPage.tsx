@@ -41,6 +41,7 @@ export function DofLotesPage({ onOpenDofDialog }: DofLotesPageProps) {
   const [filters, setFilters] = useState<DofLoteFilters>({});
   const [selectedLote, setSelectedLote] = useState<DofLote | null>(null);
   const [showDetails, setShowDetails] = useState(false);
+  const [loteToEdit, setLoteToEdit] = useState<DofLote | null>(null);
   const [isFiltersOpen, setIsFiltersOpen] = useState(false);
   const [pageSize, setPageSize] = useState(50);
   const [page, setPage] = useState(1);
