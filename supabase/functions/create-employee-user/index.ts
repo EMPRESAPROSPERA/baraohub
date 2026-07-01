@@ -97,6 +97,8 @@ serve(async (req) => {
     // 1) Convidar usuário por e-mail (cria em auth.users E dispara template "Invite user")
     const redirectTo = `${Deno.env.get("SITE_URL") ?? "https://app.grupoobarao.com.br"}/reset-password`;
     let userId: string | null = null;
+    let action: "invited" | "recovered" = "invited";
+    const startedAt = Date.now();
 
     const { data: created, error: createErr } =
       await supabase.auth.admin.inviteUserByEmail(email, {
@@ -115,14 +117,20 @@ serve(async (req) => {
 
       if (!exists) {
         console.error(
-          "❌ auth.admin.inviteUserByEmail:",
-          JSON.stringify(createErr, Object.getOwnPropertyNames(createErr)),
+          JSON.stringify({
+            evt: "invite_failed",
+            email,
+            companyId,
+            err: createErr.message,
+          }),
         );
         return json(400, { success: false, error: createErr.message });
       }
 
-      // Email já existe — buscar perfil em vw_core_profiles e reenviar recovery
-      console.log("⚠️ Email já existe em auth, buscando perfil:", email);
+      // Email já existe — buscar perfil em vw_core_profiles
+      console.log(
+        JSON.stringify({ evt: "email_exists_lookup", email, companyId }),
+      );
 
       const { data: existing, error: findErr } = await supabase
         .from("vw_core_profiles")
@@ -132,8 +140,11 @@ serve(async (req) => {
 
       if (findErr) {
         console.error(
-          "❌ buscar vw_core_profiles:",
-          JSON.stringify(findErr, Object.getOwnPropertyNames(findErr)),
+          JSON.stringify({
+            evt: "profile_lookup_failed",
+            email,
+            err: findErr.message,
+          }),
         );
         return json(500, { success: false, error: findErr.message });
       }
@@ -147,6 +158,7 @@ serve(async (req) => {
       }
 
       userId = existing.user_id;
+      action = "recovered";
 
       // Como o usuário já existia, dispara link de recovery para ele poder (re)definir senha
       const { error: resetErr } = await supabase.auth.resetPasswordForEmail(
@@ -155,12 +167,20 @@ serve(async (req) => {
       );
       if (resetErr) {
         console.warn(
-          "⚠️ resetPasswordForEmail (não-fatal) para usuário existente:",
-          resetErr.message,
+          JSON.stringify({
+            evt: "recover_failed",
+            email,
+            err: resetErr.message,
+          }),
         );
+      } else {
+        console.log(JSON.stringify({ evt: "recover_sent", email, userId }));
       }
     } else {
       userId = created?.user?.id ?? null;
+      console.log(
+        JSON.stringify({ evt: "invite_sent", email, userId, companyId }),
+      );
     }
 
     if (!userId) {
