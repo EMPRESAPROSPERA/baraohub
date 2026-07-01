@@ -127,17 +127,20 @@ Deno.serve(async (req) => {
       }
     }
 
-    const result: ImportResult = { inserted: 0, failed: 0, errors: [] };
+    const result: ImportResult = { inserted: 0, skipped_duplicates: 0, failed: 0, errors: [] };
 
-    // Mapear payloads para colunas reais de mod_finance.transactions
-    // Schema confirmado: NÃO existem company_id nem created_by.
-    // external_ref é gravado em source_ref (campo dedicado a referências externas).
+    // Mapear payloads para colunas de mod_finance.cash_entries (tabela que a UI lê via vw_mod_finance_transactions).
+    // O campo `account` é NOT NULL em cash_entries — usar fallback quando ausente.
+    // external_ref é gravado em source_ref (chave natural do lançamento importado).
     const rows = payloads.map((p) => ({
       hub_company_id: p.hub_company_id,
       type: p.type,
       amount: p.amount,
       description: p.description ?? null,
-      account: (p.account ?? p.description ?? '').toString().substring(0, 200) || null,
+      account:
+        ((p.account ?? '').toString().trim() ||
+          (p.description ?? '').toString().trim() ||
+          'IMPORTADO').substring(0, 200),
       date: p.date,
       payment_date: p.payment_date ?? p.date,
       status: p.status ?? 'pago',
@@ -148,39 +151,93 @@ Deno.serve(async (req) => {
       source_ref: p.external_ref,
     }));
 
-    // Tentar inserir o lote inteiro
+    // Contar quantos já existem (por (hub_company_id, source_ref)) para reportar skipped_duplicates.
+    const refsByCompany = new Map<string, string[]>();
+    for (const r of rows) {
+      if (!r.source_ref) continue;
+      const arr = refsByCompany.get(r.hub_company_id) ?? [];
+      arr.push(r.source_ref);
+      refsByCompany.set(r.hub_company_id, arr);
+    }
+    const existingRefs = new Set<string>();
+    for (const [companyId, refs] of refsByCompany.entries()) {
+      // paginar em blocos de 500 para evitar URL muito longa
+      for (let i = 0; i < refs.length; i += 500) {
+        const chunk = refs.slice(i, i + 500);
+        const { data: existing, error: existErr } = await admin
+          .from('cash_entries')
+          .select('source_ref')
+          .eq('hub_company_id', companyId)
+          .in('source_ref', chunk);
+        if (existErr) {
+          console.error('[finance-import-batch] erro checando duplicatas:', existErr.message);
+          continue;
+        }
+        for (const row of existing || []) {
+          existingRefs.add(`${companyId}::${(row as any).source_ref}`);
+        }
+      }
+    }
+
+    const rowsToInsert = rows.filter(
+      (r) => !r.source_ref || !existingRefs.has(`${r.hub_company_id}::${r.source_ref}`)
+    );
+    result.skipped_duplicates = rows.length - rowsToInsert.length;
+
+    if (rowsToInsert.length === 0) {
+      console.log('[finance-import-batch] nada a inserir; todos duplicados:', result.skipped_duplicates);
+      return new Response(JSON.stringify(result), {
+        status: 200,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+
+    // Upsert em lote, ignorando qualquer duplicata que passe pela checagem prévia (idempotência).
     const { data: inserted, error: batchError } = await admin
-      .from('transactions')
-      .insert(rows)
+      .from('cash_entries')
+      .upsert(rowsToInsert, {
+        onConflict: 'hub_company_id,source_ref',
+        ignoreDuplicates: true,
+      })
       .select('id');
 
     if (!batchError && inserted) {
       result.inserted = inserted.length;
+      // linhas que o upsert descartou por conflito de índice único
+      const upsertSkipped = rowsToInsert.length - inserted.length;
+      if (upsertSkipped > 0) result.skipped_duplicates += upsertSkipped;
     } else {
       if (batchError) {
-        console.error('[finance-import-batch] batch insert error:', batchError);
+        console.error('[finance-import-batch] batch upsert error:', batchError);
       }
       // fallback: 1 por 1 para isolar erros
-      for (let i = 0; i < rows.length; i++) {
-        const r = rows[i];
+      for (const r of rowsToInsert) {
         const { data: one, error: singleErr } = await admin
-          .from('transactions')
-          .insert(r)
+          .from('cash_entries')
+          .upsert(r, { onConflict: 'hub_company_id,source_ref', ignoreDuplicates: true })
           .select('id');
-        if (singleErr || !one || one.length === 0) {
-          result.failed++;
-          result.errors.push({
-            ref: String(r.source_ref),
-            message: singleErr?.message || 'Insert não retornou linha',
-          });
-          if (singleErr) {
+        if (singleErr) {
+          // 23505 = unique_violation → duplicata
+          if ((singleErr as any).code === '23505') {
+            result.skipped_duplicates++;
+          } else {
+            result.failed++;
+            result.errors.push({
+              ref: String(r.source_ref),
+              message: singleErr.message || 'Insert falhou',
+            });
             console.error('[finance-import-batch] single insert error:', singleErr.message, 'ref:', r.source_ref);
           }
+        } else if (!one || one.length === 0) {
+          // upsert ignorou como duplicata sem erro
+          result.skipped_duplicates++;
         } else {
           result.inserted++;
         }
       }
     }
+
+    console.log('[finance-import-batch] resultado:', JSON.stringify(result));
 
     return new Response(JSON.stringify(result), {
       status: 200,
