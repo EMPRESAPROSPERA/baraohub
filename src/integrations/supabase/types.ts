@@ -2732,6 +2732,78 @@ export type Database = {
         }
         Relationships: []
       }
+      vw_group_entries: {
+        Row: {
+          amount: number | null
+          created_at: string | null
+          created_by: string | null
+          description: string | null
+          entry_date: string | null
+          hub_company_id: string | null
+          id: string | null
+          source: string | null
+          source_ref: string | null
+          updated_at: string | null
+          year_month: string | null
+        }
+        Insert: {
+          amount?: number | null
+          created_at?: string | null
+          created_by?: string | null
+          description?: string | null
+          entry_date?: string | null
+          hub_company_id?: string | null
+          id?: string | null
+          source?: never
+          source_ref?: string | null
+          updated_at?: string | null
+          year_month?: string | null
+        }
+        Update: {
+          amount?: number | null
+          created_at?: string | null
+          created_by?: string | null
+          description?: string | null
+          entry_date?: string | null
+          hub_company_id?: string | null
+          id?: string | null
+          source?: never
+          source_ref?: string | null
+          updated_at?: string | null
+          year_month?: string | null
+        }
+        Relationships: []
+      }
+      vw_group_missions: {
+        Row: {
+          created_at: string | null
+          id: string | null
+          target_madeiras: number | null
+          target_moveis: number | null
+          target_total: number | null
+          updated_at: string | null
+          year_month: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string | null
+          target_madeiras?: number | null
+          target_moveis?: number | null
+          target_total?: number | null
+          updated_at?: string | null
+          year_month?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          id?: string | null
+          target_madeiras?: number | null
+          target_moveis?: number | null
+          target_total?: number | null
+          updated_at?: string | null
+          year_month?: string | null
+        }
+        Relationships: []
+      }
       vw_mod_attendance_conversation_logs: {
         Row: {
           action_type: string | null
