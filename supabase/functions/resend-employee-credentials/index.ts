@@ -28,7 +28,11 @@ serve(async (req) => {
     );
 
     const body = await req.json().catch(() => ({}));
-    const { userId, email } = body as { userId?: string; email?: string };
+    const { userId, email, employeeId } = body as {
+      userId?: string;
+      email?: string;
+      employeeId?: string;
+    };
 
     let targetEmail = email ?? null;
     let targetUserId = userId ?? null;
@@ -42,10 +46,20 @@ serve(async (req) => {
       targetEmail = prof?.email ?? null;
     }
 
+    if (!targetEmail && employeeId) {
+      const { data: emp } = await supabase
+        .from("vw_mod_rh_employees")
+        .select("email, user_id")
+        .eq("id", employeeId)
+        .maybeSingle();
+      targetEmail = emp?.email ?? null;
+      if (!targetUserId && emp?.user_id) targetUserId = emp.user_id;
+    }
+
     if (!targetEmail) {
       return json(400, {
         success: false,
-        error: "Informe userId ou email do funcionário",
+        error: "Informe userId, employeeId ou email do funcionário",
       });
     }
 

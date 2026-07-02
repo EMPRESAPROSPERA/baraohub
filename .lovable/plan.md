@@ -1,71 +1,57 @@
-# Fix: NotFoundError ao editar DOF (Barão das Madeiras)
+## Diagnóstico
 
-## Causa raiz (confirmada por leitura de código)
+### Causa raiz do "Edge Function returned a non-2xx status code"
 
-`DofLotesPage.tsx` e `DofLotesList.tsx` montam o dialog de edição assim:
+Os botões "Reenviar Credenciais de Acesso" nos cards de funcionário (`RH.tsx:751`, `RHAlt.tsx:747`, `CredentialsMonitorPanel.tsx:50`) invocam a função com:
 
-```tsx
-{loteToEdit && (
-  <EditDofLoteDialog
-    open={!!loteToEdit}
-    onOpenChange={(open) => {
-      if (!open) {
-        setLoteToEdit(null);      // desmonta imediato
-        queryClient.invalidateQueries(...);
-      }
-    }}
-    lote={loteToEdit}
-  />
-)}
+```json
+{ "employeeId": "...", "companyId": "..." }
 ```
 
-Ao fechar, `setLoteToEdit(null)` desmonta o `EditDofLoteDialog` **antes** do Radix concluir a remoção do portal (o `EditDofLoteDialog` ainda contém dois sub-diálogos: `AddStockPiecesDialog` e o `AlertDialog` de peça em `DofLotePiecesSection`). O Radix tenta então `removeChild` em nós já removidos pelo React → `NotFoundError` → o ErrorBoundary exibe a tela vermelha vista no print. Padrão reproduzível a cada edição.
+Mas `supabase/functions/resend-employee-credentials/index.ts` só reconhece `userId` ou `email`. Sem nenhum dos dois, retorna **400** com `"Informe userId ou email do funcionário"` → o cliente traduz em "Edge Function returned a non-2xx status code".
 
-## Correção (mínima e cirúrgica)
+Prova: o botão de teste (linha 88 do `CredentialsMonitorPanel`) envia `{ email }` e o log mostra `resend_sent` com sucesso (`gutorazevedo@gmail.com`, 2497 ms). A função em si e o Resend estão OK — é só o payload dos cards que não é aceito.
 
-Manter o dialog **sempre montado** enquanto a página vive, deixando o Radix controlar mount/unmount pelo `open`. Diferir a limpeza do `loteToEdit` para depois da animação de saída (~200 ms) e só então invalidar caches.
+### Causa do redirect não cair em `/reset-password`
 
-### Arquivos alterados (2)
+`redirectTo` já aponta para `${SITE_URL}/reset-password` (linha 55). Duas causas possíveis para o link do email não abrir essa página:
 
-1. **`src/modules/operacional/estoque/nicho/madereira/components/dof/DofLotesPage.tsx`** (linhas 257–270)
-   - Remover a guarda `{loteToEdit && ...}`.
-   - Renderizar o `<EditDofLoteDialog>` sempre; passar `lote={loteToEdit}` só quando existir (usar um fallback vazio ou renderizar somente quando `loteToEdit` — mantendo, porém, o dialog controlado exclusivamente por `open`).
-   - No `onOpenChange(false)`: fechar via `open=false` e usar `setTimeout(() => setLoteToEdit(null), 200)` antes de invalidar as queries.
+1. **`SITE_URL` não está configurada como secret** (confirmado: não existe em secrets). O código cai no fallback `https://app.grupoobarao.com.br/reset-password`, que é correto — então isso **não** é o problema em produção.
+2. **`/reset-password` não está na lista de Redirect URLs permitidas** no Supabase Auth Dashboard. Quando `redirectTo` não bate com a allow-list, o Supabase ignora e usa a Site URL padrão (normalmente `/` ou `/login`). **Este é o motivo mais provável** de o link cair em outro lugar.
 
-   Padrão final:
-   ```tsx
-   <EditDofLoteDialog
-     open={!!loteToEdit}
-     onOpenChange={(open) => {
-       if (!open) {
-         setTimeout(() => {
-           setLoteToEdit(null);
-           queryClient.invalidateQueries({ queryKey: ['dof-lotes'] });
-           queryClient.invalidateQueries({ queryKey: ['dof-products'] });
-           queryClient.invalidateQueries({ queryKey: ['dof-pieces'] });
-         }, 200);
-       }
-     }}
-     lote={loteToEdit}
-   />
-   ```
+## Correções (escopo cirúrgico — só nicho Madeiras/RH)
 
-2. **`src/modules/operacional/estoque/nicho/madereira/components/dof/DofLotesList.tsx`** (linha 145)
-   - Aplicar exatamente o mesmo padrão do item 1.
+### A. `supabase/functions/resend-employee-credentials/index.ts`
 
-3. **`src/modules/operacional/estoque/nicho/madereira/components/dof/EditDofLoteDialog.tsx`** (ajuste defensivo, opcional dentro do mesmo fix)
-   - Guardar internamente contra `lote` nulo: `if (!lote) return null;` logo no início do componente, para que o `open=false + lote=null` transitório não quebre `defaultValues`.
+Aceitar `employeeId` no body além de `userId`/`email`. Quando só vier `employeeId`, resolver o email consultando `vw_mod_rh_employees` (view pública já usada no módulo RH Madeiras) pelo `id`. Nada mais muda — logging, CORS, tratamento de erro, `redirectTo` para `/reset-password` continuam idênticos.
+
+Fluxo de resolução do email dentro da função:
+1. Se `email` veio no body → usa direto (já funciona).
+2. Se `userId` veio → busca em `vw_core_profiles` (já funciona).
+3. **Novo:** se só `employeeId` veio → busca `email` em `vw_mod_rh_employees` filtrando por `id = employeeId`.
+
+### B. Deploy + verificação
+
+- `supabase--deploy_edge_functions(["resend-employee-credentials"])`.
+- Testar botão "Enviar e-mail de teste" (envia `email`) → deve continuar 200.
+- Testar botão "Reenviar Credenciais" no card → deve passar de 400 para 200.
+- Conferir log `resend_sent` com email resolvido.
+
+### C. Ação do usuário no Supabase Auth Dashboard (fora de código)
+
+Para o link do email realmente abrir `/reset-password`, garantir que a URL esteja na allow-list:
+
+- Authentication → URL Configuration → **Redirect URLs**: adicionar
+  - `https://app.grupoobarao.com.br/reset-password`
+  - `https://baron-uni-nexus.lovable.app/reset-password` (publicado)
+  - `https://id-preview--20fabbcf-d689-4607-bb44-9e9fdd9dfc52.lovable.app/reset-password` (preview)
+- **Site URL** pode ficar como `https://app.grupoobarao.com.br`.
+
+Isso não é alterável via código — vou deixar o link para você aplicar depois do deploy.
 
 ## Fora de escopo (não será tocado)
 
-- Nenhuma alteração em Móveis (freeze respeitado).
-- Nenhuma alteração em RLS, hooks (`useUpdateDofLote`, `useDofPieces`, etc.), schemas, tipos, `AddStockPiecesDialog`, `DofLotePiecesSection`, tabela `DofLotesTable`, banco de dados ou edge functions.
-- Nenhum refactor global de padrão de diálogos em outros módulos.
-
-## Validação
-
-1. Abrir Estoque → aba DOF → editar um lote → alterar campo → salvar. Fechar sem erro.
-2. Editar lote, abrir "Lançar peças" (sub-dialog), fechar sub-dialog, fechar Edit. Sem erro.
-3. Editar lote, excluir uma peça via confirm AlertDialog, fechar Edit. Sem erro.
-4. Repetir edição 3× seguidas: sem tela vermelha, sem `NotFoundError` no console.
-5. Confirmar que Móveis (rota /moveis/...) e o restante do Financeiro seguem inalterados.
+- Nicho **Móveis** (congelado).
+- UI dos cards (`RH.tsx`, `RHAlt.tsx`, `CredentialsMonitorPanel.tsx`) — payload atual já está correto; quem se adapta é o backend.
+- Página `/reset-password` — já existe e está correta (fluxo padrão Supabase com hash `#access_token=...&type=recovery`).
+- Templates de email do Supabase, DNS, Resend, outras edge functions, RLS, schemas.
