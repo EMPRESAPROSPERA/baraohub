@@ -130,6 +130,9 @@ export function FinanceiroDialogs({
   const { register, handleSubmit, reset, watch, setValue, control } = cashEntryForm;
   const { register: registerBank, handleSubmit: handleSubmitBank, reset: resetBank, control: controlBank } =
     bankAccountForm;
+  const [chartAccountPopoverOpen, setChartAccountPopoverOpen] = useState(false);
+  const selectedChartAccountId = watch('chart_account_id');
+  const selectedChartAccount = chartOfAccounts.find(a => a.id === selectedChartAccountId);
 
   return (
     <>
