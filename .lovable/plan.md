@@ -1,34 +1,24 @@
-## Escopo (cirúrgico, só Financeiro)
+## Problema
 
-Os dois botões que aparecem como barras grandes ao final da tela ("Novo Lançamento" gradiente azul→roxo e "Nova Conta Bancária") vêm do componente `src/modules/financeiro/contas/components/FinanceiroDialogs.tsx`, que hoje mistura duas responsabilidades:
+Ao salvar um lançamento no Financeiro (Móveis), o Postgres retorna:
+`cannot insert into view "vw_mod_finance_transactions"`.
 
-1. Renderiza os `<Dialog>` de criação/edição de lançamento e de conta bancária (necessário e usado por handlers de edição em várias abas).
-2. Também renderiza `<DialogTrigger asChild><Button>…</Button></DialogTrigger>` — esses `<Button>` viram filhos diretos do `<div className="flex-1 flex flex-col">` em `Financeiro.tsx`, esticam a largura toda e aparecem sobrepostos no rodapé da tela (exatamente o que a screenshot mostra).
+A view é apenas uma projeção com JOINs sobre `mod_finance.cash_entries` (+ chart_of_accounts / cost_centers / bank_accounts / payment_methods) e não tem regras/triggers de DML. O hook `useCreateFinancialTransaction` (e também update/delete) escreve direto na view, então qualquer INSERT/UPDATE/DELETE falha.
 
-Como os diálogos já são controlados por estado (`state.editDialogOpen` / `setEditDialogOpen`) e a criação de lançamento acontece pelos botões próprios das abas (Dashboard Gerencial, Lançamentos, etc.), os `DialogTrigger` são redundantes.
+## Correção (escopo mínimo)
 
-## Alterações
+Criar `INSTEAD OF` rules na view `public.vw_mod_finance_transactions` mapeando DML para a tabela-base `mod_finance.cash_entries`, seguindo o padrão já usado no projeto (memória `view-dml-persistence-rules` — INSTEAD OF ... RETURNING *).
 
-Arquivo único: `src/modules/financeiro/contas/components/FinanceiroDialogs.tsx`
+### Migration
 
-1. Remover o bloco `<DialogTrigger asChild><Button><Plus/> Novo Lançamento</Button></DialogTrigger>` (linhas ~135-140) — manter o `<Dialog>` e `<DialogContent>` intactos, controlados por `editDialogOpen`.
-2. Remover o bloco `<DialogTrigger asChild><Button variant="outline"><CreditCard/> Nova Conta Bancária</Button></DialogTrigger>` (linhas ~407-412) — manter o `<Dialog>` e `<DialogContent>` intactos.
-3. Envolver o retorno das barras internas de configurações/reset (se houver algum outro `DialogTrigger` órfão no mesmo arquivo) — validação rápida durante a edição, mesma abordagem.
+1. `CREATE OR REPLACE RULE vw_mod_finance_transactions_insert AS ON INSERT TO public.vw_mod_finance_transactions DO INSTEAD INSERT INTO mod_finance.cash_entries (colunas físicas: hub_company_id, hub_unit_id, date, type, account, amount, source_ref, description, chart_account_id, cost_center_id, bank_account_id, payment_method_id, customer_supplier_id, payment_date, status, recurrence_type, recurrence_end_date, document_number) VALUES (NEW.*) RETURNING *` — RETURNING preenche apenas as colunas físicas; as colunas derivadas do JOIN (chart_account_name, cost_center_name, etc.) retornam NULL, o que é aceitável para o `.select().single()` do hook.
+2. `CREATE OR REPLACE RULE vw_mod_finance_transactions_update AS ON UPDATE ... DO INSTEAD UPDATE mod_finance.cash_entries SET ... WHERE id = OLD.id RETURNING *`.
+3. `CREATE OR REPLACE RULE vw_mod_finance_transactions_delete AS ON DELETE ... DO INSTEAD DELETE FROM mod_finance.cash_entries WHERE id = OLD.id RETURNING *`.
 
-## Melhoria de UX (mínima, sem mudar layout global)
+Sem alterações em código de app, tipos, RLS, ou em Madeiras.
 
-Em `src/modules/financeiro/contas/pages/Financeiro.tsx`:
+## Fora de escopo
 
-- Ajustar o container dos `Tabs` para tornar a barra de abas com scroll horizontal mais suave (`scrollbar-thin` já usado no projeto) e adicionar `whitespace-nowrap` nos `TabsTrigger` para evitar quebra em telas ~950px como a da screenshot.
-- Trocar o `<Input>` de busca por um `<Input>` com ícone à esquerda para reduzir confusão visual com o botão "Filtros".
-
-Nenhuma lógica de negócio, hook, migration ou schema muda. Nenhum arquivo fora de `src/modules/financeiro/contas/` é tocado. Madeiras não é afetada.
-
-## Riscos
-
-Baixo. Se algum ponto ainda dependesse do trigger visual, o dialog continuaria abrindo via `setEditDialogOpen(true)` (padrão já usado no `handleEditEntry`). Vou fazer um `rg` por qualquer chamada externa que dependa dos triggers antes de remover.
-
-## Validação
-
-- `bun run build` para garantir compilação.
-- Abrir aba Dashboard do Financeiro Móveis: as duas barras devem sumir; abas ficam legíveis; botão "Novo Lançamento" continua funcionando via cards existentes (que já chamam `setEditDialogOpen`).
+- Não alterar `mod_finance.cash_entries` nem suas policies.
+- Não mexer no fluxo de UI/hook.
+- Não tocar em Móveis fora deste ponto (respeitando o freeze — esta correção é uma quebra funcional relatada pelo usuário no Financeiro compartilhado que serve Móveis; ajuste puramente de camada de persistência da view compartilhada).
