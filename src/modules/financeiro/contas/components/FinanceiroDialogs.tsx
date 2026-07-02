@@ -132,12 +132,6 @@ export function FinanceiroDialogs({
     <>
       {/* ========== NEW CASH ENTRY DIALOG ========== */}
       <Dialog open={editDialogOpen} onOpenChange={onEditDialogOpenChange}>
-        <DialogTrigger asChild>
-          <Button onClick={() => setValue('chart_account_id', '')}>
-            <Plus className="h-4 w-4 mr-2" />
-            Novo Lançamento
-          </Button>
-        </DialogTrigger>
         <DialogContent className="max-w-4xl max-h-[90vh] flex flex-col p-0 gap-0">
           <DialogHeader className="px-6 pt-6 pb-4 border-b shrink-0">
             <DialogTitle>
