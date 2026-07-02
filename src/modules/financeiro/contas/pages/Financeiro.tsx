@@ -180,43 +180,43 @@ export function Financeiro() {
         <Tabs defaultValue="dashboard" className="flex-1 flex flex-col min-h-0">
           <div className="px-6 border-b border-border/40 overflow-x-auto">
             <TabsList className="bg-transparent h-auto p-0 gap-0 w-full justify-start">
-              <TabsTrigger value="dashboard" className="rounded-t-xl rounded-b-none border-b-2 border-transparent px-4 py-3 font-medium text-muted-foreground data-[state=active]:border-primary data-[state=active]:bg-muted/30 data-[state=active]:text-foreground data-[state=active]:shadow-none">
+              <TabsTrigger value="dashboard" className="whitespace-nowrap shrink-0 rounded-t-xl rounded-b-none border-b-2 border-transparent px-4 py-3 font-medium text-muted-foreground data-[state=active]:border-primary data-[state=active]:bg-muted/30 data-[state=active]:text-foreground data-[state=active]:shadow-none">
                 <BarChart3 className="h-4 w-4 mr-2" />
                 Dashboard
               </TabsTrigger>
-              <TabsTrigger value="dre-gerencial" className="rounded-t-xl rounded-b-none border-b-2 border-transparent px-4 py-3 font-medium text-muted-foreground data-[state=active]:border-primary data-[state=active]:bg-muted/30 data-[state=active]:text-foreground data-[state=active]:shadow-none">
+              <TabsTrigger value="dre-gerencial" className="whitespace-nowrap shrink-0 rounded-t-xl rounded-b-none border-b-2 border-transparent px-4 py-3 font-medium text-muted-foreground data-[state=active]:border-primary data-[state=active]:bg-muted/30 data-[state=active]:text-foreground data-[state=active]:shadow-none">
                 <FileText className="h-4 w-4 mr-2" />
                 DRE Gerencial
               </TabsTrigger>
-              <TabsTrigger value="dre-projetada" className="rounded-t-xl rounded-b-none border-b-2 border-transparent px-4 py-3 font-medium text-muted-foreground data-[state=active]:border-primary data-[state=active]:bg-muted/30 data-[state=active]:text-foreground data-[state=active]:shadow-none">
+              <TabsTrigger value="dre-projetada" className="whitespace-nowrap shrink-0 rounded-t-xl rounded-b-none border-b-2 border-transparent px-4 py-3 font-medium text-muted-foreground data-[state=active]:border-primary data-[state=active]:bg-muted/30 data-[state=active]:text-foreground data-[state=active]:shadow-none">
                 <Target className="h-4 w-4 mr-2" />
                 DRE Projetada
               </TabsTrigger>
-              <TabsTrigger value="fluxo-visualizado" className="rounded-t-xl rounded-b-none border-b-2 border-transparent px-4 py-3 font-medium text-muted-foreground data-[state=active]:border-primary data-[state=active]:bg-muted/30 data-[state=active]:text-foreground data-[state=active]:shadow-none">
+              <TabsTrigger value="fluxo-visualizado" className="whitespace-nowrap shrink-0 rounded-t-xl rounded-b-none border-b-2 border-transparent px-4 py-3 font-medium text-muted-foreground data-[state=active]:border-primary data-[state=active]:bg-muted/30 data-[state=active]:text-foreground data-[state=active]:shadow-none">
                 <DollarSign className="h-4 w-4 mr-2" />
                 Fluxo de Caixa
               </TabsTrigger>
-              <TabsTrigger value="planejamento" className="rounded-t-xl rounded-b-none border-b-2 border-transparent px-4 py-3 font-medium text-muted-foreground data-[state=active]:border-primary data-[state=active]:bg-muted/30 data-[state=active]:text-foreground data-[state=active]:shadow-none">
+              <TabsTrigger value="planejamento" className="whitespace-nowrap shrink-0 rounded-t-xl rounded-b-none border-b-2 border-transparent px-4 py-3 font-medium text-muted-foreground data-[state=active]:border-primary data-[state=active]:bg-muted/30 data-[state=active]:text-foreground data-[state=active]:shadow-none">
                 <Target className="h-4 w-4 mr-2" />
                 Planejamento
               </TabsTrigger>
-              <TabsTrigger value="importar-completo" className="rounded-t-xl rounded-b-none border-b-2 border-transparent px-4 py-3 font-medium text-muted-foreground data-[state=active]:border-primary data-[state=active]:bg-muted/30 data-[state=active]:text-foreground data-[state=active]:shadow-none">
+              <TabsTrigger value="importar-completo" className="whitespace-nowrap shrink-0 rounded-t-xl rounded-b-none border-b-2 border-transparent px-4 py-3 font-medium text-muted-foreground data-[state=active]:border-primary data-[state=active]:bg-muted/30 data-[state=active]:text-foreground data-[state=active]:shadow-none">
                 <FileText className="h-4 w-4 mr-2" />
                 Importar
               </TabsTrigger>
-              <TabsTrigger value="fluxo-caixa" className="rounded-t-xl rounded-b-none border-b-2 border-transparent px-4 py-3 font-medium text-muted-foreground data-[state=active]:border-primary data-[state=active]:bg-muted/30 data-[state=active]:text-foreground data-[state=active]:shadow-none">
+              <TabsTrigger value="fluxo-caixa" className="whitespace-nowrap shrink-0 rounded-t-xl rounded-b-none border-b-2 border-transparent px-4 py-3 font-medium text-muted-foreground data-[state=active]:border-primary data-[state=active]:bg-muted/30 data-[state=active]:text-foreground data-[state=active]:shadow-none">
                 <DollarSign className="h-4 w-4 mr-2" />
                 Lançamentos
               </TabsTrigger>
-              <TabsTrigger value="contas" className="rounded-t-xl rounded-b-none border-b-2 border-transparent px-4 py-3 font-medium text-muted-foreground data-[state=active]:border-primary data-[state=active]:bg-muted/30 data-[state=active]:text-foreground data-[state=active]:shadow-none">
+              <TabsTrigger value="contas" className="whitespace-nowrap shrink-0 rounded-t-xl rounded-b-none border-b-2 border-transparent px-4 py-3 font-medium text-muted-foreground data-[state=active]:border-primary data-[state=active]:bg-muted/30 data-[state=active]:text-foreground data-[state=active]:shadow-none">
                 <FileText className="h-4 w-4 mr-2" />
                 Contas
               </TabsTrigger>
-              <TabsTrigger value="manutencao" className="rounded-t-xl rounded-b-none border-b-2 border-transparent px-4 py-3 font-medium text-muted-foreground data-[state=active]:border-primary data-[state=active]:bg-muted/30 data-[state=active]:text-foreground data-[state=active]:shadow-none">
+              <TabsTrigger value="manutencao" className="whitespace-nowrap shrink-0 rounded-t-xl rounded-b-none border-b-2 border-transparent px-4 py-3 font-medium text-muted-foreground data-[state=active]:border-primary data-[state=active]:bg-muted/30 data-[state=active]:text-foreground data-[state=active]:shadow-none">
                 <ShieldCheck className="h-4 w-4 mr-2" />
                 Manutenção
               </TabsTrigger>
-              <TabsTrigger value="configuracoes" className="rounded-t-xl rounded-b-none border-b-2 border-transparent px-4 py-3 font-medium text-muted-foreground data-[state=active]:border-primary data-[state=active]:bg-muted/30 data-[state=active]:text-foreground data-[state=active]:shadow-none">
+              <TabsTrigger value="configuracoes" className="whitespace-nowrap shrink-0 rounded-t-xl rounded-b-none border-b-2 border-transparent px-4 py-3 font-medium text-muted-foreground data-[state=active]:border-primary data-[state=active]:bg-muted/30 data-[state=active]:text-foreground data-[state=active]:shadow-none">
                 <Building2 className="h-4 w-4 mr-2" />
                 Configurações
               </TabsTrigger>
