@@ -188,21 +188,62 @@ export function FinanceiroDialogs({
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <Label htmlFor="chart_account_id">Plano de Contas *</Label>
-                <Select
-                  onValueChange={value => setValue('chart_account_id', value)}
-                  value={watch('chart_account_id')}
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder="Selecione a conta" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {chartOfAccounts.map(account => (
-                      <SelectItem key={account.id} value={account.id}>
-                        {account.code} - {account.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <Popover open={chartAccountPopoverOpen} onOpenChange={setChartAccountPopoverOpen}>
+                  <PopoverTrigger asChild>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      role="combobox"
+                      aria-expanded={chartAccountPopoverOpen}
+                      className={cn(
+                        'w-full justify-between font-normal',
+                        !selectedChartAccount && 'text-muted-foreground'
+                      )}
+                    >
+                      <span className="truncate">
+                        {selectedChartAccount
+                          ? `${selectedChartAccount.code} - ${selectedChartAccount.name}`
+                          : 'Selecione a conta'}
+                      </span>
+                      <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
+                    <Command
+                      filter={(value, search) =>
+                        value.toLowerCase().includes(search.toLowerCase()) ? 1 : 0
+                      }
+                    >
+                      <CommandInput placeholder="Digite para buscar..." />
+                      <CommandList>
+                        <CommandEmpty>Nenhuma conta encontrada.</CommandEmpty>
+                        <CommandGroup>
+                          {chartOfAccounts.map(account => {
+                            const label = `${account.code} - ${account.name}`;
+                            return (
+                              <CommandItem
+                                key={account.id}
+                                value={label}
+                                onSelect={() => {
+                                  setValue('chart_account_id', account.id);
+                                  setChartAccountPopoverOpen(false);
+                                }}
+                              >
+                                <Check
+                                  className={cn(
+                                    'mr-2 h-4 w-4',
+                                    selectedChartAccountId === account.id ? 'opacity-100' : 'opacity-0'
+                                  )}
+                                />
+                                {label}
+                              </CommandItem>
+                            );
+                          })}
+                        </CommandGroup>
+                      </CommandList>
+                    </Command>
+                  </PopoverContent>
+                </Popover>
               </div>
               <div>
                 <Label htmlFor="cost_center_id">Centro de Custo *</Label>
