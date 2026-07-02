@@ -259,10 +259,14 @@ export function DofLotesPage({ onOpenDofDialog }: DofLotesPageProps) {
           open={!!loteToEdit}
           onOpenChange={(open) => {
             if (!open) {
-              setLoteToEdit(null);
-              queryClient.invalidateQueries({ queryKey: ['dof-lotes'] });
-              queryClient.invalidateQueries({ queryKey: ['dof-products'] });
-              queryClient.invalidateQueries({ queryKey: ['dof-pieces'] });
+              // Adiar unmount para depois da animação de saída do Radix
+              // evita NotFoundError: removeChild on Node (portais aninhados)
+              setTimeout(() => {
+                setLoteToEdit(null);
+                queryClient.invalidateQueries({ queryKey: ['dof-lotes'] });
+                queryClient.invalidateQueries({ queryKey: ['dof-products'] });
+                queryClient.invalidateQueries({ queryKey: ['dof-pieces'] });
+              }, 200);
             }
           }}
           lote={loteToEdit}
