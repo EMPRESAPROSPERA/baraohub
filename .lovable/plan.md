@@ -1,47 +1,71 @@
-## Objetivo
+# Fix: NotFoundError ao editar DOF (Barão das Madeiras)
 
-Consolidar o Plano de Contas do **Barão dos Móveis** eliminando as 8 contas com sufixo `-LEG` (legado). Remapear todas as transações vinculadas para a conta oficial equivalente e deletar as LEG. Escopo: banco de dados apenas; UI e Madeiras intocados.
+## Causa raiz (confirmada por leitura de código)
 
-## De-para proposto (para você aprovar/ajustar)
+`DofLotesPage.tsx` e `DofLotesList.tsx` montam o dialog de edição assim:
 
-| LEG (origem) | Transações | Conta oficial (destino) |
-|---|---:|---|
-| `3.1.1-LEG` Compra de Mercadorias - LEGADO | 10 | `2.1` Custo de Mercadorias p/ Revenda |
-| `4.1.1-LEG` Aluguel - LEGADO | 203 | `3.2.03` Aluguel |
-| `4.2.1-LEG` Salários - MOI - LEGADO | 151 | `2.3.01` Salários Fábrica / Produção |
-| `4.3.1-LEG` Comissões sobre Vendas - LEGADO | 38 | `3.3.01` Comissões de Vendas |
-| `5.2-LEG` Juros sobre Empréstimos - LEGADO | 19 | `3.5.03` Juros Pagos |
-| `6.1-LEG` Simples Nacional (DAS) - LEGADO | 24 | `4.1.010` Impostos e Taxas |
-| `7.1-LEG` Pró-Labore Sócios - LEGADO | 30 | `3.1.04` Pró-Labore |
-| `8.1-LEG` Compra de Máquinas e Equipamentos - LEGADO | 29 | `5.1` Máquinas e Equipamentos |
-
-**Total remapeado:** 504 transações.
-
-Se quiser trocar qualquer destino (ex.: `4.2.1-LEG` para `3.1.01 Salários ADM` em vez de fábrica), me diga antes de aprovar.
-
-## Migração (executada em transação única)
-
-```sql
-BEGIN;
-
--- 1) Remapear transações LEG → conta oficial (8 UPDATEs, um por par)
-UPDATE mod_finance.cash_entries SET chart_account_id = '<id_oficial>'
- WHERE chart_account_id = '<id_leg>';
--- ... repetir para cada par acima ...
-
--- 2) Deletar as 8 contas LEG do plano
-DELETE FROM mod_finance.chart_of_accounts
- WHERE code LIKE '%-LEG';
-
-COMMIT;
+```tsx
+{loteToEdit && (
+  <EditDofLoteDialog
+    open={!!loteToEdit}
+    onOpenChange={(open) => {
+      if (!open) {
+        setLoteToEdit(null);      // desmonta imediato
+        queryClient.invalidateQueries(...);
+      }
+    }}
+    lote={loteToEdit}
+  />
+)}
 ```
 
-Verificação pós-migração:
-- `SELECT count(*) FROM mod_finance.chart_of_accounts WHERE code LIKE '%-LEG'` → 0.
-- Somatório de `amount` por `hub_company_id` antes/depois inalterado (nada some, só troca a categoria).
+Ao fechar, `setLoteToEdit(null)` desmonta o `EditDofLoteDialog` **antes** do Radix concluir a remoção do portal (o `EditDofLoteDialog` ainda contém dois sub-diálogos: `AddStockPiecesDialog` e o `AlertDialog` de peça em `DofLotePiecesSection`). O Radix tenta então `removeChild` em nós já removidos pelo React → `NotFoundError` → o ErrorBoundary exibe a tela vermelha vista no print. Padrão reproduzível a cada edição.
 
-## Fora de escopo
+## Correção (mínima e cirúrgica)
 
-- Nenhum outro ajuste no plano de contas.
-- Nenhuma mudança em UI, hooks, tipos, RLS, ou Madeiras.
-- Sem backup manual (Supabase mantém PITR).
+Manter o dialog **sempre montado** enquanto a página vive, deixando o Radix controlar mount/unmount pelo `open`. Diferir a limpeza do `loteToEdit` para depois da animação de saída (~200 ms) e só então invalidar caches.
+
+### Arquivos alterados (2)
+
+1. **`src/modules/operacional/estoque/nicho/madereira/components/dof/DofLotesPage.tsx`** (linhas 257–270)
+   - Remover a guarda `{loteToEdit && ...}`.
+   - Renderizar o `<EditDofLoteDialog>` sempre; passar `lote={loteToEdit}` só quando existir (usar um fallback vazio ou renderizar somente quando `loteToEdit` — mantendo, porém, o dialog controlado exclusivamente por `open`).
+   - No `onOpenChange(false)`: fechar via `open=false` e usar `setTimeout(() => setLoteToEdit(null), 200)` antes de invalidar as queries.
+
+   Padrão final:
+   ```tsx
+   <EditDofLoteDialog
+     open={!!loteToEdit}
+     onOpenChange={(open) => {
+       if (!open) {
+         setTimeout(() => {
+           setLoteToEdit(null);
+           queryClient.invalidateQueries({ queryKey: ['dof-lotes'] });
+           queryClient.invalidateQueries({ queryKey: ['dof-products'] });
+           queryClient.invalidateQueries({ queryKey: ['dof-pieces'] });
+         }, 200);
+       }
+     }}
+     lote={loteToEdit}
+   />
+   ```
+
+2. **`src/modules/operacional/estoque/nicho/madereira/components/dof/DofLotesList.tsx`** (linha 145)
+   - Aplicar exatamente o mesmo padrão do item 1.
+
+3. **`src/modules/operacional/estoque/nicho/madereira/components/dof/EditDofLoteDialog.tsx`** (ajuste defensivo, opcional dentro do mesmo fix)
+   - Guardar internamente contra `lote` nulo: `if (!lote) return null;` logo no início do componente, para que o `open=false + lote=null` transitório não quebre `defaultValues`.
+
+## Fora de escopo (não será tocado)
+
+- Nenhuma alteração em Móveis (freeze respeitado).
+- Nenhuma alteração em RLS, hooks (`useUpdateDofLote`, `useDofPieces`, etc.), schemas, tipos, `AddStockPiecesDialog`, `DofLotePiecesSection`, tabela `DofLotesTable`, banco de dados ou edge functions.
+- Nenhum refactor global de padrão de diálogos em outros módulos.
+
+## Validação
+
+1. Abrir Estoque → aba DOF → editar um lote → alterar campo → salvar. Fechar sem erro.
+2. Editar lote, abrir "Lançar peças" (sub-dialog), fechar sub-dialog, fechar Edit. Sem erro.
+3. Editar lote, excluir uma peça via confirm AlertDialog, fechar Edit. Sem erro.
+4. Repetir edição 3× seguidas: sem tela vermelha, sem `NotFoundError` no console.
+5. Confirmar que Móveis (rota /moveis/...) e o restante do Financeiro seguem inalterados.
