@@ -40,7 +40,10 @@ import {
   SelectValue
 } from '@/core/ui/library/select';
 import { Controller } from 'react-hook-form';
-import { Plus, CreditCard, Trash2, Users } from 'lucide-react';
+import { Plus, CreditCard, Trash2, Users, Check, ChevronsUpDown } from 'lucide-react';
+import { Popover, PopoverContent, PopoverTrigger } from '@/core/ui/library/popover';
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/core/ui/library/command';
+import { cn } from '@/core/ui/utils';
 import { PaymentTermsSelect } from '@/modules/financeiro/_base/components';
 import type {
   CashEntryForm,
@@ -127,6 +130,9 @@ export function FinanceiroDialogs({
   const { register, handleSubmit, reset, watch, setValue, control } = cashEntryForm;
   const { register: registerBank, handleSubmit: handleSubmitBank, reset: resetBank, control: controlBank } =
     bankAccountForm;
+  const [chartAccountPopoverOpen, setChartAccountPopoverOpen] = useState(false);
+  const selectedChartAccountId = watch('chart_account_id');
+  const selectedChartAccount = chartOfAccounts.find(a => a.id === selectedChartAccountId);
 
   return (
     <>
@@ -182,21 +188,62 @@ export function FinanceiroDialogs({
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <Label htmlFor="chart_account_id">Plano de Contas *</Label>
-                <Select
-                  onValueChange={value => setValue('chart_account_id', value)}
-                  value={watch('chart_account_id')}
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder="Selecione a conta" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {chartOfAccounts.map(account => (
-                      <SelectItem key={account.id} value={account.id}>
-                        {account.code} - {account.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <Popover open={chartAccountPopoverOpen} onOpenChange={setChartAccountPopoverOpen}>
+                  <PopoverTrigger asChild>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      role="combobox"
+                      aria-expanded={chartAccountPopoverOpen}
+                      className={cn(
+                        'w-full justify-between font-normal',
+                        !selectedChartAccount && 'text-muted-foreground'
+                      )}
+                    >
+                      <span className="truncate">
+                        {selectedChartAccount
+                          ? `${selectedChartAccount.code} - ${selectedChartAccount.name}`
+                          : 'Selecione a conta'}
+                      </span>
+                      <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
+                    <Command
+                      filter={(value, search) =>
+                        value.toLowerCase().includes(search.toLowerCase()) ? 1 : 0
+                      }
+                    >
+                      <CommandInput placeholder="Digite para buscar..." />
+                      <CommandList>
+                        <CommandEmpty>Nenhuma conta encontrada.</CommandEmpty>
+                        <CommandGroup>
+                          {chartOfAccounts.map(account => {
+                            const label = `${account.code} - ${account.name}`;
+                            return (
+                              <CommandItem
+                                key={account.id}
+                                value={label}
+                                onSelect={() => {
+                                  setValue('chart_account_id', account.id);
+                                  setChartAccountPopoverOpen(false);
+                                }}
+                              >
+                                <Check
+                                  className={cn(
+                                    'mr-2 h-4 w-4',
+                                    selectedChartAccountId === account.id ? 'opacity-100' : 'opacity-0'
+                                  )}
+                                />
+                                {label}
+                              </CommandItem>
+                            );
+                          })}
+                        </CommandGroup>
+                      </CommandList>
+                    </Command>
+                  </PopoverContent>
+                </Popover>
               </div>
               <div>
                 <Label htmlFor="cost_center_id">Centro de Custo *</Label>
