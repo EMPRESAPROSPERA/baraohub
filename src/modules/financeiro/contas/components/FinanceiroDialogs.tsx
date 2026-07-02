@@ -40,7 +40,10 @@ import {
   SelectValue
 } from '@/core/ui/library/select';
 import { Controller } from 'react-hook-form';
-import { Plus, CreditCard, Trash2, Users } from 'lucide-react';
+import { Plus, CreditCard, Trash2, Users, Check, ChevronsUpDown } from 'lucide-react';
+import { Popover, PopoverContent, PopoverTrigger } from '@/core/ui/library/popover';
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/core/ui/library/command';
+import { cn } from '@/core/lib/utils';
 import { PaymentTermsSelect } from '@/modules/financeiro/_base/components';
 import type {
   CashEntryForm,
