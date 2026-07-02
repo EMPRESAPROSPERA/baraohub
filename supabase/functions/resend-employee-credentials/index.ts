@@ -28,10 +28,11 @@ serve(async (req) => {
     );
 
     const body = await req.json().catch(() => ({}));
-    const { userId, email, employeeId } = body as {
+    const { userId, email, employeeId, companyId } = body as {
       userId?: string;
       email?: string;
       employeeId?: string;
+      companyId?: string;
     };
 
     let targetEmail = email ?? null;
@@ -47,11 +48,33 @@ serve(async (req) => {
     }
 
     if (!targetEmail && employeeId) {
-      const { data: emp } = await supabase
-        .from("vw_mod_rh_employees")
+      let employeeQuery = supabase
+        .from("vw_mod_rh_funcionarios")
         .select("email, user_id")
-        .eq("id", employeeId)
-        .maybeSingle();
+        .eq("id", employeeId);
+
+      if (companyId) {
+        employeeQuery = employeeQuery.eq("hub_company_id", companyId);
+      }
+
+      const { data: emp, error: employeeLookupError } = await employeeQuery.maybeSingle();
+
+      if (employeeLookupError) {
+        console.error(
+          JSON.stringify({
+            evt: "employee_lookup_failed",
+            employeeId,
+            companyId,
+            err: employeeLookupError.message,
+            code: employeeLookupError.code,
+          }),
+        );
+        return json(500, {
+          success: false,
+          error: "Falha ao localizar o cadastro do funcionário para reenviar credenciais",
+        });
+      }
+
       targetEmail = emp?.email ?? null;
       if (!targetUserId && emp?.user_id) targetUserId = emp.user_id;
     }
@@ -59,7 +82,7 @@ serve(async (req) => {
     if (!targetEmail) {
       return json(400, {
         success: false,
-        error: "Informe userId, employeeId ou email do funcionário",
+        error: "Não foi possível identificar um e-mail válido para este funcionário",
       });
     }
 
