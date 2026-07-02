@@ -26,6 +26,7 @@ export function EditDofLoteDialog({ open, onOpenChange, lote }: EditDofLoteDialo
   const { data: companyScope } = useCompanyScope();
   const companyId = companyScope?.companyId || '';
   const updateMutation = useUpdateDofLote(companyId);
+  if (!lote) return null;
   // Usar madeiras da nova tabela mod_estoque_produto_madeira
   const { data: madeirasParaDof = [] } = useMadeirasParaDof();
   
