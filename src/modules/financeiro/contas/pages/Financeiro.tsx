@@ -258,6 +258,19 @@ export function Financeiro() {
             </TabsContent>
 
             <TabsContent value="fluxo-caixa" className="mt-0 space-y-4">
+              <div className="flex justify-end">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    state.setEditingEntry(null);
+                    state.setEditDialogOpen(true);
+                  }}
+                >
+                  <Plus className="h-4 w-4 mr-2" />
+                  Novo Lançamento
+                </Button>
+              </div>
               <FinanceiroCashFlow
                 cashEntries={cashEntries}
                 isLoading={cashEntriesLoading}
