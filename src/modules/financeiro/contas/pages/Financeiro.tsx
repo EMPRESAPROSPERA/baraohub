@@ -144,12 +144,15 @@ export function Financeiro() {
         {/* Toolbar */}
         <div className="px-6 py-3 border-b border-border/40">
           <div className="flex gap-2 items-center w-full">
-            <Input
-              placeholder="Buscar contas, transações..."
-              value={state.filters.searchQuery}
-              onChange={e => state.setSearchQuery(e.target.value)}
-              className="flex-1"
-            />
+            <div className="relative flex-1">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
+              <Input
+                placeholder="Buscar contas, transações..."
+                value={state.filters.searchQuery}
+                onChange={e => state.setSearchQuery(e.target.value)}
+                className="pl-9"
+              />
+            </div>
             <Button
               variant="outline"
               size="sm"
