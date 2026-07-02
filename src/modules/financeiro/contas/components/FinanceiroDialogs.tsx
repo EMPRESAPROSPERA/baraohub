@@ -132,12 +132,6 @@ export function FinanceiroDialogs({
     <>
       {/* ========== NEW CASH ENTRY DIALOG ========== */}
       <Dialog open={editDialogOpen} onOpenChange={onEditDialogOpenChange}>
-        <DialogTrigger asChild>
-          <Button onClick={() => setValue('chart_account_id', '')}>
-            <Plus className="h-4 w-4 mr-2" />
-            Novo Lançamento
-          </Button>
-        </DialogTrigger>
         <DialogContent className="max-w-4xl max-h-[90vh] flex flex-col p-0 gap-0">
           <DialogHeader className="px-6 pt-6 pb-4 border-b shrink-0">
             <DialogTitle>
@@ -402,86 +396,7 @@ export function FinanceiroDialogs({
         </DialogContent>
       </Dialog>
 
-      {/* ========== NEW BANK ACCOUNT DIALOG ========== */}
-      <Dialog>
-        <DialogTrigger asChild>
-          <Button variant="outline">
-            <CreditCard className="h-4 w-4 mr-2" />
-            Nova Conta Bancária
-          </Button>
-        </DialogTrigger>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Nova Conta Bancária</DialogTitle>
-            <DialogDescription>
-              Adicione uma nova conta bancária para controle de fluxo de caixa.
-            </DialogDescription>
-          </DialogHeader>
-          <form onSubmit={handleSubmitBank(onBankAccountSubmit)} className="space-y-4">
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <Label htmlFor="bank_name">Nome do Banco *</Label>
-                <Input
-                  {...registerBank('bank_name', { required: true })}
-                  placeholder="Ex: Banco do Brasil"
-                />
-              </div>
-              <div>
-                <Label htmlFor="account_type">Tipo de Conta *</Label>
-                <Controller
-                  name="account_type"
-                  control={controlBank}
-                  rules={{ required: true }}
-                  render={({ field }) => (
-                    <Select onValueChange={field.onChange} value={field.value}>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Selecione" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {bankAccountTypeOptionsResolved.map((t: any) => (
-                          <SelectItem key={t.id} value={t.code}>
-                            {t.label}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  )}
-                />
-              </div>
-            </div>
-            <div className="grid grid-cols-3 gap-4">
-              <div>
-                <Label htmlFor="agency">Agência</Label>
-                <Input {...registerBank('agency')} placeholder="0000" />
-              </div>
-              <div>
-                <Label htmlFor="account_number">Conta *</Label>
-                <Input
-                  {...registerBank('account_number', { required: true })}
-                  placeholder="00000-0"
-                />
-              </div>
-              <div>
-                <Label htmlFor="initial_balance">Saldo Inicial *</Label>
-                <Input
-                  {...registerBank('initial_balance', {
-                    required: true,
-                    valueAsNumber: true
-                  })}
-                  type="number"
-                  step="0.01"
-                  placeholder="0,00"
-                />
-              </div>
-            </div>
-            <div className="flex justify-end gap-2">
-              <Button type="submit" disabled={isCreatingBankAccount}>
-                {isCreatingBankAccount ? 'Salvando...' : 'Salvar Conta'}
-              </Button>
-            </div>
-          </form>
-        </DialogContent>
-      </Dialog>
+      {/* Nova Conta Bancária: gerenciada em Configurações Financeiras */}
 
       {/* ========== RESET FINANCIAL DATA DIALOG ========== */}
       {isSuperAdmin && (

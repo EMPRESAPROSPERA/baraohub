@@ -1,85 +1,34 @@
+## Escopo (cirúrgico, só Financeiro)
 
-# Card "Missão 550 – Indicadores do Grupo"
+Os dois botões que aparecem como barras grandes ao final da tela ("Novo Lançamento" gradiente azul→roxo e "Nova Conta Bancária") vêm do componente `src/modules/financeiro/contas/components/FinanceiroDialogs.tsx`, que hoje mistura duas responsabilidades:
 
-Card único e compartilhado, exibido na Home de **Barão das Madeiras** (verde) e **Barão dos Móveis** (azul). Mesma fonte de dados, mesma lógica, apenas o accent de cor muda.
+1. Renderiza os `<Dialog>` de criação/edição de lançamento e de conta bancária (necessário e usado por handlers de edição em várias abas).
+2. Também renderiza `<DialogTrigger asChild><Button>…</Button></DialogTrigger>` — esses `<Button>` viram filhos diretos do `<div className="flex-1 flex flex-col">` em `Financeiro.tsx`, esticam a largura toda e aparecem sobrepostos no rodapé da tela (exatamente o que a screenshot mostra).
 
-## 1. Modelo de dados (novo schema `mod_group_goals`)
+Como os diálogos já são controlados por estado (`state.editDialogOpen` / `setEditDialogOpen`) e a criação de lançamento acontece pelos botões próprios das abas (Dashboard Gerencial, Lançamentos, etc.), os `DialogTrigger` são redundantes.
 
-Isolado — não toca schema de Móveis (congelado) nem de Madeiras.
+## Alterações
 
-**`mod_group_goals.missions`** — configuração mensal
-- `year_month` (date, dia 1 do mês, único)
-- `target_madeiras` numeric (default 350000)
-- `target_moveis` numeric (default 200000)
-- `target_total` numeric generated (soma)
-- `created_by`, timestamps
+Arquivo único: `src/modules/financeiro/contas/components/FinanceiroDialogs.tsx`
 
-Seed automático: função `ensure_current_mission()` cria linha do mês corrente se não existir, com os defaults do doc.
+1. Remover o bloco `<DialogTrigger asChild><Button><Plus/> Novo Lançamento</Button></DialogTrigger>` (linhas ~135-140) — manter o `<Dialog>` e `<DialogContent>` intactos, controlados por `editDialogOpen`.
+2. Remover o bloco `<DialogTrigger asChild><Button variant="outline"><CreditCard/> Nova Conta Bancária</Button></DialogTrigger>` (linhas ~407-412) — manter o `<Dialog>` e `<DialogContent>` intactos.
+3. Envolver o retorno das barras internas de configurações/reset (se houver algum outro `DialogTrigger` órfão no mesmo arquivo) — validação rápida durante a edição, mesma abordagem.
 
-**`mod_group_goals.entries`** — lançamentos que somam à meta
-- `hub_company_id` (Madeiras ou Móveis)
-- `year_month` (date)
-- `amount` numeric > 0
-- `source` enum: `quote_won` | `cash_entry` | `manual`
-- `source_ref` text — chave de deduplicação:
-  - `quote:<uuid>` para orçamento ganho
-  - `cash:<uuid>` para receita do financeiro
-  - `manual:<uuid>` para lançamento manual (uuid gerado)
-- `description` text
-- `entry_date` date (default hoje) — usado para agrupar no mês
-- `created_by` uuid, `created_at`
-- **UNIQUE (hub_company_id, source_ref)** → dedup absoluto
+## Melhoria de UX (mínima, sem mudar layout global)
 
-## 2. Alimentação automática (sem duplicar)
+Em `src/modules/financeiro/contas/pages/Financeiro.tsx`:
 
-Dois triggers idempotentes, escopo restrito às duas empresas do grupo:
+- Ajustar o container dos `Tabs` para tornar a barra de abas com scroll horizontal mais suave (`scrollbar-thin` já usado no projeto) e adicionar `whitespace-nowrap` nos `TabsTrigger` para evitar quebra em telas ~950px como a da screenshot.
+- Trocar o `<Input>` de busca por um `<Input>` com ícone à esquerda para reduzir confusão visual com o botão "Filtros".
 
-**a) `trg_group_goal_from_quote_won`** em `mod_crm.mod_crm_quotes`
-- Dispara quando status vira `won`.
-- Insere `entries` com `source='quote_won'`, `source_ref='quote:<uuid>'`, `amount = quote.total`.
-- `ON CONFLICT (hub_company_id, source_ref) DO NOTHING`.
+Nenhuma lógica de negócio, hook, migration ou schema muda. Nenhum arquivo fora de `src/modules/financeiro/contas/` é tocado. Madeiras não é afetada.
 
-**b) `trg_group_goal_from_cash_entry`** em `mod_finance.cash_entries`
-- Dispara após INSERT/UPDATE quando `type='receita'` e `status IN ('pago','conciliado')`.
-- Insere `entries` com `source='cash_entry'`, `source_ref='cash:<uuid>'`.
-- Se a cash_entry já veio de um quote won (source_ref começa com `quote:`), o INSERT vira `source_ref='quote:<uuid>'` — colide com o do trigger (a), **DO NOTHING**, sem duplicar.
-- Isso satisfaz a regra "ambos, deduplicando por source_ref".
+## Riscos
 
-**Backfill inicial** roda uma vez para popular o mês corrente com o que já existe (won + receitas do mês), respeitando o mesmo unique.
+Baixo. Se algum ponto ainda dependesse do trigger visual, o dialog continuaria abrindo via `setEditDialogOpen(true)` (padrão já usado no `handleEditEntry`). Vou fazer um `rg` por qualquer chamada externa que dependa dos triggers antes de remover.
 
-## 3. Lançamento manual
+## Validação
 
-- Qualquer usuário autenticado da empresa pode lançar (política RLS: `hub_company_id = current company do usuário`).
-- Campos: valor, descrição (obrigatória), data (default hoje).
-- Gera `source='manual'`, `source_ref='manual:<uuid_novo>'` — nunca colide.
-- Autor gravado em `created_by` para auditoria.
-- Edição/remoção: só o autor ou admin/manager (RLS separada).
-
-## 4. UI — card na Home
-
-Um único componente `MissaoGrupoCard` renderizado nas duas Homes. Detecta `businessType` só para escolher o accent (verde Madeiras / azul Móveis) e o destaque da "minha empresa".
-
-Conteúdo (respondendo "% do grupo + ambas empresas"):
-- **Topo:** "Missão 550 – <mês/ano>" + barra de progresso consolidada + `52% • R$ 286.000 / R$ 550.000 • faltam R$ 264.000`.
-- **Duas mini-barras** lado a lado:
-  - Madeiras: `R$ 210.000 / R$ 350.000 (60%)` — sempre verde.
-  - Móveis: `R$ 110.000 / R$ 200.000 (55%)` — sempre azul.
-  - A da empresa atual fica destacada (borda/sombra).
-- **Rodapé:** botão `+ Lançamento manual` (abre dialog) e link `Ver histórico` (dialog com meses anteriores + lista de entries do mês, filtrável por origem).
-
-Query única `useMissaoGrupo(yearMonth)` via React Query, invalida em INSERT no `entries` (realtime opcional; MVP: refetch on focus + após mutation).
-
-## 5. Escopo e segurança
-
-- **Móveis continua congelado**: nenhum arquivo do nicho é tocado. O trigger lê `mod_crm_quotes` (evento DB) sem alterar código de Móveis. O card é montado no `_base` da Home, que os dois nichos já consomem.
-- Novo schema isolado com RLS por `hub_company_id` (mesma política dos outros módulos de grupo).
-- GRANTs completos para `authenticated` e `service_role` na criação.
-
-## 6. Entregáveis (build mode)
-
-1. Migração: schema `mod_group_goals`, 2 tabelas, unique constraints, RLS+GRANTs, função `ensure_current_mission()`, 2 triggers, backfill do mês corrente.
-2. Hook `src/modules/plataforma/home/_base/hooks/useMissaoGrupo.ts`.
-3. Componente `src/modules/plataforma/home/_base/components/dashboard/MissaoGrupoCard.tsx` + `ManualEntryDialog.tsx` + `HistoricoDialog.tsx`.
-4. Inserção do card em `Home.tsx` (uma linha, dentro do grid existente — sem refator de layout).
-
-Nenhum outro arquivo é modificado. Sem alteração em rotas, menu ou módulos existentes.
+- `bun run build` para garantir compilação.
+- Abrir aba Dashboard do Financeiro Móveis: as duas barras devem sumir; abas ficam legíveis; botão "Novo Lançamento" continua funcionando via cards existentes (que já chamam `setEditDialogOpen`).
