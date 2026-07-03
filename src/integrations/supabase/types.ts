@@ -369,6 +369,48 @@ export type Database = {
         }
         Relationships: []
       }
+      email_send_log: {
+        Row: {
+          created_at: string
+          error_message: string | null
+          id: string
+          metadata: Json
+          provider: string
+          provider_message_id: string | null
+          recipient_email: string
+          status: string
+          subject: string | null
+          template_name: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          error_message?: string | null
+          id?: string
+          metadata?: Json
+          provider?: string
+          provider_message_id?: string | null
+          recipient_email: string
+          status?: string
+          subject?: string | null
+          template_name: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          error_message?: string | null
+          id?: string
+          metadata?: Json
+          provider?: string
+          provider_message_id?: string | null
+          recipient_email?: string
+          status?: string
+          subject?: string | null
+          template_name?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       inventory_count_items: {
         Row: {
           counted_quantity: number | null
