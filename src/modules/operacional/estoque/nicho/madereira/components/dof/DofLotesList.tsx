@@ -27,6 +27,7 @@ export function DofLotesList() {
   const deleteMutation = useDeleteDofLote(companyId);
   
   const [editingLote, setEditingLote] = useState<unknown>(null);
+  const [editOpen, setEditOpen] = useState(false);
   const [viewingLote, setViewingLote] = useState<unknown>(null);
   const [deletingLote, setDeletingLote] = useState<string | null>(null);
 
