@@ -102,6 +102,13 @@ interface CompanyLookup {
   trade_name: string;
 }
 
+const toChartAccountPayload = (data: ChartAccountForm) => ({
+  code: data.code,
+  name: data.name,
+  type: data.type,
+  parent_id: data.parent_id || null,
+});
+
 export const ConfiguracoesFinanceiras = ({ 
   companyId, 
   companyName, 
@@ -441,7 +448,7 @@ export const ConfiguracoesFinanceiras = ({
       }
       const { data: result, error } = await supabase
         .from('vw_mod_finance_chart_of_accounts')
-        .insert({ ...data, hub_company_id: companyId })
+        .insert({ ...toChartAccountPayload(data), hub_company_id: companyId })
         .select()
         .single();
       if (error) throw error;
@@ -734,7 +741,7 @@ export const ConfiguracoesFinanceiras = ({
       }
       const { data: result, error } = await supabase
         .from('vw_mod_finance_chart_of_accounts')
-        .update(data).eq('id', id).select().single();
+        .update(toChartAccountPayload(data)).eq('id', id).select().single();
       if (error) throw error;
       return result;
     },
