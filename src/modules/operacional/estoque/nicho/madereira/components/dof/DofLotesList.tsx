@@ -144,10 +144,11 @@ export function DofLotesList() {
 
       {editingLote && (
         <EditDofLoteDialog
-          open={!!editingLote}
+          open={editOpen}
           onOpenChange={(open) => {
+            setEditOpen(open);
             if (!open) {
-              // Adiar unmount para depois da animação de saída do Radix
+              // Limpa dados após animação de saída do Radix
               setTimeout(() => setEditingLote(null), 200);
             }
           }}
