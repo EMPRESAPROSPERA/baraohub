@@ -9304,6 +9304,7 @@ export type Database = {
           width: number
         }[]
       }
+      get_my_must_change_password: { Args: never; Returns: boolean }
       get_my_profile_status: {
         Args: never
         Returns: {

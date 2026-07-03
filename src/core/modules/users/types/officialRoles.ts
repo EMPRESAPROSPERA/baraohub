@@ -19,6 +19,7 @@ export enum OfficialRole {
   GERENTE_RH = 'gerente_rh',
   GERENTE_PRODUCAO = 'gerente_producao',
   GERENTE_LOGISTICA = 'gerente_logistica',
+  VENDEDOR = 'vendedor',
   COLABORADOR = 'colaborador'
 }
 
@@ -35,6 +36,7 @@ export type OfficialRoleType =
   | 'gerente_rh'
   | 'gerente_producao'
   | 'gerente_logistica'
+  | 'vendedor'
   | 'colaborador';
 
 /**
@@ -175,6 +177,19 @@ export const OFFICIAL_ROLES: Record<OfficialRoleType, RoleMetadata> = {
       canManageModules: ['logistica', 'entregas', 'transportes']
     }
   },
+  vendedor: {
+    key: 'vendedor',
+    label: 'Vendedor',
+    description: 'Perfil de vendedor — módulos definidos manualmente pelo administrador na aprovação',
+    accessLevel: 6,
+    permissions: {
+      canAccessAllCompanies: false,
+      canManageUsers: false,
+      canAccessFinancial: false,
+      canAccessReports: false,
+      canManageModules: [] // vazio de propósito: admin escolhe módulos via ModuleAccessConfigModal
+    }
+  },
   colaborador: {
     key: 'colaborador',
     label: 'Colaborador',
@@ -203,6 +218,7 @@ export const OFFICIAL_ROLES_ARRAY: RoleMetadata[] = [
   OFFICIAL_ROLES.gerente_rh,
   OFFICIAL_ROLES.gerente_producao,
   OFFICIAL_ROLES.gerente_logistica,
+  OFFICIAL_ROLES.vendedor,
   OFFICIAL_ROLES.colaborador
 ];
 
@@ -242,6 +258,7 @@ export function mapOfficialRoleToCoreRole(officialRole: OfficialRoleType): CoreR
     'gerente_rh': 'manager',
     'gerente_producao': 'manager',
     'gerente_logistica': 'manager',
+    'vendedor': 'user',                 // Vendedor mapeia para 'user' — permissões vêm do ModuleAccessConfigModal
     'colaborador': 'user'
   };
   
@@ -272,7 +289,7 @@ export function mapLegacyRoleToOfficial(legacyRole: string): OfficialRoleType {
     // Core roles antigas -> oficiais
     'admin': 'admin_grupo',
     'supervisor': 'gerente_geral',
-    'vendedor': 'colaborador',
+    'vendedor': 'vendedor', // agora vendedor tem role própria
     'marketing': 'gerente_marketing',
     'parceiro': 'colaborador',
     'indicador': 'colaborador',
