@@ -598,7 +598,7 @@ export function useSalesQuotationForm({ userCompany, quotationToEdit, open, onOp
             delivery_forecast: quotationForm.delivery_forecast || undefined,
             notes: quotationForm.notes,
             discount_amount: quotationForm.discount || 0,
-            total: items.reduce((acc, item) => acc + item.total, 0) - (quotationForm.discount || 0),
+            total: items.reduce((acc, item) => acc + item.total, 0),
             status: 'draft',
             quote_type: companyScopeData?.companyCode?.toUpperCase() === "MOVEIS" ? 'furniture' : 'wood',
             quote_items: mappedItems as unknown
