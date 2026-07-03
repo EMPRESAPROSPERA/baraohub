@@ -42,6 +42,7 @@ export function DofLotesPage({ onOpenDofDialog }: DofLotesPageProps) {
   const [selectedLote, setSelectedLote] = useState<DofLote | null>(null);
   const [showDetails, setShowDetails] = useState(false);
   const [loteToEdit, setLoteToEdit] = useState<DofLote | null>(null);
+  const [editOpen, setEditOpen] = useState(false);
   const [isFiltersOpen, setIsFiltersOpen] = useState(false);
   const [pageSize, setPageSize] = useState(50);
   const [page, setPage] = useState(1);
@@ -233,7 +234,7 @@ export function DofLotesPage({ onOpenDofDialog }: DofLotesPageProps) {
               <DofLotesTable
                   lotes={filteredLotes}
                   onViewDetails={handleViewDetails}
-                  onEdit={setLoteToEdit}
+                  onEdit={(lote) => { setLoteToEdit(lote); setEditOpen(true); }}
                   isLoading={isLoading}
                   page={page}
                   pageSize={pageSize}
@@ -256,11 +257,11 @@ export function DofLotesPage({ onOpenDofDialog }: DofLotesPageProps) {
 
       {loteToEdit && (
         <EditDofLoteDialog
-          open={!!loteToEdit}
+          open={editOpen}
           onOpenChange={(open) => {
+            setEditOpen(open);
             if (!open) {
-              // Adiar unmount para depois da animação de saída do Radix
-              // evita NotFoundError: removeChild on Node (portais aninhados)
+              // Limpa dados após a animação de saída do Radix concluir
               setTimeout(() => {
                 setLoteToEdit(null);
                 queryClient.invalidateQueries({ queryKey: ['dof-lotes'] });

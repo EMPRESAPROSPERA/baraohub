@@ -27,6 +27,7 @@ export function DofLotesList() {
   const deleteMutation = useDeleteDofLote(companyId);
   
   const [editingLote, setEditingLote] = useState<unknown>(null);
+  const [editOpen, setEditOpen] = useState(false);
   const [viewingLote, setViewingLote] = useState<unknown>(null);
   const [deletingLote, setDeletingLote] = useState<string | null>(null);
 
@@ -122,7 +123,7 @@ export function DofLotesList() {
                     variant="outline"
                     size="sm"
                     className="flex-1"
-                    onClick={() => setEditingLote(lote)}
+                    onClick={() => { setEditingLote(lote); setEditOpen(true); }}
                   >
                     <Pencil className="h-4 w-4 mr-1" />
                     Editar
@@ -143,10 +144,11 @@ export function DofLotesList() {
 
       {editingLote && (
         <EditDofLoteDialog
-          open={!!editingLote}
+          open={editOpen}
           onOpenChange={(open) => {
+            setEditOpen(open);
             if (!open) {
-              // Adiar unmount para depois da animação de saída do Radix
+              // Limpa dados após animação de saída do Radix
               setTimeout(() => setEditingLote(null), 200);
             }
           }}
