@@ -4,8 +4,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const RESEND_ENDPOINT = "https://api.resend.com/emails";
-const SENDER_DOMAIN = "notify.app.grupoobarao.com.br";
-const DEFAULT_FROM = `Grupo Barão <no-reply@${SENDER_DOMAIN}>`;
+const DEFAULT_FROM = "Grupo Barão <rh@grupoobarao.com.br>";
 const APP_URL = Deno.env.get("SITE_URL") ?? "https://app.grupoobarao.com.br";
 
 export interface SendEmailInput {
