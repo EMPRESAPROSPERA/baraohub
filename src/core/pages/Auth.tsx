@@ -164,13 +164,64 @@ const Auth = () => {
 
       if (error) throw error;
 
-      if (data.user && !data.session) {
-        toast({
-          title: "Cadastro realizado!",
-          description: "Verifique seu email para confirmar a conta.",
+      // Notifica admins do novo pedido (não bloqueia o fluxo se falhar)
+      try {
+        await supabase.functions.invoke('notify-admin-new-signup', {
+          body: {
+            requesterEmail: email,
+            requesterName: name,
+            companyCode: selectedCompany,
+          },
         });
+      } catch (notifyErr) {
+        console.warn('[Auth] notify-admin-new-signup falhou:', notifyErr);
       }
+
+      toast({
+        title: "Solicitação enviada!",
+        description:
+          "Seu pedido de acesso foi registrado. Aguarde a aprovação do administrador — você receberá um email quando o acesso for liberado.",
+      });
+      setActiveTab('login');
     } catch (error: unknown) {
+      toast({
+        title: "Erro no cadastro",
+        description: error.message || "Tente novamente",
+        variant: "destructive",
+      });
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleForgotPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+
+    setSubmitting(true);
+    try {
+      const { data, error } = await supabase.functions.invoke('reset-password-temp', {
+        body: { email },
+      });
+
+      if (error) throw error;
+      if (data && data.success === false) throw new Error(data.error || 'Falha ao enviar');
+
+      toast({
+        title: "Verifique seu email",
+        description:
+          "Se este email estiver cadastrado e aprovado, você receberá uma senha temporária em instantes. Use-a para entrar — será obrigatório trocá-la no primeiro login.",
+      });
+      setShowForgotPassword(false);
+    } catch (error: unknown) {
+      toast({
+        title: "Erro ao solicitar senha",
+        description: (error as Error).message || "Tente novamente",
+        variant: "destructive",
+      });
+    } finally {
+      setSubmitting(false);
+    }
+  };
       toast({
         title: "Erro no cadastro",
         description: error.message || "Tente novamente",
