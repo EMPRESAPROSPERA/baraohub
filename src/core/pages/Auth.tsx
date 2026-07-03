@@ -222,42 +222,7 @@ const Auth = () => {
       setSubmitting(false);
     }
   };
-      toast({
-        title: "Erro no cadastro",
-        description: error.message || "Tente novamente",
-        variant: "destructive",
-      });
-    } finally {
-      setSubmitting(false);
-    }
-  };
 
-  const handleForgotPassword = async (e: React.FormEvent) => {
-    e.preventDefault();
-
-    setSubmitting(true);
-    try {
-      const { error } = await supabase.auth.resetPasswordForEmail(email, {
-        redirectTo: `${window.location.origin}/reset-password`
-      });
-
-      if (error) throw error;
-
-      toast({
-        title: "Email enviado!",
-        description: "Verifique sua caixa de entrada.",
-      });
-      setShowForgotPassword(false);
-    } catch (error: unknown) {
-      toast({
-        title: "Erro ao enviar email",
-        description: error.message || "Tente novamente",
-        variant: "destructive",
-      });
-    } finally {
-      setSubmitting(false);
-    }
-  };
 
   const clearAuthData = () => {
     localStorage.clear();
