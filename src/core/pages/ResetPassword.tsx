@@ -82,20 +82,14 @@ const ResetPassword = () => {
 
       if (error) throw error;
 
-      // Limpa a flag must_change_password no profile para não travar o próximo login.
-      // Usa a RPC dedicada com service-role via edge? Não — aqui usamos o cliente autenticado.
-      // Como core.profiles não é exposto diretamente ao PostgREST, chamamos update via view.
+      // Limpa a flag must_change_password no perfil via RPC segura
+      // (evita loop de redirecionamento após próximo login).
       try {
-        const userId = updated?.user?.id;
-        if (userId) {
-          await supabase
-            .from('vw_core_profiles')
-            .update({ must_change_password: false })
-            .eq('user_id', userId);
-        }
+        await supabase.rpc('clear_my_must_change_password');
       } catch (flagErr) {
         console.warn('[ResetPassword] falha ao limpar must_change_password:', flagErr);
       }
+
 
       toast({
         title: "Senha redefinida com sucesso!",
