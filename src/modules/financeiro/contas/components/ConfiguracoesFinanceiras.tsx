@@ -1,4 +1,4 @@
-import { useEffect, useState, useMemo } from "react";
+import { useEffect, useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { Button } from "@/core/ui/library/button";
 import { Input } from "@/core/ui/library/input";
@@ -12,25 +12,12 @@ import { Checkbox } from "@/core/ui/library/checkbox";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/core/ui/library/table";
 import { useForm } from "react-hook-form";
 import { useToast } from "@/core/ui/hooks/useToast";
-import { api, HAS_BACKEND } from "@/services/api";
+import { HAS_BACKEND, api } from "@/services/api";
 import { supabase } from "@/integrations/supabase/client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
 
 import { AlertTriangle, Building2, CheckSquare, CreditCard, DollarSign, Edit, Link2, List, Plus, Settings, Target, Trash2, Users } from "lucide-react";
-import { TABLES } from "@/core/utils/supabase-tables";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/core/ui/library/alert-dialog";
-import { useHasRole } from "@/modules/financeiro/contas/lib/users/useUserRole";
 
 interface ConfiguracoesFinanceirasProps {
   companyId: string;
@@ -51,20 +38,6 @@ interface ChartAccountForm {
   subcategory_id?: string;
   description?: string;
   parent_id?: string;
-}
-
-interface ChartCategory {
-  id: string;
-  name: string;
-  account_type: string;
-  hub_company_id: string;
-}
-
-interface ChartSubcategory {
-  id: string;
-  category_id: string;
-  name: string;
-  hub_company_id: string;
 }
 
 interface CostCenterForm {
@@ -110,13 +83,6 @@ interface PaymentRuleForm {
   observation?: string;
 }
 
-interface CardBrand {
-  id: string;
-  name: string;
-  is_active: boolean;
-  hub_company_id: string;
-}
-
 interface CardBrandForm {
   name: string;
   is_active?: boolean;
@@ -128,6 +94,12 @@ interface MatrixCellConfig {
   anticipation_rate: number;
   interest_allocation: 'internal' | 'customer';
   card_brand_id?: string;
+}
+
+interface CompanyLookup {
+  id: string;
+  legal_name: string;
+  trade_name: string;
 }
 
 export const ConfiguracoesFinanceiras = ({ 
@@ -162,18 +134,9 @@ export const ConfiguracoesFinanceiras = ({
   // 🔒 Isolamento vs Compartilhamento
   // Para configurações estruturais (Categorias, Subcategorias), queremos ver o Grupo todo (Shared).
   // Para dados operacionais (Contas Bancárias), queremos ver apenas a empresa atual.
-  const targetIds = companyId ? [companyId] : [];
   const sharedScopeIds = sisterCompanyIds && sisterCompanyIds.length > 0 
     ? Array.from(new Set([...sisterCompanyIds, companyId])) 
     : [companyId];
-
-  console.log('🔍 [Configuracoes] Debug Scope:', {
-    companyId,
-    sisterCompanyIds,
-    targetIds,
-    sharedScopeIds
-  });
-
 
   // Forms
   const { register: registerAccount, handleSubmit: handleSubmitAccount, reset: resetAccount, setValue: setAccountValue } = useForm<ChartAccountForm>();
@@ -192,12 +155,26 @@ export const ConfiguracoesFinanceiras = ({
     queryKey: ['companies-map', sharedScopeIds],
     queryFn: async () => {
       try {
-        const { data } = await api.get('/companies/lookup', {
-          params: { ids: sharedScopeIds.join(',') }
-        });
+        if (HAS_BACKEND) {
+          const { data } = await api.get('/companies/lookup', {
+            params: { ids: sharedScopeIds.join(',') }
+          });
+
+          const map: Record<string, { legal_name: string; trade_name: string }> = {};
+          data?.forEach((c: CompanyLookup) => {
+            map[c.id] = c;
+          });
+          return map;
+        }
+
+        const { data, error } = await supabase
+          .from('vw_core_companies')
+          .select('id, legal_name, trade_name')
+          .in('id', sharedScopeIds);
+        if (error) throw error;
 
         const map: Record<string, { legal_name: string; trade_name: string }> = {};
-        data?.forEach((c: any) => {
+        data?.forEach((c: CompanyLookup) => {
           map[c.id] = c;
         });
         return map;
@@ -222,36 +199,54 @@ export const ConfiguracoesFinanceiras = ({
   const [selectedCatId, setSelectedCatId] = useState("");
 
   // Queries - ✅ ATUALIZADO: Buscar configurações do grupo (sisterCompanyIds)
-  const { data: chartOfAccounts = [], isLoading: loadingAccounts, error: errorAccounts } = useQuery({
-    queryKey: ['chart-of-accounts', companyId],
+  const { data: chartOfAccounts = [], isLoading: loadingAccounts } = useQuery({
+    queryKey: ['chart-of-accounts', sharedScopeIds],
     queryFn: async () => {
       try {
-        const { data } = await api.get('/finance/chart-accounts');
-        return data;
+        if (HAS_BACKEND) {
+          const { data } = await api.get('/finance/chart-accounts');
+          return data;
+        }
+        const { data, error } = await supabase
+          .from('vw_mod_finance_chart_of_accounts')
+          .select('*')
+          .in('hub_company_id', sharedScopeIds)
+          .order('code');
+        if (error) throw error;
+        return data || [];
       } catch (error) {
         console.error('Error fetching chart accounts:', error);
-        throw error;
+        return [];
       }
     },
     enabled: !!companyId
   });
 
   const { data: costCenters = [] } = useQuery({
-    queryKey: ['cost-centers', companyId],
+    queryKey: ['cost-centers', sharedScopeIds],
     queryFn: async () => {
       try {
-        const { data } = await api.get('/finance/cost-centers');
-        return data;
+        if (HAS_BACKEND) {
+          const { data } = await api.get('/finance/cost-centers');
+          return data;
+        }
+        const { data, error } = await supabase
+          .from('vw_mod_finance_cost_centers')
+          .select('*')
+          .in('hub_company_id', sharedScopeIds)
+          .order('name');
+        if (error) throw error;
+        return data || [];
       } catch (error) {
         console.error('Error fetching cost centers:', error);
-        throw error;
+        return [];
       }
     },
     enabled: !!companyId
   });
 
   const { data: monthlyTargets = [] } = useQuery({
-    queryKey: ['monthly-targets', companyId],
+    queryKey: ['monthly-targets', sharedScopeIds],
     queryFn: async () => {
       try {
         if (HAS_BACKEND) {
@@ -261,12 +256,13 @@ export const ConfiguracoesFinanceiras = ({
         const { data, error } = await supabase
           .from('vw_mod_finance_monthly_targets')
           .select('*')
-          .eq('hub_company_id', companyId);
+          .in('hub_company_id', sharedScopeIds)
+          .order('year', { ascending: false });
         if (error) throw error;
         return data ?? [];
       } catch (error) {
         console.error('Error fetching monthly targets:', error);
-        throw error;
+        return [];
       }
     },
     enabled: !!companyId
@@ -276,11 +272,20 @@ export const ConfiguracoesFinanceiras = ({
     queryKey: ['payment-methods', companyId],
     queryFn: async () => {
       try {
-        const { data } = await api.get('/finance/payment-methods');
-        return data;
+        if (HAS_BACKEND) {
+          const { data } = await api.get('/finance/payment-methods');
+          return data;
+        }
+        const { data, error } = await supabase
+          .from('vw_mod_finance_payment_methods')
+          .select('*')
+          .eq('hub_company_id', companyId)
+          .order('name');
+        if (error) throw error;
+        return data || [];
       } catch (error) {
         console.error('Error fetching payment methods:', error);
-        throw error;
+        return [];
       }
     },
     enabled: !!companyId
@@ -290,11 +295,20 @@ export const ConfiguracoesFinanceiras = ({
     queryKey: ['bank-accounts', companyId],
     queryFn: async () => {
       try {
-        const { data } = await api.get('/finance/bank-accounts');
-        return data;
+        if (HAS_BACKEND) {
+          const { data } = await api.get('/finance/bank-accounts');
+          return data;
+        }
+        const { data, error } = await supabase
+          .from('vw_mod_finance_bank_accounts')
+          .select('*')
+          .eq('hub_company_id', companyId)
+          .order('bank_name');
+        if (error) throw error;
+        return data || [];
       } catch (error) {
         console.error('Error fetching bank accounts:', error);
-        throw error;
+        return [];
       }
     },
     enabled: !!companyId,
@@ -304,11 +318,20 @@ export const ConfiguracoesFinanceiras = ({
     queryKey: ['payment-rules', companyId],
     queryFn: async () => {
       try {
-        const { data } = await api.get('/finance/payment-rules');
-        return data;
+        if (HAS_BACKEND) {
+          const { data } = await api.get('/finance/payment-rules');
+          return data;
+        }
+        const { data, error } = await supabase
+          .from('vw_mod_finance_payment_rules')
+          .select('*')
+          .eq('hub_company_id', companyId)
+          .order('name');
+        if (error) throw error;
+        return data || [];
       } catch (error) {
         console.error('Error fetching payment rules:', error);
-        throw error;
+        return [];
       }
     },
     enabled: !!companyId
@@ -318,11 +341,19 @@ export const ConfiguracoesFinanceiras = ({
     queryKey: ['payment-configs', companyId],
     queryFn: async () => {
       try {
-        const { data } = await api.get('/finance/payment-configurations');
-        return data;
+        if (HAS_BACKEND) {
+          const { data } = await api.get('/finance/payment-configurations');
+          return data;
+        }
+        const { data, error } = await supabase
+          .from('vw_mod_finance_payment_configurations')
+          .select('*')
+          .eq('hub_company_id', companyId);
+        if (error) throw error;
+        return data || [];
       } catch (error) {
         console.error('Error fetching payment configurations:', error);
-        throw error;
+        return [];
       }
     },
     enabled: !!companyId
@@ -332,8 +363,16 @@ export const ConfiguracoesFinanceiras = ({
     queryKey: ['card-brands', companyId],
     queryFn: async () => {
       try {
-        const { data } = await api.get('/finance/card-brands');
-        return data;
+        if (HAS_BACKEND) {
+          const { data } = await api.get('/finance/card-brands');
+          return data;
+        }
+        const { data, error } = await supabase
+          .from('vw_mod_finance_card_brands')
+          .select('*')
+          .order('name');
+        if (error) throw error;
+        return data || [];
       } catch (error) {
         console.error('Error fetching card brands:', error);
         return []; // Fallback if table doesn't exist yet
@@ -343,12 +382,12 @@ export const ConfiguracoesFinanceiras = ({
   });
 
   const { data: chartCategories = [] } = useQuery({
-    queryKey: ['chart-categories', companyId],
+    queryKey: ['chart-categories', sharedScopeIds],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from('vw_mod_finance_chart_categories' as any)
+        .from('vw_mod_finance_chart_categories')
         .select('*')
-        .eq('hub_company_id', companyId)
+        .in('hub_company_id', sharedScopeIds)
         .order('name', { ascending: true });
       if (error) { console.error('Error fetching chart categories:', error); throw error; }
       return data || [];
@@ -357,12 +396,12 @@ export const ConfiguracoesFinanceiras = ({
   });
 
   const { data: chartSubcategories = [] } = useQuery({
-    queryKey: ['chart-subcategories', companyId],
+    queryKey: ['chart-subcategories', sharedScopeIds],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from('vw_mod_finance_chart_subcategories' as any)
+        .from('vw_mod_finance_chart_subcategories')
         .select('*')
-        .eq('hub_company_id', companyId)
+        .in('hub_company_id', sharedScopeIds)
         .order('name', { ascending: true });
       if (error) { console.error('Error fetching chart subcategories:', error); throw error; }
       return data || [];
@@ -396,7 +435,16 @@ export const ConfiguracoesFinanceiras = ({
   // Mutations
   const createAccountMutation = useMutation({
     mutationFn: async (data: ChartAccountForm) => {
-      const { data: result } = await api.post('/finance/chart-accounts', data);
+      if (HAS_BACKEND) {
+        const { data: result } = await api.post('/finance/chart-accounts', data);
+        return result;
+      }
+      const { data: result, error } = await supabase
+        .from('vw_mod_finance_chart_of_accounts')
+        .insert({ ...data, hub_company_id: companyId })
+        .select()
+        .single();
+      if (error) throw error;
       return result;
     },
     onSuccess: () => {
@@ -412,7 +460,7 @@ export const ConfiguracoesFinanceiras = ({
   const createCategoryMutation = useMutation({
     mutationFn: async (data: { name: string; account_type: string }) => {
       const { data: result, error } = await supabase
-        .from('vw_mod_finance_chart_categories' as any)
+        .from('vw_mod_finance_chart_categories')
         .insert([{ ...data, hub_company_id: companyId }])
         .select()
         .single();
@@ -429,7 +477,7 @@ export const ConfiguracoesFinanceiras = ({
   const deleteCategoryMutation = useMutation({
     mutationFn: async (id: string) => {
       const { error } = await supabase
-        .from('vw_mod_finance_chart_categories' as any)
+        .from('vw_mod_finance_chart_categories')
         .delete()
         .eq('id', id);
       if (error) throw error;
@@ -444,7 +492,7 @@ export const ConfiguracoesFinanceiras = ({
   const createSubcategoryMutation = useMutation({
     mutationFn: async (data: { name: string; category_id: string }) => {
       const { data: result, error } = await supabase
-        .from('vw_mod_finance_chart_subcategories' as any)
+        .from('vw_mod_finance_chart_subcategories')
         .insert([{ ...data, hub_company_id: companyId }])
         .select()
         .single();
@@ -461,7 +509,7 @@ export const ConfiguracoesFinanceiras = ({
   const deleteSubcategoryMutation = useMutation({
     mutationFn: async (id: string) => {
       const { error } = await supabase
-        .from('vw_mod_finance_chart_subcategories' as any)
+        .from('vw_mod_finance_chart_subcategories')
         .delete()
         .eq('id', id);
       if (error) throw error;
@@ -475,7 +523,12 @@ export const ConfiguracoesFinanceiras = ({
 
   const createCostCenterMutation = useMutation({
     mutationFn: async (data: CostCenterForm) => {
-      const { data: result } = await api.post('/finance/cost-centers', data);
+      if (HAS_BACKEND) {
+        const { data: result } = await api.post('/finance/cost-centers', data);
+        return result;
+      }
+      const { data: result, error } = await supabase.from('vw_mod_finance_cost_centers').insert({ ...data, hub_company_id: companyId }).select().single();
+      if (error) throw error;
       return result;
     },
     onSuccess: () => {
@@ -513,7 +566,12 @@ export const ConfiguracoesFinanceiras = ({
   });
   const createPaymentMethodMutation = useMutation({
     mutationFn: async (data: PaymentMethodForm) => {
-      const { data: result } = await api.post('/finance/payment-methods', data);
+      if (HAS_BACKEND) {
+        const { data: result } = await api.post('/finance/payment-methods', data);
+        return result;
+      }
+      const { data: result, error } = await supabase.from('vw_mod_finance_payment_methods').insert({ ...data, hub_company_id: companyId }).select().single();
+      if (error) throw error;
       return result;
     },
     onSuccess: () => {
@@ -529,7 +587,12 @@ export const ConfiguracoesFinanceiras = ({
 
   const createBankAccountMutation = useMutation({
     mutationFn: async (data: BankAccountForm) => {
-      const { data: result } = await api.post('/finance/bank-accounts', data);
+      if (HAS_BACKEND) {
+        const { data: result } = await api.post('/finance/bank-accounts', data);
+        return result;
+      }
+      const { data: result, error } = await supabase.from('vw_mod_finance_bank_accounts').insert({ ...data, hub_company_id: companyId, company_id: companyId }).select().single();
+      if (error) throw error;
       return result;
     },
     onSuccess: () => {
@@ -553,10 +616,13 @@ export const ConfiguracoesFinanceiras = ({
       const maxCode = numericCodes.length > 0 ? Math.max(...numericCodes) : 0;
       const nextCode = String(maxCode + 1).padStart(3, '0');
 
-      const { data: result } = await api.post('/finance/payment-rules', {
-        ...data,
-        code: data.code || nextCode
-      });
+      const payload = { ...data, code: data.code || nextCode };
+      if (HAS_BACKEND) {
+        const { data: result } = await api.post('/finance/payment-rules', payload);
+        return result;
+      }
+      const { data: result, error } = await supabase.from('vw_mod_finance_payment_rules').insert({ ...payload, hub_company_id: companyId }).select().single();
+      if (error) throw error;
       return result;
     },
     onSuccess: () => {
@@ -569,7 +635,12 @@ export const ConfiguracoesFinanceiras = ({
 
   const createCardBrandMutation = useMutation({
     mutationFn: async (data: CardBrandForm) => {
-      const { data: result } = await api.post('/finance/card-brands', data);
+      if (HAS_BACKEND) {
+        const { data: result } = await api.post('/finance/card-brands', data);
+        return result;
+      }
+      const { data: result, error } = await supabase.from('vw_mod_finance_card_brands').insert({ ...data, hub_company_id: companyId, is_active: true }).select().single();
+      if (error) throw error;
       return result;
     },
     onSuccess: () => {
@@ -583,8 +654,6 @@ export const ConfiguracoesFinanceiras = ({
   const saveMatrixMutation = useMutation({
     mutationFn: async () => {
       const updates: unknown[] = [];
-      const now = new Date().toISOString();
-
       // Iterate all combinations: Method x Rule x Brand
       paymentMethods.forEach((method: unknown) => {
         paymentRules.forEach((rule: unknown) => {
@@ -621,8 +690,14 @@ export const ConfiguracoesFinanceiras = ({
         });
       });
 
-      const { data } = await api.post('/finance/payment-configurations/batch-upsert', { configurations: updates });
-      return data;
+      if (HAS_BACKEND) {
+        const { data } = await api.post('/finance/payment-configurations/batch-upsert', { configurations: updates });
+        return data;
+      }
+      for (const cfg of updates) {
+        await supabase.from('vw_mod_finance_payment_configurations').upsert({ ...cfg, hub_company_id: companyId });
+      }
+      return { success: true };
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['payment-configs'] });
@@ -1138,17 +1213,6 @@ export const ConfiguracoesFinanceiras = ({
           </div>
 
           <div className="grid gap-3">
-            {/* render */}
-            {(() => {
-              if (chartOfAccounts?.length > 0) {
-                 console.log('🔍 Debug Plano Contas:', {
-                    conta0: chartOfAccounts[0],
-                    categorias: chartCategories,
-                    match: chartCategories.find(c => c.id === chartOfAccounts[0].category_id)
-                 });
-              }
-              return null;
-            })()}
             {(!chartOfAccounts || chartOfAccounts.length === 0) && (
               <Card>
                 <CardContent className="pt-6 text-center">
