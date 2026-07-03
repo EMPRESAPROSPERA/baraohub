@@ -106,6 +106,27 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         return false;
       }
 
+      // Verifica se o usuário precisa trocar a senha (senha temporária enviada por email).
+      // Se sim, força redirecionamento para /reset-password e não libera o app.
+      try {
+        const mustChangeRes = await withTimeout(
+          supabase.rpc('get_my_must_change_password'),
+          STEP_TIMEOUT,
+          '[1.5/3] get_my_must_change_password'
+        );
+        if (mustChangeRes.data === true) {
+          console.warn('[AUTH] must_change_password=true, redirecting to /reset-password');
+          setLoading(false);
+          if (typeof window !== 'undefined' && window.location.pathname !== '/reset-password') {
+            window.location.replace('/reset-password?forced=1');
+          }
+          return false;
+        }
+      } catch (mcpErr) {
+        console.warn('[AUTH] must_change_password check failed (continuing):', mcpErr);
+      }
+
+
       // 2. Fetch Companies
       console.log('[AUTH] [2/3] Fetching accessible companies');
       const t2 = performance.now();

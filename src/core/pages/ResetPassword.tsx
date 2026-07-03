@@ -20,28 +20,37 @@ const ResetPassword = () => {
   const { toast } = useToast();
 
   useEffect(() => {
-    // Supabase envia tokens como fragmento de URL (#), não como query params (?)
-    const hashParams = new URLSearchParams(window.location.hash.substring(1));
-    const accessToken = hashParams.get('access_token');
-    const refreshToken = hashParams.get('refresh_token');
-    const type = hashParams.get('type');
-    
-    if (!accessToken || !refreshToken || type !== 'recovery') {
-      toast({
-        title: "Link inválido",
-        description: "Este link de redefinição de senha é inválido ou expirou.",
-        variant: "destructive",
-      });
-      navigate("/auth");
-      return;
-    }
+    // Cenário 1: usuário já está logado (fluxo de senha temporária obrigatória).
+    // Nesse caso não precisa validar o hash — usa a sessão ativa para atualizar a senha.
+    (async () => {
+      const { data: sess } = await supabase.auth.getSession();
+      if (sess?.session) {
+        return; // sessão pronta, mantém o form aberto
+      }
 
-    // Set the session with the tokens from the URL
-    supabase.auth.setSession({
-      access_token: accessToken,
-      refresh_token: refreshToken,
-    });
+      // Cenário 2: link de recuperação clássico com tokens no fragmento (#).
+      const hashParams = new URLSearchParams(window.location.hash.substring(1));
+      const accessToken = hashParams.get('access_token');
+      const refreshToken = hashParams.get('refresh_token');
+      const type = hashParams.get('type');
+
+      if (!accessToken || !refreshToken || type !== 'recovery') {
+        toast({
+          title: "Link inválido",
+          description: "Este link de redefinição de senha é inválido ou expirou.",
+          variant: "destructive",
+        });
+        navigate("/auth");
+        return;
+      }
+
+      await supabase.auth.setSession({
+        access_token: accessToken,
+        refresh_token: refreshToken,
+      });
+    })();
   }, [navigate, toast]);
+
 
   const handleResetPassword = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -67,11 +76,26 @@ const ResetPassword = () => {
     setIsLoading(true);
 
     try {
-      const { error } = await supabase.auth.updateUser({
+      const { data: updated, error } = await supabase.auth.updateUser({
         password: password
       });
 
       if (error) throw error;
+
+      // Limpa a flag must_change_password no profile para não travar o próximo login.
+      // Usa a RPC dedicada com service-role via edge? Não — aqui usamos o cliente autenticado.
+      // Como core.profiles não é exposto diretamente ao PostgREST, chamamos update via view.
+      try {
+        const userId = updated?.user?.id;
+        if (userId) {
+          await supabase
+            .from('vw_core_profiles')
+            .update({ must_change_password: false })
+            .eq('user_id', userId);
+        }
+      } catch (flagErr) {
+        console.warn('[ResetPassword] falha ao limpar must_change_password:', flagErr);
+      }
 
       toast({
         title: "Senha redefinida com sucesso!",
@@ -91,6 +115,7 @@ const ResetPassword = () => {
       setIsLoading(false);
     }
   };
+
 
   return (
     <div className="min-h-screen flex items-center justify-center relative overflow-hidden">

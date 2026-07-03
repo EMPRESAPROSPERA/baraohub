@@ -283,7 +283,7 @@ const Auth = () => {
               <div className="text-center">
                 <h3 className="text-lg font-semibold">Esqueci minha senha</h3>
                 <p className="text-sm text-muted-foreground mt-1">
-                  Digite seu email para receber o link de redefinição
+                  Digite seu email para receber uma senha temporária
                 </p>
               </div>
               
@@ -322,7 +322,7 @@ const Auth = () => {
                         <span>Enviando...</span>
                       </div>
                     ) : (
-                      "Enviar Link"
+                      "Enviar senha temporária"
                     )}
                   </Button>
                 </div>
