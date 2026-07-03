@@ -7,7 +7,8 @@ import { Textarea } from "@/core/ui/library/textarea";
 import { Label } from "@/core/ui/library/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/core/ui/library/select";
 import { useUpdateUserPermissions } from '../hooks/useUserPermissions';
-import { OFFICIAL_ROLES_ARRAY, type OfficialRoleType } from '../types/officialRoles';
+import { OFFICIAL_ROLES, OFFICIAL_ROLES_ARRAY, type OfficialRoleType } from '../types/officialRoles';
+import { supabase } from '@/core/lib/supabase';
 
 interface UserApprovalModalProps {
   user: {
@@ -43,11 +44,30 @@ export const UserApprovalModal: React.FC<UserApprovalModalProps> = ({
           role: selectedRole
         }
       });
+
+      // Notifica o usuário aprovado por email (não bloqueia o fluxo se falhar)
+      if (user.email) {
+        try {
+          const fullName = [user.first_name, user.last_name].filter(Boolean).join(' ') || undefined;
+          const roleLabel = OFFICIAL_ROLES[selectedRole]?.label ?? selectedRole;
+          await supabase.functions.invoke('notify-user-approved', {
+            body: {
+              email: user.email,
+              name: fullName,
+              roleLabel,
+            },
+          });
+        } catch (notifyErr) {
+          console.warn('[UserApprovalModal] notify-user-approved falhou:', notifyErr);
+        }
+      }
+
       onClose();
     } catch (error) {
       console.error('Erro ao aprovar usuário:', error);
     }
   };
+
 
   const handleReject = async () => {
     try {
