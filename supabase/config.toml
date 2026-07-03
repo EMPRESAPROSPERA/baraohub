@@ -63,3 +63,12 @@ verify_jwt = true
 
 [functions.adapt-hook]
 verify_jwt = true
+
+[functions.reset-password-temp]
+verify_jwt = false
+
+[functions.notify-admin-new-signup]
+verify_jwt = false
+
+[functions.notify-user-approved]
+verify_jwt = true

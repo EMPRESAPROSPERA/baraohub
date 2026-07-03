@@ -164,12 +164,25 @@ const Auth = () => {
 
       if (error) throw error;
 
-      if (data.user && !data.session) {
-        toast({
-          title: "Cadastro realizado!",
-          description: "Verifique seu email para confirmar a conta.",
+      // Notifica admins do novo pedido (não bloqueia o fluxo se falhar)
+      try {
+        await supabase.functions.invoke('notify-admin-new-signup', {
+          body: {
+            requesterEmail: email,
+            requesterName: name,
+            companyCode: selectedCompany,
+          },
         });
+      } catch (notifyErr) {
+        console.warn('[Auth] notify-admin-new-signup falhou:', notifyErr);
       }
+
+      toast({
+        title: "Solicitação enviada!",
+        description:
+          "Seu pedido de acesso foi registrado. Aguarde a aprovação do administrador — você receberá um email quando o acesso for liberado.",
+      });
+      setActiveTab('login');
     } catch (error: unknown) {
       toast({
         title: "Erro no cadastro",
@@ -186,27 +199,30 @@ const Auth = () => {
 
     setSubmitting(true);
     try {
-      const { error } = await supabase.auth.resetPasswordForEmail(email, {
-        redirectTo: `${window.location.origin}/reset-password`
+      const { data, error } = await supabase.functions.invoke('reset-password-temp', {
+        body: { email },
       });
 
       if (error) throw error;
+      if (data && data.success === false) throw new Error(data.error || 'Falha ao enviar');
 
       toast({
-        title: "Email enviado!",
-        description: "Verifique sua caixa de entrada.",
+        title: "Verifique seu email",
+        description:
+          "Se este email estiver cadastrado e aprovado, você receberá uma senha temporária em instantes. Use-a para entrar — será obrigatório trocá-la no primeiro login.",
       });
       setShowForgotPassword(false);
     } catch (error: unknown) {
       toast({
-        title: "Erro ao enviar email",
-        description: error.message || "Tente novamente",
+        title: "Erro ao solicitar senha",
+        description: (error as Error).message || "Tente novamente",
         variant: "destructive",
       });
     } finally {
       setSubmitting(false);
     }
   };
+
 
   const clearAuthData = () => {
     localStorage.clear();
@@ -267,7 +283,7 @@ const Auth = () => {
               <div className="text-center">
                 <h3 className="text-lg font-semibold">Esqueci minha senha</h3>
                 <p className="text-sm text-muted-foreground mt-1">
-                  Digite seu email para receber o link de redefinição
+                  Digite seu email para receber uma senha temporária
                 </p>
               </div>
               
@@ -306,7 +322,7 @@ const Auth = () => {
                         <span>Enviando...</span>
                       </div>
                     ) : (
-                      "Enviar Link"
+                      "Enviar senha temporária"
                     )}
                   </Button>
                 </div>
