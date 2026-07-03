@@ -123,7 +123,7 @@ export function DofLotesList() {
                     variant="outline"
                     size="sm"
                     className="flex-1"
-                    onClick={() => setEditingLote(lote)}
+                    onClick={() => { setEditingLote(lote); setEditOpen(true); }}
                   >
                     <Pencil className="h-4 w-4 mr-1" />
                     Editar
