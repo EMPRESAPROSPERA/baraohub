@@ -234,7 +234,7 @@ export function DofLotesPage({ onOpenDofDialog }: DofLotesPageProps) {
               <DofLotesTable
                   lotes={filteredLotes}
                   onViewDetails={handleViewDetails}
-                  onEdit={setLoteToEdit}
+                  onEdit={(lote) => { setLoteToEdit(lote); setEditOpen(true); }}
                   isLoading={isLoading}
                   page={page}
                   pageSize={pageSize}
