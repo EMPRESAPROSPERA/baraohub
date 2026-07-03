@@ -257,11 +257,11 @@ export function DofLotesPage({ onOpenDofDialog }: DofLotesPageProps) {
 
       {loteToEdit && (
         <EditDofLoteDialog
-          open={!!loteToEdit}
+          open={editOpen}
           onOpenChange={(open) => {
+            setEditOpen(open);
             if (!open) {
-              // Adiar unmount para depois da animação de saída do Radix
-              // evita NotFoundError: removeChild on Node (portais aninhados)
+              // Limpa dados após a animação de saída do Radix concluir
               setTimeout(() => {
                 setLoteToEdit(null);
                 queryClient.invalidateQueries({ queryKey: ['dof-lotes'] });
