@@ -8985,6 +8985,7 @@ export type Database = {
             Args: { p_is_global: boolean; p_scope_set_id: string }
             Returns: boolean
           }
+      clear_my_must_change_password: { Args: never; Returns: undefined }
       complete_moveis_order_step: {
         Args: {
           p_note?: string
