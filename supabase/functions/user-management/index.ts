@@ -37,6 +37,46 @@ type AuthorizedCaller = {
 
 const ADMIN_ROLES = new Set(["superadmin", "admin", "admin_grupo"]);
 
+function mapToCoreRole(role: string | undefined | null): string {
+  const r = (role ?? "").toLowerCase().trim();
+  if (!r) return "user";
+  if (["superadmin", "super_admin", "owner"].includes(r)) return "superadmin";
+  if (["admin", "administrator", "administrador", "admin_grupo"].includes(r)) {
+    return "admin";
+  }
+  if (
+    [
+      "manager",
+      "gestor",
+      "gerente",
+      "gerente_geral",
+      "gerente_comercial",
+      "gerente_financeiro",
+      "gerente_rh",
+      "gerente_operacoes",
+      "gerente_logistica",
+      "gerente_producao",
+      "gerente_marketing",
+      "supervisor",
+      "coordenador",
+      "lider",
+      "líder",
+    ].includes(r)
+  ) {
+    return "manager";
+  }
+  return "user";
+}
+
+function splitName(name: string | undefined | null) {
+  const clean = (name ?? "").trim();
+  const [firstName, ...lastNameParts] = clean.split(/\s+/).filter(Boolean);
+  return {
+    first_name: firstName || null,
+    last_name: lastNameParts.join(" ") || null,
+  };
+}
+
 const getBearerToken = (req: Request) => {
   const authHeader = req.headers.get("Authorization") ?? "";
   const match = authHeader.match(/^Bearer\s+(.+)$/i);
@@ -234,6 +274,8 @@ serve(async (req) => {
         }
 
         const tempPassword = password ?? `Temp${crypto.randomUUID().slice(0, 12)}!`;
+        const normalizedRole = mapToCoreRole(role);
+        const nameParts = splitName(name);
 
         let createdUserId: string | null = null;
         const { data: created, error: authErr } =
@@ -279,14 +321,20 @@ serve(async (req) => {
         const { error: profErr } = await supabase
           .from("vw_core_profiles")
           .update({
+            ...nameParts,
             email,
             hub_company_id: company_id,
-            role,
+            role: normalizedRole,
             status,
+            is_active: true,
           })
           .eq("user_id", createdUserId);
         if (profErr) {
           console.error("[user-management] update profile:", profErr);
+          return json(500, {
+            success: false,
+            error: `Falha ao atualizar perfil do usuário: ${profErr.message}`,
+          });
         }
 
         const { error: linkErr } = await supabase
