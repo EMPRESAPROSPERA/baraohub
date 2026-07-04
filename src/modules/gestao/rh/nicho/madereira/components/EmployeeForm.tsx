@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { useToast } from "@/core/ui/hooks/useToast";
 import { supabase } from "@/integrations/supabase/client";
@@ -23,6 +24,46 @@ interface EmployeeFormData {
   role: string;
 }
 
+const defaultEmployeeFormValues: EmployeeFormData = {
+  name: "",
+  email: "",
+  cpf: "",
+  phone: "",
+  birth_date: "",
+  address: "",
+  position: "",
+  department: "",
+  salary: undefined,
+  hire_date: "",
+  role: "colaborador",
+};
+
+const toDateInputValue = (value?: string | null) => {
+  if (!value) return "";
+  return String(value).slice(0, 10);
+};
+
+const toEmployeeFormValues = (employee?: unknown): EmployeeFormData => {
+  if (!employee) return defaultEmployeeFormValues;
+
+  const record = employee as Partial<EmployeeFormData>;
+
+  return {
+    ...defaultEmployeeFormValues,
+    name: record.name || "",
+    email: record.email || "",
+    cpf: record.cpf || "",
+    phone: record.phone || "",
+    birth_date: toDateInputValue(record.birth_date),
+    address: record.address || "",
+    position: record.position || "",
+    department: record.department || "",
+    salary: record.salary,
+    hire_date: toDateInputValue(record.hire_date),
+    role: record.role || "colaborador",
+  };
+};
+
 interface EmployeeFormProps {
   employee?: unknown;
   currentCompanyId: string;
@@ -31,11 +72,16 @@ interface EmployeeFormProps {
 }
 
 export const EmployeeForm = ({ employee, currentCompanyId, onSuccess, onCancel }: EmployeeFormProps) => {
-  const { register, handleSubmit, setValue } = useForm<EmployeeFormData>({
-    defaultValues: employee || {}
+  const { register, handleSubmit, setValue, reset, watch } = useForm<EmployeeFormData>({
+    defaultValues: toEmployeeFormValues(employee)
   });
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const selectedRole = watch("role");
+
+  useEffect(() => {
+    reset(toEmployeeFormValues(employee));
+  }, [employee, reset]);
 
   const saveEmployeeMutation = useMutation({
     mutationFn: async (data: EmployeeFormData) => {
@@ -47,8 +93,13 @@ export const EmployeeForm = ({ employee, currentCompanyId, onSuccess, onCancel }
       console.log('🏢 Iniciando cadastro/atualização de funcionário para empresa:', currentCompanyId);
 
       if (employee) {
+        const employeeId = (employee as { id?: string }).id;
+        if (!employeeId) {
+          throw new Error('Funcionário inválido para atualização.');
+        }
+
         // Update existing employee in mod_rh_funcionarios
-        const updateData: unknown = {
+        const updateData: Record<string, unknown> = {
           name: data.name,
           cpf: data.cpf,
           phone: data.phone,
@@ -70,13 +121,13 @@ export const EmployeeForm = ({ employee, currentCompanyId, onSuccess, onCancel }
         const { error } = await supabase
           .from(TABLES.RH_EMPLOYEES)
           .update(updateData)
-          .eq('id', employee.id);
+          .eq('id', employeeId);
 
         if (error) throw error;
       } else {
         // Create new employee
         // ⚠️ vw_mod_rh_funcionarios / mod_rh.employees NÃO possui company_id, apenas hub_company_id
-        const employeeData: unknown = {
+        const employeeData: Record<string, unknown> = {
           name: data.name,
           hub_company_id: currentCompanyId,
           role: data.role,
@@ -279,7 +330,11 @@ export const EmployeeForm = ({ employee, currentCompanyId, onSuccess, onCancel }
 
             <div className="space-y-2">
               <Label htmlFor="role">Função no Sistema *</Label>
-              <Select {...register("role", { required: true })} onValueChange={(value) => setValue("role", value)}>
+              <input type="hidden" {...register("role", { required: true })} />
+              <Select
+                value={selectedRole || "colaborador"}
+                onValueChange={(value) => setValue("role", value, { shouldDirty: true, shouldValidate: true })}
+              >
                 <SelectTrigger>
                   <SelectValue placeholder="Selecione a função" />
                 </SelectTrigger>
