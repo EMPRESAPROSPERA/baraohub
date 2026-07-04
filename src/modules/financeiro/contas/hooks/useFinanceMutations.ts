@@ -19,6 +19,11 @@ interface UseFinanceMutationsParams {
   paymentConfigs: PaymentConfig[];
 }
 
+const nullableUuid = (value?: string | null) => {
+  const trimmed = typeof value === 'string' ? value.trim() : value;
+  return trimmed ? trimmed : null;
+};
+
 export const useFinanceMutations = ({
   companyId,
   paymentRules,
@@ -68,10 +73,11 @@ export const useFinanceMutations = ({
 
         entries.push({
           type: data.type === 'in' ? 'receita' : 'despesa',
-          chart_account_id: data.chart_account_id,
-          cost_center_id: data.cost_center_id,
-          bank_account_id: data.bank_account_id,
-          payment_method_id: data.payment_method_id,
+          chart_account_id: nullableUuid(data.chart_account_id),
+          cost_center_id: nullableUuid(data.cost_center_id),
+          bank_account_id: nullableUuid(data.bank_account_id),
+          payment_method_id: nullableUuid(data.payment_method_id),
+          payment_rule_id: nullableUuid(data.payment_rule_id),
           amount: installmentAmount,
           description,
           account: description,
@@ -79,7 +85,7 @@ export const useFinanceMutations = ({
           payment_date: paymentDate.toISOString().split('T')[0],
           status: data.status,
           document_number: data.document_number,
-          customer_supplier_id: data.customer_supplier_id,
+          customer_supplier_id: nullableUuid(data.customer_supplier_id),
           // NOTE: card_brand_id, installment_index e total_installments NÃO existem
           // em vw_mod_finance_transactions. card_brand_id é usado apenas para resolver
           // a configuração de juros acima.
@@ -122,17 +128,18 @@ export const useFinanceMutations = ({
 
       const validData = {
         type: data.type === 'in' ? 'receita' : 'despesa',
-        chart_account_id: data.chart_account_id,
-        cost_center_id: data.cost_center_id,
-        bank_account_id: data.bank_account_id,
-        payment_method_id: data.payment_method_id,
+        chart_account_id: nullableUuid(data.chart_account_id),
+        cost_center_id: nullableUuid(data.cost_center_id),
+        bank_account_id: nullableUuid(data.bank_account_id),
+        payment_method_id: nullableUuid(data.payment_method_id),
+        payment_rule_id: nullableUuid(data.payment_rule_id),
         amount: data.amount,
         description: data.description,
         date: data.date,
         payment_date: data.payment_date,
         status: data.status,
         document_number: data.document_number,
-        customer_supplier_id: data.customer_supplier_id,
+        customer_supplier_id: nullableUuid(data.customer_supplier_id),
         // card_brand_id removido: não existe na view vw_mod_finance_transactions
       };
 

@@ -106,14 +106,17 @@ export function Financeiro() {
 
   // ========== HANDLERS ==========
   const handleCashEntrySubmit = (data: any) => {
-    if (state.editingEntry) {
-      mutations.updateCashEntryMutation.mutate({ id: state.editingEntry.id, data });
-    } else {
-      mutations.createCashEntryMutation.mutate(data);
-    }
+    const onSuccess = () => {
+      if (!state.keepValues) {
+        state.resetCashEntryForm();
+        state.setEditDialogOpen(false);
+      }
+    };
 
-    if (!state.keepValues) {
-      state.resetCashEntryForm();
+    if (state.editingEntry) {
+      mutations.updateCashEntryMutation.mutate({ id: state.editingEntry.id, data }, { onSuccess });
+    } else {
+      mutations.createCashEntryMutation.mutate(data, { onSuccess });
     }
   };
 
