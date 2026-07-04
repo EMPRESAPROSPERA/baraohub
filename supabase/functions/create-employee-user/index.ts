@@ -50,6 +50,9 @@ function mapToCoreRole(role: string | undefined | null): string {
       "gerente_financeiro",
       "gerente_rh",
       "gerente_operacoes",
+      "gerente_logistica",
+      "gerente_producao",
+      "gerente_marketing",
       "supervisor",
       "coordenador",
       "lider",
@@ -80,6 +83,8 @@ serve(async (req) => {
   const name = (body.name ?? "").trim();
   const companyId = (body.companyId ?? "").trim();
   const coreRole = mapToCoreRole(body.role);
+  const [firstName, ...lastNameParts] = name.split(/\s+/).filter(Boolean);
+  const lastName = lastNameParts.join(" ") || null;
 
   if (!email || !name || !companyId) {
     return json(400, {
@@ -190,11 +195,14 @@ serve(async (req) => {
       });
     }
 
-    // 2) Atualizar/garantir perfil em vw_core_profiles (não-fatal)
+    // 2) Atualizar/garantir perfil em vw_core_profiles.
+    // A view não possui coluna `name`; gravar first_name/last_name evita deixar
+    // o perfil como pending após o trigger inicial de auth.users.
     const { error: profErr } = await supabase
       .from("vw_core_profiles")
       .update({
-        name,
+        first_name: firstName || name,
+        last_name: lastName,
         email,
         hub_company_id: companyId,
         role: coreRole,
@@ -204,10 +212,14 @@ serve(async (req) => {
       .eq("user_id", userId);
 
     if (profErr) {
-      console.warn(
-        "⚠️ update vw_core_profiles (não-fatal):",
-        profErr.message,
+      console.error(
+        "❌ update vw_core_profiles:",
+        JSON.stringify(profErr, Object.getOwnPropertyNames(profErr)),
       );
+      return json(500, {
+        success: false,
+        error: `Falha ao atualizar perfil do usuário: ${profErr.message}`,
+      });
     }
 
     // 3) Vincular usuário à empresa em vw_core_user_companies (multi-tenant)
