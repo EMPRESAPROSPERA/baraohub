@@ -14,7 +14,7 @@ interface PaymentTermsSelectProps {
   companyId: string | undefined;
 }
 
-export const PaymentTermsSelect = ({ value, onValueChange, methodId, onMethodChange, companyId }: PaymentTermsSelectProps) => {
+export const PaymentTermsSelect = ({ value, onValueChange, methodId, onMethodChange, onRuleChange, companyId }: PaymentTermsSelectProps) => {
   const [internalMethodId, setInternalMethodId] = useState<string>("");
   const selectedMethodId = methodId !== undefined ? methodId : internalMethodId;
 
