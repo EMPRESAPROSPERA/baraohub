@@ -59,7 +59,7 @@ serve(async (req) => {
       .eq("user_id", userRes.user.id)
       .maybeSingle();
 
-    if (!callerProfile || !["superadmin", "admin"].includes(callerProfile.role)) {
+    if (!callerProfile || !["superadmin", "admin", "admin_grupo"].includes(callerProfile.role)) {
       return json(403, { success: false, error: "Sem permissão" });
     }
 

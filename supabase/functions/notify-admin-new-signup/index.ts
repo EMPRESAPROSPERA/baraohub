@@ -41,7 +41,7 @@ serve(async (req) => {
     const { data: admins, error: adminsErr } = await supabase
       .from("vw_core_profiles")
       .select("email, role, status")
-      .in("role", ["superadmin", "admin"])
+      .in("role", ["superadmin", "admin", "admin_grupo"])
       .eq("status", "approved");
 
     if (adminsErr) {

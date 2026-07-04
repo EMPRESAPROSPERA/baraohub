@@ -9555,6 +9555,7 @@ export type Database = {
         | "colaborador"
         | "superadmin"
         | "gerente_geral"
+        | "vendedor"
       user_status: "pending" | "approved" | "rejected" | "inactive"
     }
     CompositeTypes: {
@@ -9729,6 +9730,7 @@ export const Constants = {
         "colaborador",
         "superadmin",
         "gerente_geral",
+        "vendedor",
       ],
       user_status: ["pending", "approved", "rejected", "inactive"],
     },
