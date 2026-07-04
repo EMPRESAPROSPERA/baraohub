@@ -50,6 +50,10 @@ export function GenericPaymentStep({ data, onUpdate, config }: PaymentStepProps)
   const updatePayment = (field: string, value: unknown) => {
       onUpdate({ ...payment, [field]: value });
   };
+
+  const updatePaymentFields = (patch: Record<string, unknown>) => {
+      onUpdate({ ...payment, ...patch });
+  };
   
   // Helper for safe date formatting
   const formatDate = (dateString: string) => {
@@ -73,12 +77,12 @@ export function GenericPaymentStep({ data, onUpdate, config }: PaymentStepProps)
                 <PaymentTermsSelect 
                     companyId={(data as any).hub_company_id}
                     value={payment.terms || ""}
-                    onValueChange={(v) => updatePayment('terms', v)}
+                    onValueChange={(v) => updatePaymentFields({ terms: v })}
                     methodId={payment.method || ""}
-                    onMethodChange={(v) => updatePayment('method', v)}
+                    onMethodChange={(v) => updatePaymentFields({ method: v, terms: '', terms_label: '' })}
                     onRuleChange={(rule) => {
                         // Persist the label so the PDF can show it without resolving UUID
-                        updatePayment('terms_label', rule.display_name || rule.name);
+                        updatePaymentFields({ terms: rule.id, terms_label: rule.display_name || rule.name });
                     }}
                 />
             </div>

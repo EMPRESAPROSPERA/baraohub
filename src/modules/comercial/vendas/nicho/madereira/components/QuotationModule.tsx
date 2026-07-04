@@ -511,24 +511,27 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
       await SalesRepository.update(quoteId, { status }, userCompany || undefined);
 
       if (status === 'won' && userCompany) {
-        // Find the quote in the salesData or internal state if available
-        // QuotationModule seems to have access to mappedSales
-        const quote = mappedSales.find(q => q.id === quoteId);
-        
-        if (quote) {
+        // Móveis tem RPC própria e idempotente para financeiro.
+        // Evita criar lançamento genérico paralelo com outro source_ref.
+        if (isMoveis) {
+          await supabase.rpc('create_moveis_finance_from_quote', { p_quote_id: quoteId });
+        } else {
+          const quote = mappedSales.find(q => q.id === quoteId);
+          if (quote) {
+            const amount =
+              Number((quote as unknown as Record<string, unknown>).amount_net) ||
+              Number(quote.total) ||
+              0;
+
           await approveQuoteWithFinancialIntegration.mutateAsync({
             quoteId,
-            amount: quote.total || 0,
+            amount,
             customerName: quote.customer_name || 'Cliente não identificado',
             companyId: userCompany,
             customerId: quote.customer_id,
             quoteItems: quote.quote_items
           });
-        }
-        
-        // Integrate automatic financial transaction for Furniture
-        if (isMoveis) {
-          await supabase.rpc('create_moveis_finance_from_quote', { p_quote_id: quoteId });
+          }
         }
       }
       return quoteId;

@@ -14,6 +14,15 @@ interface PaymentTermsSelectProps {
   companyId: string | undefined;
 }
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+const normalizeLabel = (value: unknown) =>
+  String(value || "")
+    .trim()
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
+
 export const PaymentTermsSelect = ({ value, onValueChange, methodId, onMethodChange, onRuleChange, companyId }: PaymentTermsSelectProps) => {
   const [internalMethodId, setInternalMethodId] = useState<string>("");
   const selectedMethodId = methodId !== undefined ? methodId : internalMethodId;
@@ -91,10 +100,21 @@ export const PaymentTermsSelect = ({ value, onValueChange, methodId, onMethodCha
     return paymentRules.filter(r => validRuleIds.has(r.id));
   }, [paymentRules, paymentConfigs, selectedMethodId]);
 
+  const resolvedRuleId = useMemo(() => {
+    if (!value || !paymentRules) return "";
+    if (UUID_RE.test(value)) return value;
+
+    const wanted = normalizeLabel(value);
+    const matched = paymentRules.find((rule) => {
+      return [rule.display_name, rule.name, rule.description].some((field) => normalizeLabel(field) === wanted);
+    });
+    return matched?.id || "";
+  }, [paymentRules, value]);
+
   // Sync selectedMethodId if value (Rule ID) changes from outside (e.g. on Edit)
   useEffect(() => {
-    if (value && paymentConfigs && !selectedMethodId) {
-      const config = paymentConfigs.find(c => c.payment_rule_id === value);
+    if (resolvedRuleId && paymentConfigs && !selectedMethodId) {
+      const config = paymentConfigs.find(c => c.payment_rule_id === resolvedRuleId);
       if (config) {
         if (methodId === undefined) {
              setInternalMethodId(config.payment_method_id);
@@ -105,22 +125,29 @@ export const PaymentTermsSelect = ({ value, onValueChange, methodId, onMethodCha
         }
       }
     }
-  }, [value, paymentConfigs, selectedMethodId, methodId, onMethodChange]);
+  }, [resolvedRuleId, paymentConfigs, selectedMethodId, methodId, onMethodChange]);
+
+  useEffect(() => {
+    if (!value || !resolvedRuleId || value === resolvedRuleId) return;
+    onValueChange(resolvedRuleId);
+    const rule = paymentRules?.find(r => r.id === resolvedRuleId);
+    if (rule) onRuleChange?.(rule);
+  }, [value, resolvedRuleId, paymentRules, onValueChange, onRuleChange]);
 
   const handleMethodChange = (newMethodId: string) => {
     if (methodId === undefined) {
         setInternalMethodId(newMethodId);
     }
-    onMethodChange?.(newMethodId);
-    
+
     // Clear the selected rule when the method changes, 
     // unless the current rule is valid for the new method (rare but possible)
     const isValidForNewMethod = paymentConfigs?.some(
-      c => c.payment_method_id === newMethodId && c.payment_rule_id === value
+      c => c.payment_method_id === newMethodId && c.payment_rule_id === resolvedRuleId
     );
     if (!isValidForNewMethod) {
       onValueChange("");
     }
+    onMethodChange?.(newMethodId);
   };
 
   if (isLoadingMethods || isLoadingRules || isLoadingConfigs) {
@@ -165,11 +192,11 @@ export const PaymentTermsSelect = ({ value, onValueChange, methodId, onMethodCha
       <div className="space-y-2">
         <Label className="text-sm font-medium">Condição de Pagamento</Label>
         <Select 
-          value={value} 
+          value={resolvedRuleId} 
           onValueChange={(v) => {
             onValueChange(v);
             const rule = availableRules.find(r => r.id === v);
-            if (rule && onRuleChange) onRuleChange(rule);
+            if (rule) onRuleChange?.(rule);
           }}
           disabled={!selectedMethodId}
         >
@@ -188,4 +215,3 @@ export const PaymentTermsSelect = ({ value, onValueChange, methodId, onMethodCha
     </div>
   );
 };
-

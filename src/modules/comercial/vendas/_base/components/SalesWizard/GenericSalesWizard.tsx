@@ -25,14 +25,21 @@ interface GenericSalesWizardProps {
 export function GenericSalesWizard({ open, onOpenChange, config, onFinish, initialData, onDataChange, generatedBudgetNumber, onCancel, onSaveDraft }: GenericSalesWizardProps) {
   const { toast } = useToast();
   const [currentStepIndex, setCurrentStepIndex] = useState(0);
-  const [quoteData, setQuoteData] = useState<unknown>(initialData || { 
+  const getInitialQuoteData = React.useCallback(() => initialData || {
       items: [], 
       customer: null, 
       payment: null,
       budget_number: '---', // Will be updated by generatedBudgetNumber
       valid_date: '16/02/2026',
       delivery_date: '24/02/2026'
-  });
+  }, [initialData]);
+  const [quoteData, setQuoteData] = useState<unknown>(getInitialQuoteData);
+
+  React.useEffect(() => {
+    if (!open) return;
+    setCurrentStepIndex(0);
+    setQuoteData(getInitialQuoteData());
+  }, [open, getInitialQuoteData]);
 
   // Sync external budget number
   React.useEffect(() => {

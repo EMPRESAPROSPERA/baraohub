@@ -305,6 +305,7 @@ export class SupabaseSalesFallback {
       notes: p.notes,
       quote_type: p.quote_type || 'furniture',
       payment_terms: p.payment_terms,
+      payment_method_id: p.payment_method_id,
       valid_until: p.valid_until,
       created_at: p.created_at,
       quote_items: (items || []).map(i => mapQuoteItem(i)),
