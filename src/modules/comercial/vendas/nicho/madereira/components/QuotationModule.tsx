@@ -24,6 +24,7 @@ import {
   Package,
   Phone,
   Plus,
+  ReceiptText,
   Send,
   ShieldAlert,
   Target,
@@ -79,6 +80,7 @@ import { useRejectQuotation } from '../hooks/useRejectQuotation';
 import { useGenerateQuotationPDF } from '../hooks/useGenerateQuotationPDF';
 import { ApprovedQuotationPDF } from './ApprovedQuotationPDF';
 import { FurniturePDFService } from '../../moveis/services/FurniturePDFService';
+import { MoveisReceivablesPanel } from '@/modules/financeiro/contas/components/MoveisReceivablesPanel';
 
 interface FurnitureItem {
   id: string;
@@ -358,6 +360,7 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
   const [showRejectionDialog, setShowRejectionDialog] = useState(false);
   const [pendingRejectionQuoteId, setPendingRejectionQuoteId] = useState<string | null>(null);
   const [productionOrderToConfigure, setProductionOrderToConfigure] = useState<string | null>(null);
+  const [receivablesQuote, setReceivablesQuote] = useState<Quotation | null>(null);
 
   const { data: companyData, isAdmin } = useCompanyScope();
   const userCompany = companyData?.companyId;
@@ -413,6 +416,36 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
     pageSize: 50,
     type: 'furniture'
   }, { enabled: !externalQuotes?.length }); // Only fetch if no external quotes
+
+  const { data: moveisPaymentMethods = [] } = useQuery({
+    queryKey: ['moveis-payment-methods', userCompany],
+    enabled: !!userCompany && isMoveis,
+    staleTime: 60_000,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('vw_mod_finance_payment_methods')
+        .select('*')
+        .eq('hub_company_id', userCompany)
+        .order('name');
+      if (error) throw error;
+      return data || [];
+    },
+  });
+
+  const { data: moveisBankAccounts = [] } = useQuery({
+    queryKey: ['moveis-bank-accounts', userCompany],
+    enabled: !!userCompany && isMoveis,
+    staleTime: 60_000,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('vw_mod_finance_bank_accounts')
+        .select('*')
+        .eq('hub_company_id', userCompany)
+        .order('bank_name');
+      if (error) throw error;
+      return data || [];
+    },
+  });
 
   const mappedSales = useMemo(() => {
      if (externalQuotes && externalQuotes.length > 0) {
@@ -515,6 +548,7 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
         // Evita criar lançamento genérico paralelo com outro source_ref.
         if (isMoveis) {
           await supabase.rpc('create_moveis_finance_from_quote', { p_quote_id: quoteId });
+          await supabase.rpc('create_moveis_installments_from_quote', { p_quote_id: quoteId });
         } else {
           const quote = mappedSales.find(q => q.id === quoteId);
           if (quote) {
@@ -598,6 +632,13 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
       );
 
       if (rpcError) throw rpcError;
+
+      if (isMoveis) {
+        const { error: installmentError } = await supabase.rpc('create_moveis_installments_from_quote', {
+          p_quote_id: quoteId,
+        });
+        if (installmentError) throw installmentError;
+      }
 
       return {
         orderNumber,
@@ -1043,6 +1084,13 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
                 showInBar: quotation.status === 'sent'
               },
               {
+                id: 'receivables',
+                label: 'Receber',
+                icon: ReceiptText,
+                onClick: () => setReceivablesQuote(quotation),
+                showInBar: isMoveis && quotation.status === 'won'
+              },
+              {
                 id: 'convert-order',
                 label: convertToOrderMutation.isPending ? 'Convertendo...' : 'Converter em Pedido',
                 icon: Target,
@@ -1169,6 +1217,23 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
           onOpenChange={(o) => { if (!o) setProductionOrderToConfigure(null); }}
         />
       )}
+      <Dialog open={!!receivablesQuote} onOpenChange={(open) => !open && setReceivablesQuote(null)}>
+        <DialogContent className="max-w-5xl">
+          <DialogHeader>
+            <DialogTitle>Recebimentos do pedido</DialogTitle>
+            <DialogDescription>
+              {receivablesQuote?.number} - {receivablesQuote?.customer_name}
+            </DialogDescription>
+          </DialogHeader>
+          <MoveisReceivablesPanel
+            companyId={userCompany || null}
+            quoteId={receivablesQuote?.id || null}
+            paymentMethods={moveisPaymentMethods}
+            bankAccounts={moveisBankAccounts}
+            compact
+          />
+        </DialogContent>
+      </Dialog>
       <AlertDialog open={showHardDeleteConfirm} onOpenChange={setShowHardDeleteConfirm}>
         <AlertDialogContent className="border-red-600 border-2">
           <AlertDialogHeader>

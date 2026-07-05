@@ -11,7 +11,7 @@ import { ModuleHeader } from '@/core/ui/Layout/module-ui';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/core/ui/library/tabs';
 import { Button } from '@/core/ui/library/button';
 import { Input } from '@/core/ui/library/input';
-import { Filter, Plus, X, Search, BarChart3, DollarSign, FileText, Target, Building2, ShieldCheck } from 'lucide-react';
+import { Filter, Plus, X, BarChart3, DollarSign, FileText, Target, Building2, ShieldCheck, ReceiptText } from 'lucide-react';
 import { useHasRole } from '@/modules/financeiro/contas/lib/users/useUserRole';
 import { useFinanceAccountTypes, useFinanceTransactionStatuses } from '@/modules/financeiro/contas/hooks/useFinanceDomain';
 import { useFinanceRealtime } from '@/modules/financeiro/contas/hooks/useFinanceRealtime';
@@ -36,6 +36,7 @@ import { ConfiguracoesFinanceiras } from '@/modules/financeiro/contas/components
 import { BatchReclassificationManager } from '@/modules/financeiro/contas/comum/components/financial/BatchReclassificationManager';
 
 import { ClassificationReviewQueue } from '@/modules/financeiro/contas/comum/components/financial/ClassificationReviewQueue';
+import { MoveisReceivablesPanel } from '@/modules/financeiro/contas/components/MoveisReceivablesPanel';
 
 export function Financeiro() {
   // ========== INITIALIZATION ==========
@@ -147,15 +148,12 @@ export function Financeiro() {
         {/* Toolbar */}
         <div className="px-6 py-3 border-b border-border/40">
           <div className="flex gap-2 items-center w-full">
-            <div className="relative flex-1">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
-              <Input
-                placeholder="Buscar contas, transações..."
-                value={state.filters.searchQuery}
-                onChange={e => state.setSearchQuery(e.target.value)}
-                className="pl-9"
-              />
-            </div>
+            <Input
+              placeholder="Buscar contas, transações..."
+              value={state.filters.searchQuery}
+              onChange={e => state.setSearchQuery(e.target.value)}
+              className="flex-1"
+            />
             <Button
               variant="outline"
               size="sm"
@@ -181,45 +179,49 @@ export function Financeiro() {
 
         {/* Horizontal Tabs Navigation */}
         <Tabs defaultValue="dashboard" className="flex-1 flex flex-col min-h-0">
-          <div className="px-6 border-b border-border/40 overflow-x-auto scrollbar-thin">
+          <div className="px-6 border-b border-border/40 overflow-x-auto">
             <TabsList className="bg-transparent h-auto p-0 gap-0 w-full justify-start">
-              <TabsTrigger value="dashboard" className="whitespace-nowrap shrink-0 rounded-t-xl rounded-b-none border-b-2 border-transparent px-4 py-3 font-medium text-muted-foreground data-[state=active]:border-primary data-[state=active]:bg-muted/30 data-[state=active]:text-foreground data-[state=active]:shadow-none">
+              <TabsTrigger value="dashboard" className="rounded-t-xl rounded-b-none border-b-2 border-transparent px-4 py-3 font-medium text-muted-foreground data-[state=active]:border-primary data-[state=active]:bg-muted/30 data-[state=active]:text-foreground data-[state=active]:shadow-none">
                 <BarChart3 className="h-4 w-4 mr-2" />
                 Dashboard
               </TabsTrigger>
-              <TabsTrigger value="dre-gerencial" className="whitespace-nowrap shrink-0 rounded-t-xl rounded-b-none border-b-2 border-transparent px-4 py-3 font-medium text-muted-foreground data-[state=active]:border-primary data-[state=active]:bg-muted/30 data-[state=active]:text-foreground data-[state=active]:shadow-none">
+              <TabsTrigger value="dre-gerencial" className="rounded-t-xl rounded-b-none border-b-2 border-transparent px-4 py-3 font-medium text-muted-foreground data-[state=active]:border-primary data-[state=active]:bg-muted/30 data-[state=active]:text-foreground data-[state=active]:shadow-none">
                 <FileText className="h-4 w-4 mr-2" />
                 DRE Gerencial
               </TabsTrigger>
-              <TabsTrigger value="dre-projetada" className="whitespace-nowrap shrink-0 rounded-t-xl rounded-b-none border-b-2 border-transparent px-4 py-3 font-medium text-muted-foreground data-[state=active]:border-primary data-[state=active]:bg-muted/30 data-[state=active]:text-foreground data-[state=active]:shadow-none">
+              <TabsTrigger value="dre-projetada" className="rounded-t-xl rounded-b-none border-b-2 border-transparent px-4 py-3 font-medium text-muted-foreground data-[state=active]:border-primary data-[state=active]:bg-muted/30 data-[state=active]:text-foreground data-[state=active]:shadow-none">
                 <Target className="h-4 w-4 mr-2" />
                 DRE Projetada
               </TabsTrigger>
-              <TabsTrigger value="fluxo-visualizado" className="whitespace-nowrap shrink-0 rounded-t-xl rounded-b-none border-b-2 border-transparent px-4 py-3 font-medium text-muted-foreground data-[state=active]:border-primary data-[state=active]:bg-muted/30 data-[state=active]:text-foreground data-[state=active]:shadow-none">
+              <TabsTrigger value="fluxo-visualizado" className="rounded-t-xl rounded-b-none border-b-2 border-transparent px-4 py-3 font-medium text-muted-foreground data-[state=active]:border-primary data-[state=active]:bg-muted/30 data-[state=active]:text-foreground data-[state=active]:shadow-none">
                 <DollarSign className="h-4 w-4 mr-2" />
                 Fluxo de Caixa
               </TabsTrigger>
-              <TabsTrigger value="planejamento" className="whitespace-nowrap shrink-0 rounded-t-xl rounded-b-none border-b-2 border-transparent px-4 py-3 font-medium text-muted-foreground data-[state=active]:border-primary data-[state=active]:bg-muted/30 data-[state=active]:text-foreground data-[state=active]:shadow-none">
+              <TabsTrigger value="planejamento" className="rounded-t-xl rounded-b-none border-b-2 border-transparent px-4 py-3 font-medium text-muted-foreground data-[state=active]:border-primary data-[state=active]:bg-muted/30 data-[state=active]:text-foreground data-[state=active]:shadow-none">
                 <Target className="h-4 w-4 mr-2" />
                 Planejamento
               </TabsTrigger>
-              <TabsTrigger value="importar-completo" className="whitespace-nowrap shrink-0 rounded-t-xl rounded-b-none border-b-2 border-transparent px-4 py-3 font-medium text-muted-foreground data-[state=active]:border-primary data-[state=active]:bg-muted/30 data-[state=active]:text-foreground data-[state=active]:shadow-none">
+              <TabsTrigger value="importar-completo" className="rounded-t-xl rounded-b-none border-b-2 border-transparent px-4 py-3 font-medium text-muted-foreground data-[state=active]:border-primary data-[state=active]:bg-muted/30 data-[state=active]:text-foreground data-[state=active]:shadow-none">
                 <FileText className="h-4 w-4 mr-2" />
                 Importar
               </TabsTrigger>
-              <TabsTrigger value="fluxo-caixa" className="whitespace-nowrap shrink-0 rounded-t-xl rounded-b-none border-b-2 border-transparent px-4 py-3 font-medium text-muted-foreground data-[state=active]:border-primary data-[state=active]:bg-muted/30 data-[state=active]:text-foreground data-[state=active]:shadow-none">
+              <TabsTrigger value="fluxo-caixa" className="rounded-t-xl rounded-b-none border-b-2 border-transparent px-4 py-3 font-medium text-muted-foreground data-[state=active]:border-primary data-[state=active]:bg-muted/30 data-[state=active]:text-foreground data-[state=active]:shadow-none">
                 <DollarSign className="h-4 w-4 mr-2" />
                 Lançamentos
               </TabsTrigger>
-              <TabsTrigger value="contas" className="whitespace-nowrap shrink-0 rounded-t-xl rounded-b-none border-b-2 border-transparent px-4 py-3 font-medium text-muted-foreground data-[state=active]:border-primary data-[state=active]:bg-muted/30 data-[state=active]:text-foreground data-[state=active]:shadow-none">
+              <TabsTrigger value="contas" className="rounded-t-xl rounded-b-none border-b-2 border-transparent px-4 py-3 font-medium text-muted-foreground data-[state=active]:border-primary data-[state=active]:bg-muted/30 data-[state=active]:text-foreground data-[state=active]:shadow-none">
                 <FileText className="h-4 w-4 mr-2" />
                 Contas
               </TabsTrigger>
-              <TabsTrigger value="manutencao" className="whitespace-nowrap shrink-0 rounded-t-xl rounded-b-none border-b-2 border-transparent px-4 py-3 font-medium text-muted-foreground data-[state=active]:border-primary data-[state=active]:bg-muted/30 data-[state=active]:text-foreground data-[state=active]:shadow-none">
+              <TabsTrigger value="recebimentos" className="rounded-t-xl rounded-b-none border-b-2 border-transparent px-4 py-3 font-medium text-muted-foreground data-[state=active]:border-primary data-[state=active]:bg-muted/30 data-[state=active]:text-foreground data-[state=active]:shadow-none">
+                <ReceiptText className="h-4 w-4 mr-2" />
+                Recebimentos
+              </TabsTrigger>
+              <TabsTrigger value="manutencao" className="rounded-t-xl rounded-b-none border-b-2 border-transparent px-4 py-3 font-medium text-muted-foreground data-[state=active]:border-primary data-[state=active]:bg-muted/30 data-[state=active]:text-foreground data-[state=active]:shadow-none">
                 <ShieldCheck className="h-4 w-4 mr-2" />
                 Manutenção
               </TabsTrigger>
-              <TabsTrigger value="configuracoes" className="whitespace-nowrap shrink-0 rounded-t-xl rounded-b-none border-b-2 border-transparent px-4 py-3 font-medium text-muted-foreground data-[state=active]:border-primary data-[state=active]:bg-muted/30 data-[state=active]:text-foreground data-[state=active]:shadow-none">
+              <TabsTrigger value="configuracoes" className="rounded-t-xl rounded-b-none border-b-2 border-transparent px-4 py-3 font-medium text-muted-foreground data-[state=active]:border-primary data-[state=active]:bg-muted/30 data-[state=active]:text-foreground data-[state=active]:shadow-none">
                 <Building2 className="h-4 w-4 mr-2" />
                 Configurações
               </TabsTrigger>
@@ -261,19 +263,6 @@ export function Financeiro() {
             </TabsContent>
 
             <TabsContent value="fluxo-caixa" className="mt-0 space-y-4">
-              <div className="flex justify-end">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => {
-                    state.setEditingEntry(null);
-                    state.setEditDialogOpen(true);
-                  }}
-                >
-                  <Plus className="h-4 w-4 mr-2" />
-                  Novo Lançamento
-                </Button>
-              </div>
               <FinanceiroCashFlow
                 cashEntries={cashEntries}
                 isLoading={cashEntriesLoading}
@@ -309,6 +298,14 @@ export function Financeiro() {
                 companyName={currentCompany?.name}
                 onSettle={handleSettleClick}
                 isSettling={mutations.settleCashEntryMutation.isPending}
+              />
+            </TabsContent>
+
+            <TabsContent value="recebimentos" className="mt-0 space-y-4">
+              <MoveisReceivablesPanel
+                companyId={effectiveCompanyId}
+                paymentMethods={paymentMethods}
+                bankAccounts={bankAccounts}
               />
             </TabsContent>
 
