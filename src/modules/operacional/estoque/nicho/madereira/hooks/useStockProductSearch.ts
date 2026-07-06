@@ -22,13 +22,16 @@ export interface CatalogProduct {
  * Story 2.1 — Conectar seletor de produto ao catalog_items
  */
 export const useStockProductSearch = (companyId: string | null, searchTerm: string = '') => {
+  const normalizedSearch = searchTerm.trim();
+
   const { data: products = [], isLoading } = useQuery({
-    queryKey: ['stock-product-search', companyId],
+    queryKey: ['stock-product-search', companyId, normalizedSearch],
     queryFn: async () => {
       if (!companyId) return [];
 
       const result = await stockRepository.getCatalogItems(companyId, {
-        pageSize: 500,
+        search: normalizedSearch,
+        pageSize: normalizedSearch ? 100 : 500,
         onlyOperational: true,
       });
 
@@ -49,16 +52,17 @@ export const useStockProductSearch = (companyId: string | null, searchTerm: stri
     staleTime: 2 * 60 * 1000,
   });
 
-  // Client-side filter for instant search (data already loaded)
+  // The repository already searches server-side. Keep this as a light guard
+  // for stale cache entries while the query key changes.
   const filteredProducts = useMemo(() => {
-    if (!searchTerm.trim()) return products;
-    const term = searchTerm.toLowerCase();
+    if (!normalizedSearch) return products;
+    const term = normalizedSearch.toLowerCase();
     return products.filter(p =>
       p.name?.toLowerCase().includes(term) ||
       p.sku?.toLowerCase().includes(term) ||
       p.sku_hash?.toLowerCase().includes(term)
     );
-  }, [products, searchTerm]);
+  }, [products, normalizedSearch]);
 
   return { products: filteredProducts, allProducts: products, isLoading };
 };
