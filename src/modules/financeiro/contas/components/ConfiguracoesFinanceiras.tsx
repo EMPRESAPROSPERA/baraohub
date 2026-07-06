@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { Button } from "@/core/ui/library/button";
 import { Input } from "@/core/ui/library/input";
@@ -102,12 +102,82 @@ interface CompanyLookup {
   trade_name: string;
 }
 
-const toChartAccountPayload = (data: ChartAccountForm) => ({
-  code: data.code,
-  name: data.name,
-  type: data.type,
-  parent_id: data.parent_id || null,
-});
+const normalizeFinanceText = (value?: string | null) =>
+  String(value || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+
+const deriveChartAccountGroups = (
+  account: ChartAccountForm,
+  category?: { name?: string | null; account_type?: string | null },
+  subcategory?: { name?: string | null }
+) => {
+  const type = normalizeFinanceText(account.type);
+  const name = normalizeFinanceText(account.name);
+  const categoryName = normalizeFinanceText(category?.name);
+  const subcategoryName = normalizeFinanceText(subcategory?.name);
+  const text = `${name} ${categoryName} ${subcategoryName}`;
+
+  if (type === 'receita') {
+    const isDeduction = [
+      'deducao',
+      'desconto',
+      'devolucao',
+      'cancelamento',
+      'imposto',
+      'taxa',
+      'icms',
+      'pis',
+      'cofins',
+    ].some((term) => text.includes(term));
+
+    return {
+      dre_group: isDeduction ? 'Deduções da Receita' : 'Receita Bruta',
+      cashflow_group: 'Operacional',
+    };
+  }
+
+  if (type === 'despesa') {
+    const isCost = [
+      'custo',
+      'compra',
+      'materia prima',
+      'mercadoria',
+      'produto vendido',
+      'frete sobre compras',
+      'montagem terceirizada',
+      'embalagem',
+      'perda',
+      'avaria',
+    ].some((term) => text.includes(term));
+    const isFinancial = [
+      'financeir',
+      'bancari',
+      'juros',
+      'multa',
+      'iof',
+      'maquininha',
+    ].some((term) => text.includes(term));
+
+    return {
+      dre_group: isCost ? 'Custos' : isFinancial ? 'Resultado Financeiro' : 'Despesas Operacionais',
+      cashflow_group: isFinancial ? 'Financeiro' : 'Operacional',
+    };
+  }
+
+  if (type === 'transferencia') {
+    return {
+      dre_group: null,
+      cashflow_group: 'Transferência',
+    };
+  }
+
+  return {
+    dre_group: null,
+    cashflow_group: 'Balanço Patrimonial',
+  };
+};
 
 export const ConfiguracoesFinanceiras = ({ 
   companyId, 
@@ -146,7 +216,7 @@ export const ConfiguracoesFinanceiras = ({
     : [companyId];
 
   // Forms
-  const { register: registerAccount, handleSubmit: handleSubmitAccount, reset: resetAccount, setValue: setAccountValue } = useForm<ChartAccountForm>();
+  const { register: registerAccount, handleSubmit: handleSubmitAccount, reset: resetAccount, setValue: setAccountValue, watch: watchAccount } = useForm<ChartAccountForm>();
   const { register: registerCenter, handleSubmit: handleSubmitCenter, reset: resetCenter } = useForm<CostCenterForm>();
   const { register: registerTarget, handleSubmit: handleSubmitTarget, reset: resetTarget, setValue: setTargetValue } = useForm<MonthlyTargetForm>();
   const { register: registerPayment, handleSubmit: handleSubmitPayment, reset: resetPayment } = useForm<PaymentMethodForm>();
@@ -204,6 +274,8 @@ export const ConfiguracoesFinanceiras = ({
   const [newCatType, setNewCatType] = useState("receita");
   const [newSubName, setNewSubName] = useState("");
   const [selectedCatId, setSelectedCatId] = useState("");
+  const selectedAccountType = watchAccount("type");
+  const selectedAccountCategoryId = watchAccount("category_id");
 
   // Queries - ✅ ATUALIZADO: Buscar configurações do grupo (sisterCompanyIds)
   const { data: chartOfAccounts = [], isLoading: loadingAccounts } = useQuery({
@@ -416,6 +488,27 @@ export const ConfiguracoesFinanceiras = ({
     enabled: !!companyId
   });
 
+  const filteredChartCategories = useMemo(() => {
+    if (!selectedAccountType) return chartCategories;
+    return chartCategories.filter((cat: { account_type?: string | null }) => cat.account_type === selectedAccountType);
+  }, [chartCategories, selectedAccountType]);
+
+  const filteredChartSubcategories = useMemo(() => {
+    if (!selectedAccountCategoryId) return [];
+    return chartSubcategories.filter((sub: { category_id?: string | null }) => sub.category_id === selectedAccountCategoryId);
+  }, [chartSubcategories, selectedAccountCategoryId]);
+
+  const buildChartAccountPayload = (data: ChartAccountForm) => {
+    const category = chartCategories.find((cat: { id: string }) => cat.id === data.category_id);
+    const subcategory = chartSubcategories.find((sub: { id: string }) => sub.id === data.subcategory_id);
+    const groups = deriveChartAccountGroups(data, category, subcategory);
+    return {
+      ...data,
+      subcategory_id: data.subcategory_id || null,
+      ...groups,
+    };
+  };
+
   // Sync Matrix State when data loads
   useEffect(() => {
     if (paymentConfigs && !hasChanges && matrixState.size === 0 && paymentConfigs.length > 0) {
@@ -442,13 +535,15 @@ export const ConfiguracoesFinanceiras = ({
   // Mutations
   const createAccountMutation = useMutation({
     mutationFn: async (data: ChartAccountForm) => {
+      const payload = buildChartAccountPayload(data);
       if (HAS_BACKEND) {
-        const { data: result } = await api.post('/finance/chart-accounts', data);
+        const { data: result } = await api.post('/finance/chart-accounts', payload);
         return result;
       }
       const { data: result, error } = await supabase
-        .from('vw_mod_finance_chart_of_accounts')
-        .insert({ ...toChartAccountPayload(data), hub_company_id: companyId })
+        .schema('mod_finance')
+        .from('chart_of_accounts')
+        .insert({ ...payload, hub_company_id: companyId })
         .select()
         .single();
       if (error) throw error;
@@ -735,13 +830,15 @@ export const ConfiguracoesFinanceiras = ({
   // Edit mutations
   const updateAccountMutation = useMutation({
     mutationFn: async ({ id, data }: { id: string; data: ChartAccountForm }) => {
+      const payload = buildChartAccountPayload(data);
       if (HAS_BACKEND) {
-        const { data: result } = await api.put(`/finance/chart-accounts/${id}`, data);
+        const { data: result } = await api.put(`/finance/chart-accounts/${id}`, payload);
         return result;
       }
       const { data: result, error } = await supabase
-        .from('vw_mod_finance_chart_of_accounts')
-        .update(toChartAccountPayload(data)).eq('id', id).select().single();
+        .schema('mod_finance')
+        .from('chart_of_accounts')
+        .update(payload).eq('id', id).select().single();
       if (error) throw error;
       return result;
     },
@@ -943,7 +1040,7 @@ export const ConfiguracoesFinanceiras = ({
 
   // Helper functions
   const handleEditItem = (item: unknown, type: string) => {
-    setEditingItem({ ...item, type });
+    setEditingItem({ ...(item as Record<string, unknown>), itemKind: type });
     setEditDialogOpen(true);
 
     // Reset appropriate form to populate fields
@@ -957,9 +1054,9 @@ export const ConfiguracoesFinanceiras = ({
   const handleSubmitEdit = (data: unknown) => {
     if (!editingItem) return;
     
-    const { id, type } = editingItem;
+    const { id, itemKind } = editingItem as { id: string; itemKind: string };
     
-    switch (type) {
+    switch (itemKind) {
       case 'account':
         updateAccountMutation.mutate({ id, data });
         break;
@@ -1159,7 +1256,14 @@ export const ConfiguracoesFinanceiras = ({
                     </div>
                     <div>
                       <Label htmlFor="type">Tipo *</Label>
-                      <Select onValueChange={(value) => setAccountValue("type", value as 'ativo' | 'passivo' | 'receita' | 'despesa' | 'transferencia')}>
+                      <Select
+                        value={selectedAccountType || ""}
+                        onValueChange={(value) => {
+                          setAccountValue("type", value as 'ativo' | 'passivo' | 'receita' | 'despesa' | 'transferencia');
+                          setAccountValue("category_id", "");
+                          setAccountValue("subcategory_id", "");
+                        }}
+                      >
                         <SelectTrigger>
                           <SelectValue placeholder="Selecione" />
                         </SelectTrigger>
@@ -1180,12 +1284,19 @@ export const ConfiguracoesFinanceiras = ({
                   <div className="grid grid-cols-2 gap-4">
                     <div>
                       <Label htmlFor="category_id">Categoria Padronizada *</Label>
-                      <Select onValueChange={(value) => setAccountValue("category_id", value)}>
+                      <Select
+                        value={selectedAccountCategoryId || ""}
+                        onValueChange={(value) => {
+                          setAccountValue("category_id", value);
+                          setAccountValue("subcategory_id", "");
+                        }}
+                        disabled={!selectedAccountType}
+                      >
                         <SelectTrigger>
                           <SelectValue placeholder="Selecione" />
                         </SelectTrigger>
                         <SelectContent>
-                          {chartCategories.map(cat => (
+                          {filteredChartCategories.map(cat => (
                             <SelectItem key={cat.id} value={cat.id}>{cat.name}</SelectItem>
                           ))}
                         </SelectContent>
@@ -1193,12 +1304,16 @@ export const ConfiguracoesFinanceiras = ({
                     </div>
                     <div>
                       <Label htmlFor="subcategory_id">Subcategoria</Label>
-                      <Select onValueChange={(value) => setAccountValue("subcategory_id", value)}>
+                      <Select
+                        value={watchAccount("subcategory_id") || ""}
+                        onValueChange={(value) => setAccountValue("subcategory_id", value)}
+                        disabled={!selectedAccountCategoryId}
+                      >
                         <SelectTrigger>
                           <SelectValue placeholder="Selecione" />
                         </SelectTrigger>
                         <SelectContent>
-                          {chartSubcategories.map(sub => (
+                          {filteredChartSubcategories.map(sub => (
                             <SelectItem key={sub.id} value={sub.id}>{sub.name}</SelectItem>
                           ))}
                         </SelectContent>
@@ -2146,13 +2261,13 @@ export const ConfiguracoesFinanceiras = ({
         <DialogContent>
           <DialogHeader>
             <DialogTitle>
-              Editar {editingItem?.type === 'account' ? 'Conta' : 
-                     editingItem?.type === 'costCenter' ? 'Centro de Custo' :
-                     editingItem?.type === 'paymentMethod' ? 'Forma de Pagamento' :
-                     editingItem?.type === 'bankAccount' ? 'Conta Bancária' : 'Item'}
+              Editar {editingItem?.itemKind === 'account' ? 'Conta' : 
+                     editingItem?.itemKind === 'costCenter' ? 'Centro de Custo' :
+                     editingItem?.itemKind === 'paymentMethod' ? 'Forma de Pagamento' :
+                     editingItem?.itemKind === 'bankAccount' ? 'Conta Bancária' : 'Item'}
             </DialogTitle>
           </DialogHeader>
-          {editingItem?.type === 'account' && (
+          {editingItem?.itemKind === 'account' && (
             <form onSubmit={handleSubmitAccount(handleSubmitEdit)} className="space-y-4">
               <div className="grid grid-cols-2 gap-4">
                 <div>
@@ -2166,8 +2281,12 @@ export const ConfiguracoesFinanceiras = ({
                 <div>
                   <Label htmlFor="type">Tipo *</Label>
                   <Select 
-                    onValueChange={(value) => setAccountValue("type", value as 'ativo' | 'passivo' | 'receita' | 'despesa' | 'transferencia')}
-                    defaultValue={editingItem.type}
+                    value={selectedAccountType || ""}
+                    onValueChange={(value) => {
+                      setAccountValue("type", value as 'ativo' | 'passivo' | 'receita' | 'despesa' | 'transferencia');
+                      setAccountValue("category_id", "");
+                      setAccountValue("subcategory_id", "");
+                    }}
                   >
                     <SelectTrigger>
                       <SelectValue placeholder="Selecione" />
@@ -2194,14 +2313,18 @@ export const ConfiguracoesFinanceiras = ({
                 <div>
                   <Label htmlFor="category_id">Categoria Padronizada *</Label>
                   <Select 
-                    onValueChange={(value) => setAccountValue("category_id", value)}
-                    defaultValue={editingItem.category_id}
+                    value={selectedAccountCategoryId || ""}
+                    onValueChange={(value) => {
+                      setAccountValue("category_id", value);
+                      setAccountValue("subcategory_id", "");
+                    }}
+                    disabled={!selectedAccountType}
                   >
                     <SelectTrigger>
                       <SelectValue placeholder="Selecione" />
                     </SelectTrigger>
                     <SelectContent>
-                      {chartCategories.map(cat => (
+                      {filteredChartCategories.map(cat => (
                         <SelectItem key={cat.id} value={cat.id}>{cat.name}</SelectItem>
                       ))}
                     </SelectContent>
@@ -2210,14 +2333,15 @@ export const ConfiguracoesFinanceiras = ({
                 <div>
                   <Label htmlFor="subcategory_id">Subcategoria</Label>
                   <Select 
+                    value={watchAccount("subcategory_id") || ""}
                     onValueChange={(value) => setAccountValue("subcategory_id", value)}
-                    defaultValue={editingItem.subcategory_id}
+                    disabled={!selectedAccountCategoryId}
                   >
                     <SelectTrigger>
                       <SelectValue placeholder="Selecione" />
                     </SelectTrigger>
                     <SelectContent>
-                      {chartSubcategories.map(sub => (
+                      {filteredChartSubcategories.map(sub => (
                         <SelectItem key={sub.id} value={sub.id}>{sub.name}</SelectItem>
                       ))}
                     </SelectContent>
@@ -2243,7 +2367,7 @@ export const ConfiguracoesFinanceiras = ({
             </form>
           )}
           
-          {editingItem?.type === 'costCenter' && (
+          {editingItem?.itemKind === 'costCenter' && (
             <form onSubmit={handleSubmitCenter(handleSubmitEdit)} className="space-y-4">
               <div className="grid grid-cols-2 gap-4">
                 <div>
@@ -2282,7 +2406,7 @@ export const ConfiguracoesFinanceiras = ({
             </form>
           )}
 
-          {editingItem?.type === 'paymentRule' && (
+          {editingItem?.itemKind === 'paymentRule' && (
             <form onSubmit={handleSubmitRule(handleSubmitEdit)} className="space-y-4">
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div>
@@ -2366,7 +2490,7 @@ export const ConfiguracoesFinanceiras = ({
             </form>
           )}
 
-          {editingItem?.type === 'paymentMethod' && (
+          {editingItem?.itemKind === 'paymentMethod' && (
             <form onSubmit={handleSubmitPayment(handleSubmitEdit)} className="space-y-4">
               <div className="grid grid-cols-2 gap-4">
                 <div>
@@ -2405,7 +2529,7 @@ export const ConfiguracoesFinanceiras = ({
             </form>
           )}
 
-          {editingItem?.type === 'bankAccount' && (
+          {editingItem?.itemKind === 'bankAccount' && (
             <form onSubmit={handleSubmitBank(handleSubmitEdit)} className="space-y-4">
               <div className="grid grid-cols-2 gap-4">
                 <div>
