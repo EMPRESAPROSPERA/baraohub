@@ -174,8 +174,20 @@ export function Financeiro() {
                 Limpar
               </Button>
             )}
+            <Button
+              size="sm"
+              onClick={() => {
+                state.setEditingEntry(null);
+                state.setEditDialogOpen(true);
+              }}
+              className="gap-2"
+            >
+              <Plus className="h-4 w-4" />
+              Novo Lançamento
+            </Button>
           </div>
         </div>
+
 
         {/* Horizontal Tabs Navigation */}
         <Tabs defaultValue="dashboard" className="flex-1 flex flex-col min-h-0">
