@@ -6272,6 +6272,60 @@ export type Database = {
         }
         Relationships: []
       }
+      vw_mod_finance_installment_payments: {
+        Row: {
+          account_number: string | null
+          amount: number | null
+          bank_account_id: string | null
+          bank_name: string | null
+          cash_entry_id: string | null
+          created_at: string | null
+          created_by: string | null
+          crm_quote_id: string | null
+          customer_name: string | null
+          hub_company_id: string | null
+          id: string | null
+          installment_amount: number | null
+          installment_id: string | null
+          installment_number: number | null
+          notes: string | null
+          paid_at: string | null
+          payment_method_id: string | null
+          payment_method_name: string | null
+          quote_number: string | null
+        }
+        Relationships: []
+      }
+      vw_mod_finance_installments: {
+        Row: {
+          amount: number | null
+          balance_amount: number | null
+          bank_account: string | null
+          created_at: string | null
+          crm_quote_id: string | null
+          customer_id: string | null
+          customer_name: string | null
+          due_date: string | null
+          fee_amount: number | null
+          hub_company_id: string | null
+          id: string | null
+          installment_number: number | null
+          mod_quote_id: string | null
+          net_received_amount: number | null
+          notes: string | null
+          payment_method: string | null
+          payment_method_id: string | null
+          production_order_id: string | null
+          quote_id: string | null
+          quote_number: string | null
+          received_amount: number | null
+          received_date: string | null
+          source_ref: string | null
+          status: string | null
+          updated_at: string | null
+        }
+        Relationships: []
+      }
       vw_mod_finance_monthly_targets: {
         Row: {
           created_at: string | null
@@ -9086,6 +9140,10 @@ export type Database = {
         Args: { p_quote_id: string }
         Returns: Json
       }
+      create_moveis_installments_from_quote: {
+        Args: { p_quote_id: string }
+        Returns: Json
+      }
       create_quote_with_items: {
         Args: {
           p_company_id: string
@@ -9433,6 +9491,17 @@ export type Database = {
       open_inventory_cycle: {
         Args: { p_company_id: string; p_opened_by?: string }
         Returns: string
+      }
+      register_moveis_installment_payment: {
+        Args: {
+          p_amount: number
+          p_bank_account_id?: string
+          p_installment_id: string
+          p_notes?: string
+          p_paid_at?: string
+          p_payment_method_id?: string
+        }
+        Returns: Json
       }
       reject_moveis_quality: {
         Args: {
