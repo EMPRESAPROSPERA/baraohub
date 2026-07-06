@@ -1,4 +1,4 @@
-import { useEffect, useState, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { Button } from "@/core/ui/library/button";
 import { Input } from "@/core/ui/library/input";
@@ -12,25 +12,12 @@ import { Checkbox } from "@/core/ui/library/checkbox";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/core/ui/library/table";
 import { useForm } from "react-hook-form";
 import { useToast } from "@/core/ui/hooks/useToast";
-import { api, HAS_BACKEND } from "@/services/api";
+import { HAS_BACKEND, api } from "@/services/api";
 import { supabase } from "@/integrations/supabase/client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
 
 import { AlertTriangle, Building2, CheckSquare, CreditCard, DollarSign, Edit, Link2, List, Plus, Settings, Target, Trash2, Users } from "lucide-react";
-import { TABLES } from "@/core/utils/supabase-tables";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/core/ui/library/alert-dialog";
-import { useHasRole } from "@/modules/financeiro/contas/lib/users/useUserRole";
 
 interface ConfiguracoesFinanceirasProps {
   companyId: string;
@@ -51,20 +38,6 @@ interface ChartAccountForm {
   subcategory_id?: string;
   description?: string;
   parent_id?: string;
-}
-
-interface ChartCategory {
-  id: string;
-  name: string;
-  account_type: string;
-  hub_company_id: string;
-}
-
-interface ChartSubcategory {
-  id: string;
-  category_id: string;
-  name: string;
-  hub_company_id: string;
 }
 
 interface CostCenterForm {
@@ -110,13 +83,6 @@ interface PaymentRuleForm {
   observation?: string;
 }
 
-interface CardBrand {
-  id: string;
-  name: string;
-  is_active: boolean;
-  hub_company_id: string;
-}
-
 interface CardBrandForm {
   name: string;
   is_active?: boolean;
@@ -129,6 +95,309 @@ interface MatrixCellConfig {
   interest_allocation: 'internal' | 'customer';
   card_brand_id?: string;
 }
+
+interface CompanyLookup {
+  id: string;
+  legal_name: string;
+  trade_name: string;
+}
+
+const normalizeFinanceText = (value?: string | null) =>
+  String(value || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+
+const deriveChartAccountGroups = (
+  account: ChartAccountForm,
+  category?: { name?: string | null; account_type?: string | null },
+  subcategory?: { name?: string | null }
+) => {
+  const type = normalizeFinanceText(account.type);
+  const name = normalizeFinanceText(account.name);
+  const categoryName = normalizeFinanceText(category?.name);
+  const subcategoryName = normalizeFinanceText(subcategory?.name);
+  const text = `${name} ${categoryName} ${subcategoryName}`;
+
+  if (type === 'receita') {
+    const isDeduction = [
+      'deducao',
+      'desconto',
+      'devolucao',
+      'cancelamento',
+      'imposto',
+      'taxa',
+      'icms',
+      'pis',
+      'cofins',
+    ].some((term) => text.includes(term));
+
+    return {
+      dre_group: isDeduction ? 'Deduções da Receita' : 'Receita Bruta',
+      cashflow_group: 'Operacional',
+    };
+  }
+
+  if (type === 'despesa') {
+    const isCost = [
+      'custo',
+      'compra',
+      'materia prima',
+      'mercadoria',
+      'produto vendido',
+      'frete sobre compras',
+      'montagem terceirizada',
+      'embalagem',
+      'perda',
+      'avaria',
+    ].some((term) => text.includes(term));
+    const isFinancial = [
+      'financeir',
+      'bancari',
+      'juros',
+      'multa',
+      'iof',
+      'maquininha',
+    ].some((term) => text.includes(term));
+
+    return {
+      dre_group: isCost ? 'Custos' : isFinancial ? 'Resultado Financeiro' : 'Despesas Operacionais',
+      cashflow_group: isFinancial ? 'Financeiro' : 'Operacional',
+    };
+  }
+
+  if (type === 'transferencia') {
+    return {
+      dre_group: null,
+      cashflow_group: 'Transferência',
+    };
+  }
+
+  return {
+    dre_group: null,
+    cashflow_group: 'Balanço Patrimonial',
+  };
+};
+
+const CHART_ACCOUNT_TYPE_PREFIX: Record<string, string> = {
+  ativo: '1',
+  passivo: '2',
+  receita: '3',
+  despesa: '4',
+  transferencia: '5',
+};
+
+const CHART_ACCOUNT_TYPE_LABEL: Record<string, string> = {
+  ativo: 'Ativo',
+  passivo: 'Passivo',
+  receita: 'Receita',
+  despesa: 'Despesa',
+  transferencia: 'Transferência entre Empresas',
+};
+
+type ChartCategoryOption = {
+  id: string;
+  name?: string | null;
+  account_type?: string | null;
+};
+
+type ChartSubcategoryOption = {
+  id: string;
+  name?: string | null;
+  category_id?: string | null;
+};
+
+type ChartAccountOption = {
+  code?: string | null;
+  type?: string | null;
+  category_id?: string | null;
+};
+
+type SmartChartClassification = {
+  type: string;
+  category_id: string;
+  subcategory_id?: string;
+  code: string;
+  confidence: 'alta' | 'media' | 'baixa';
+  reason: string;
+};
+
+const containsAnyFinanceTerm = (text: string, terms: string[]) =>
+  terms.some((term) => text.includes(normalizeFinanceText(term)));
+
+const scoreFinanceName = (name: string | null | undefined, terms: string[]) => {
+  const normalizedName = normalizeFinanceText(name);
+  return terms.reduce((score, term) => (
+    normalizedName.includes(normalizeFinanceText(term)) ? score + 1 : score
+  ), 0);
+};
+
+const inferChartAccountType = (text: string) => {
+  if (containsAnyFinanceTerm(text, ['transferencia', 'transferência', 'entre contas', 'caixa para banco', 'banco para caixa', 'movimentacao bancaria'])) {
+    return { type: 'transferencia', confidence: 'alta' as const, reason: 'identificada como movimentação entre contas' };
+  }
+
+  if (containsAnyFinanceTerm(text, ['venda', 'receita', 'faturamento', 'servico prestado', 'serviço prestado', 'entrada de cliente', 'comissao recebida'])) {
+    return { type: 'receita', confidence: 'alta' as const, reason: 'identificada como entrada/receita operacional' };
+  }
+
+  if (containsAnyFinanceTerm(text, ['caixa', 'banco', 'conta corrente', 'aplicacao', 'aplicação', 'estoque', 'receber', 'cartao a receber', 'cartão a receber'])) {
+    return { type: 'ativo', confidence: 'media' as const, reason: 'identificada como conta patrimonial de ativo' };
+  }
+
+  if (containsAnyFinanceTerm(text, ['emprestimo', 'empréstimo', 'financiamento', 'pagar', 'fornecedor a pagar', 'obrigacao', 'obrigação', 'imposto a recolher'])) {
+    return { type: 'passivo', confidence: 'media' as const, reason: 'identificada como obrigação/passivo' };
+  }
+
+  return { type: 'despesa', confidence: 'media' as const, reason: 'classificada como despesa por padrão operacional' };
+};
+
+const getClassifierTerms = (type: string, text: string) => {
+  if (type === 'receita') {
+    return ['venda', 'receita', 'faturamento', 'servico', 'serviço', 'cliente', 'produto'];
+  }
+
+  if (type === 'transferencia') {
+    return ['transferencia', 'transferência', 'banco', 'caixa', 'conta'];
+  }
+
+  if (type === 'ativo') {
+    return ['caixa', 'banco', 'receber', 'estoque', 'aplicacao', 'aplicação'];
+  }
+
+  if (type === 'passivo') {
+    return ['pagar', 'fornecedor', 'emprestimo', 'empréstimo', 'financiamento', 'imposto'];
+  }
+
+  if (containsAnyFinanceTerm(text, ['salario', 'salário', 'folha', 'ferias', 'férias', 'decimo', 'décimo', 'inss', 'fgts'])) {
+    return ['folha', 'salario', 'salário', 'pessoal', 'rh', 'encargo'];
+  }
+  if (containsAnyFinanceTerm(text, ['imposto', 'tributo', 'simples', 'icms', 'pis', 'cofins', 'iss'])) {
+    return ['imposto', 'tributo', 'fiscal', 'taxa'];
+  }
+  if (containsAnyFinanceTerm(text, ['juros', 'multa', 'tarifa', 'banco', 'maquininha', 'cartao', 'cartão', 'iof'])) {
+    return ['financeira', 'bancaria', 'bancária', 'juros', 'tarifa', 'taxa'];
+  }
+  if (containsAnyFinanceTerm(text, ['compra', 'fornecedor', 'mercadoria', 'materia prima', 'matéria prima', 'produto', 'custo'])) {
+    return ['custo', 'compra', 'fornecedor', 'mercadoria', 'produto'];
+  }
+  if (containsAnyFinanceTerm(text, ['frete', 'entrega', 'transporte'])) {
+    return ['frete', 'logistica', 'logística', 'transporte', 'entrega'];
+  }
+  if (containsAnyFinanceTerm(text, ['marketing', 'trafego', 'tráfego', 'anuncio', 'anúncio', 'publicidade'])) {
+    return ['marketing', 'publicidade', 'comercial', 'venda'];
+  }
+  if (containsAnyFinanceTerm(text, ['aluguel', 'energia', 'agua', 'água', 'internet', 'telefone', 'manutencao', 'manutenção'])) {
+    return ['administrativa', 'operacional', 'estrutura', 'ocupacao', 'ocupação'];
+  }
+
+  return ['despesa', 'operacional', 'administrativa'];
+};
+
+const chooseBestChartCategory = (
+  type: string,
+  text: string,
+  categories: ChartCategoryOption[]
+) => {
+  const terms = getClassifierTerms(type, text);
+  const categoryType = type === 'transferencia' ? 'ativo' : type;
+  const candidates = categories.filter((category) => category.account_type === categoryType);
+  if (candidates.length === 0) return undefined;
+
+  const ranked = candidates
+    .map((category) => ({ category, score: scoreFinanceName(category.name, terms) }))
+    .sort((a, b) => b.score - a.score || String(a.category.name || '').localeCompare(String(b.category.name || '')));
+
+  return ranked[0]?.category;
+};
+
+const chooseBestChartSubcategory = (
+  text: string,
+  categoryId: string,
+  subcategories: ChartSubcategoryOption[]
+) => {
+  const terms = [
+    ...text.split(/\s+/).filter((part) => part.length > 3),
+    'venda',
+    'compra',
+    'imposto',
+    'salario',
+    'salário',
+    'frete',
+    'banco',
+    'marketing',
+  ];
+  const candidates = subcategories.filter((subcategory) => subcategory.category_id === categoryId);
+  if (candidates.length === 0) return undefined;
+
+  const ranked = candidates
+    .map((subcategory) => ({ subcategory, score: scoreFinanceName(subcategory.name, terms) }))
+    .sort((a, b) => b.score - a.score || String(a.subcategory.name || '').localeCompare(String(b.subcategory.name || '')));
+
+  return ranked[0]?.score > 0 ? ranked[0].subcategory : undefined;
+};
+
+const generateNextChartAccountCode = (
+  type: string,
+  categoryId: string,
+  accounts: ChartAccountOption[]
+) => {
+  const basePrefix = CHART_ACCOUNT_TYPE_PREFIX[type] || '9';
+  const usedCodes = new Set(accounts.map((account) => String(account.code || '').trim()).filter(Boolean));
+  const sameCategoryAccounts = accounts.filter((account) => account.type === type && account.category_id === categoryId);
+  const allTypeAccounts = accounts.filter((account) => account.type === type);
+
+  const existingCategoryNumber = sameCategoryAccounts
+    .map((account) => String(account.code || '').match(new RegExp(`^${basePrefix}\\.(\\d+)\\.`))?.[1])
+    .find(Boolean);
+
+  const usedCategoryNumbers = allTypeAccounts
+    .map((account) => Number(String(account.code || '').match(new RegExp(`^${basePrefix}\\.(\\d+)\\.`))?.[1] || 0))
+    .filter((value) => Number.isFinite(value) && value > 0);
+
+  const categoryNumber = Number(existingCategoryNumber || 0) || (Math.max(0, ...usedCategoryNumbers) + 1);
+  const codePrefix = `${basePrefix}.${categoryNumber}`;
+  const nextNumber = sameCategoryAccounts.reduce((max, account) => {
+    const code = String(account.code || '');
+    const match = code.match(new RegExp(`^${codePrefix.replace('.', '\\.')}\\.(\\d+)$`));
+    return Math.max(max, Number(match?.[1] || 0));
+  }, 0) + 1;
+
+  let sequence = nextNumber;
+  let candidate = `${codePrefix}.${String(sequence).padStart(2, '0')}`;
+  while (usedCodes.has(candidate)) {
+    sequence += 1;
+    candidate = `${codePrefix}.${String(sequence).padStart(2, '0')}`;
+  }
+
+  return candidate;
+};
+
+const classifyChartAccount = (
+  rawText: string,
+  categories: ChartCategoryOption[],
+  subcategories: ChartSubcategoryOption[],
+  accounts: ChartAccountOption[]
+): SmartChartClassification | null => {
+  const text = normalizeFinanceText(rawText);
+  if (text.length < 3) return null;
+
+  const typeResult = inferChartAccountType(text);
+  const category = chooseBestChartCategory(typeResult.type, text, categories);
+  if (!category?.id) return null;
+
+  const subcategory = chooseBestChartSubcategory(text, category.id, subcategories);
+  const code = generateNextChartAccountCode(typeResult.type, category.id, accounts);
+
+  return {
+    type: typeResult.type,
+    category_id: category.id,
+    subcategory_id: subcategory?.id,
+    code,
+    confidence: category ? typeResult.confidence : 'baixa',
+    reason: typeResult.reason,
+  };
+};
 
 export const ConfiguracoesFinanceiras = ({ 
   companyId, 
@@ -162,21 +431,12 @@ export const ConfiguracoesFinanceiras = ({
   // 🔒 Isolamento vs Compartilhamento
   // Para configurações estruturais (Categorias, Subcategorias), queremos ver o Grupo todo (Shared).
   // Para dados operacionais (Contas Bancárias), queremos ver apenas a empresa atual.
-  const targetIds = companyId ? [companyId] : [];
   const sharedScopeIds = sisterCompanyIds && sisterCompanyIds.length > 0 
     ? Array.from(new Set([...sisterCompanyIds, companyId])) 
     : [companyId];
 
-  console.log('🔍 [Configuracoes] Debug Scope:', {
-    companyId,
-    sisterCompanyIds,
-    targetIds,
-    sharedScopeIds
-  });
-
-
   // Forms
-  const { register: registerAccount, handleSubmit: handleSubmitAccount, reset: resetAccount, setValue: setAccountValue } = useForm<ChartAccountForm>();
+  const { register: registerAccount, handleSubmit: handleSubmitAccount, reset: resetAccount, setValue: setAccountValue, watch: watchAccount } = useForm<ChartAccountForm>();
   const { register: registerCenter, handleSubmit: handleSubmitCenter, reset: resetCenter } = useForm<CostCenterForm>();
   const { register: registerTarget, handleSubmit: handleSubmitTarget, reset: resetTarget, setValue: setTargetValue } = useForm<MonthlyTargetForm>();
   const { register: registerPayment, handleSubmit: handleSubmitPayment, reset: resetPayment } = useForm<PaymentMethodForm>();
@@ -192,12 +452,26 @@ export const ConfiguracoesFinanceiras = ({
     queryKey: ['companies-map', sharedScopeIds],
     queryFn: async () => {
       try {
-        const { data } = await api.get('/companies/lookup', {
-          params: { ids: sharedScopeIds.join(',') }
-        });
+        if (HAS_BACKEND) {
+          const { data } = await api.get('/companies/lookup', {
+            params: { ids: sharedScopeIds.join(',') }
+          });
+
+          const map: Record<string, { legal_name: string; trade_name: string }> = {};
+          data?.forEach((c: CompanyLookup) => {
+            map[c.id] = c;
+          });
+          return map;
+        }
+
+        const { data, error } = await supabase
+          .from('vw_core_companies')
+          .select('id, legal_name, trade_name')
+          .in('id', sharedScopeIds);
+        if (error) throw error;
 
         const map: Record<string, { legal_name: string; trade_name: string }> = {};
-        data?.forEach((c: any) => {
+        data?.forEach((c: CompanyLookup) => {
           map[c.id] = c;
         });
         return map;
@@ -220,38 +494,60 @@ export const ConfiguracoesFinanceiras = ({
   const [newCatType, setNewCatType] = useState("receita");
   const [newSubName, setNewSubName] = useState("");
   const [selectedCatId, setSelectedCatId] = useState("");
+  const selectedAccountType = watchAccount("type");
+  const selectedAccountCategoryId = watchAccount("category_id");
+  const watchedAccountName = watchAccount("name");
+  const watchedAccountDescription = watchAccount("description");
 
   // Queries - ✅ ATUALIZADO: Buscar configurações do grupo (sisterCompanyIds)
-  const { data: chartOfAccounts = [], isLoading: loadingAccounts, error: errorAccounts } = useQuery({
-    queryKey: ['chart-of-accounts', companyId],
+  const { data: chartOfAccounts = [], isLoading: loadingAccounts } = useQuery({
+    queryKey: ['chart-of-accounts', sharedScopeIds],
     queryFn: async () => {
       try {
-        const { data } = await api.get('/finance/chart-accounts');
-        return data;
+        if (HAS_BACKEND) {
+          const { data } = await api.get('/finance/chart-accounts');
+          return data;
+        }
+        const { data, error } = await supabase
+          .from('vw_mod_finance_chart_of_accounts')
+          .select('*')
+          .in('hub_company_id', sharedScopeIds)
+          .order('code');
+        if (error) throw error;
+        return data || [];
       } catch (error) {
         console.error('Error fetching chart accounts:', error);
-        throw error;
+        return [];
       }
     },
     enabled: !!companyId
   });
 
   const { data: costCenters = [] } = useQuery({
-    queryKey: ['cost-centers', companyId],
+    queryKey: ['cost-centers', sharedScopeIds],
     queryFn: async () => {
       try {
-        const { data } = await api.get('/finance/cost-centers');
-        return data;
+        if (HAS_BACKEND) {
+          const { data } = await api.get('/finance/cost-centers');
+          return data;
+        }
+        const { data, error } = await supabase
+          .from('vw_mod_finance_cost_centers')
+          .select('*')
+          .in('hub_company_id', sharedScopeIds)
+          .order('name');
+        if (error) throw error;
+        return data || [];
       } catch (error) {
         console.error('Error fetching cost centers:', error);
-        throw error;
+        return [];
       }
     },
     enabled: !!companyId
   });
 
   const { data: monthlyTargets = [] } = useQuery({
-    queryKey: ['monthly-targets', companyId],
+    queryKey: ['monthly-targets', sharedScopeIds],
     queryFn: async () => {
       try {
         if (HAS_BACKEND) {
@@ -261,12 +557,13 @@ export const ConfiguracoesFinanceiras = ({
         const { data, error } = await supabase
           .from('vw_mod_finance_monthly_targets')
           .select('*')
-          .eq('hub_company_id', companyId);
+          .in('hub_company_id', sharedScopeIds)
+          .order('year', { ascending: false });
         if (error) throw error;
         return data ?? [];
       } catch (error) {
         console.error('Error fetching monthly targets:', error);
-        throw error;
+        return [];
       }
     },
     enabled: !!companyId
@@ -276,11 +573,20 @@ export const ConfiguracoesFinanceiras = ({
     queryKey: ['payment-methods', companyId],
     queryFn: async () => {
       try {
-        const { data } = await api.get('/finance/payment-methods');
-        return data;
+        if (HAS_BACKEND) {
+          const { data } = await api.get('/finance/payment-methods');
+          return data;
+        }
+        const { data, error } = await supabase
+          .from('vw_mod_finance_payment_methods')
+          .select('*')
+          .eq('hub_company_id', companyId)
+          .order('name');
+        if (error) throw error;
+        return data || [];
       } catch (error) {
         console.error('Error fetching payment methods:', error);
-        throw error;
+        return [];
       }
     },
     enabled: !!companyId
@@ -290,11 +596,20 @@ export const ConfiguracoesFinanceiras = ({
     queryKey: ['bank-accounts', companyId],
     queryFn: async () => {
       try {
-        const { data } = await api.get('/finance/bank-accounts');
-        return data;
+        if (HAS_BACKEND) {
+          const { data } = await api.get('/finance/bank-accounts');
+          return data;
+        }
+        const { data, error } = await supabase
+          .from('vw_mod_finance_bank_accounts')
+          .select('*')
+          .eq('hub_company_id', companyId)
+          .order('bank_name');
+        if (error) throw error;
+        return data || [];
       } catch (error) {
         console.error('Error fetching bank accounts:', error);
-        throw error;
+        return [];
       }
     },
     enabled: !!companyId,
@@ -304,11 +619,20 @@ export const ConfiguracoesFinanceiras = ({
     queryKey: ['payment-rules', companyId],
     queryFn: async () => {
       try {
-        const { data } = await api.get('/finance/payment-rules');
-        return data;
+        if (HAS_BACKEND) {
+          const { data } = await api.get('/finance/payment-rules');
+          return data;
+        }
+        const { data, error } = await supabase
+          .from('vw_mod_finance_payment_rules')
+          .select('*')
+          .eq('hub_company_id', companyId)
+          .order('name');
+        if (error) throw error;
+        return data || [];
       } catch (error) {
         console.error('Error fetching payment rules:', error);
-        throw error;
+        return [];
       }
     },
     enabled: !!companyId
@@ -318,11 +642,19 @@ export const ConfiguracoesFinanceiras = ({
     queryKey: ['payment-configs', companyId],
     queryFn: async () => {
       try {
-        const { data } = await api.get('/finance/payment-configurations');
-        return data;
+        if (HAS_BACKEND) {
+          const { data } = await api.get('/finance/payment-configurations');
+          return data;
+        }
+        const { data, error } = await supabase
+          .from('vw_mod_finance_payment_configurations')
+          .select('*')
+          .eq('hub_company_id', companyId);
+        if (error) throw error;
+        return data || [];
       } catch (error) {
         console.error('Error fetching payment configurations:', error);
-        throw error;
+        return [];
       }
     },
     enabled: !!companyId
@@ -332,8 +664,16 @@ export const ConfiguracoesFinanceiras = ({
     queryKey: ['card-brands', companyId],
     queryFn: async () => {
       try {
-        const { data } = await api.get('/finance/card-brands');
-        return data;
+        if (HAS_BACKEND) {
+          const { data } = await api.get('/finance/card-brands');
+          return data;
+        }
+        const { data, error } = await supabase
+          .from('vw_mod_finance_card_brands')
+          .select('*')
+          .order('name');
+        if (error) throw error;
+        return data || [];
       } catch (error) {
         console.error('Error fetching card brands:', error);
         return []; // Fallback if table doesn't exist yet
@@ -343,12 +683,12 @@ export const ConfiguracoesFinanceiras = ({
   });
 
   const { data: chartCategories = [] } = useQuery({
-    queryKey: ['chart-categories', companyId],
+    queryKey: ['chart-categories', sharedScopeIds],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from('vw_mod_finance_chart_categories' as any)
+        .from('vw_mod_finance_chart_categories')
         .select('*')
-        .eq('hub_company_id', companyId)
+        .in('hub_company_id', sharedScopeIds)
         .order('name', { ascending: true });
       if (error) { console.error('Error fetching chart categories:', error); throw error; }
       return data || [];
@@ -357,18 +697,57 @@ export const ConfiguracoesFinanceiras = ({
   });
 
   const { data: chartSubcategories = [] } = useQuery({
-    queryKey: ['chart-subcategories', companyId],
+    queryKey: ['chart-subcategories', sharedScopeIds],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from('vw_mod_finance_chart_subcategories' as any)
+        .from('vw_mod_finance_chart_subcategories')
         .select('*')
-        .eq('hub_company_id', companyId)
+        .in('hub_company_id', sharedScopeIds)
         .order('name', { ascending: true });
       if (error) { console.error('Error fetching chart subcategories:', error); throw error; }
       return data || [];
     },
     enabled: !!companyId
   });
+
+  const filteredChartCategories = useMemo(() => {
+    if (!selectedAccountType) return chartCategories;
+    return chartCategories.filter((cat: { account_type?: string | null }) => cat.account_type === selectedAccountType);
+  }, [chartCategories, selectedAccountType]);
+
+  const filteredChartSubcategories = useMemo(() => {
+    if (!selectedAccountCategoryId) return [];
+    return chartSubcategories.filter((sub: { category_id?: string | null }) => sub.category_id === selectedAccountCategoryId);
+  }, [chartSubcategories, selectedAccountCategoryId]);
+
+  const smartAccountClassification = useMemo(() => {
+    return classifyChartAccount(
+      `${watchedAccountName || ''} ${watchedAccountDescription || ''}`,
+      chartCategories,
+      chartSubcategories,
+      chartOfAccounts
+    );
+  }, [watchedAccountName, watchedAccountDescription, chartCategories, chartSubcategories, chartOfAccounts]);
+
+  useEffect(() => {
+    if (editingItem?.itemKind === 'account' || !smartAccountClassification) return;
+
+    setAccountValue("type", smartAccountClassification.type);
+    setAccountValue("category_id", smartAccountClassification.category_id);
+    setAccountValue("subcategory_id", smartAccountClassification.subcategory_id || "");
+    setAccountValue("code", smartAccountClassification.code);
+  }, [smartAccountClassification, setAccountValue, editingItem]);
+
+  const buildChartAccountPayload = (data: ChartAccountForm) => {
+    const category = chartCategories.find((cat: { id: string }) => cat.id === data.category_id);
+    const subcategory = chartSubcategories.find((sub: { id: string }) => sub.id === data.subcategory_id);
+    const groups = deriveChartAccountGroups(data, category, subcategory);
+    return {
+      ...data,
+      subcategory_id: data.subcategory_id || null,
+      ...groups,
+    };
+  };
 
   // Sync Matrix State when data loads
   useEffect(() => {
@@ -394,9 +773,46 @@ export const ConfiguracoesFinanceiras = ({
 
 
   // Mutations
+  const handleCreateSmartAccount = (data: ChartAccountForm) => {
+    const classification = smartAccountClassification || classifyChartAccount(
+      `${data.name || ''} ${data.description || ''}`,
+      chartCategories,
+      chartSubcategories,
+      chartOfAccounts
+    );
+
+    if (!classification) {
+      toast({
+        title: "Não consegui classificar esta conta",
+        description: "Revise o nome/descrição ou cadastre uma categoria padronizada compatível antes de salvar.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    createAccountMutation.mutate({
+      ...data,
+      type: classification.type,
+      category_id: classification.category_id,
+      subcategory_id: classification.subcategory_id || "",
+      code: classification.code,
+    });
+  };
+
   const createAccountMutation = useMutation({
     mutationFn: async (data: ChartAccountForm) => {
-      const { data: result } = await api.post('/finance/chart-accounts', data);
+      const payload = buildChartAccountPayload(data);
+      if (HAS_BACKEND) {
+        const { data: result } = await api.post('/finance/chart-accounts', payload);
+        return result;
+      }
+      const { data: result, error } = await supabase
+        .schema('mod_finance')
+        .from('chart_of_accounts')
+        .insert({ ...payload, hub_company_id: companyId })
+        .select()
+        .single();
+      if (error) throw error;
       return result;
     },
     onSuccess: () => {
@@ -412,7 +828,7 @@ export const ConfiguracoesFinanceiras = ({
   const createCategoryMutation = useMutation({
     mutationFn: async (data: { name: string; account_type: string }) => {
       const { data: result, error } = await supabase
-        .from('vw_mod_finance_chart_categories' as any)
+        .from('vw_mod_finance_chart_categories')
         .insert([{ ...data, hub_company_id: companyId }])
         .select()
         .single();
@@ -429,7 +845,7 @@ export const ConfiguracoesFinanceiras = ({
   const deleteCategoryMutation = useMutation({
     mutationFn: async (id: string) => {
       const { error } = await supabase
-        .from('vw_mod_finance_chart_categories' as any)
+        .from('vw_mod_finance_chart_categories')
         .delete()
         .eq('id', id);
       if (error) throw error;
@@ -444,7 +860,7 @@ export const ConfiguracoesFinanceiras = ({
   const createSubcategoryMutation = useMutation({
     mutationFn: async (data: { name: string; category_id: string }) => {
       const { data: result, error } = await supabase
-        .from('vw_mod_finance_chart_subcategories' as any)
+        .from('vw_mod_finance_chart_subcategories')
         .insert([{ ...data, hub_company_id: companyId }])
         .select()
         .single();
@@ -461,7 +877,7 @@ export const ConfiguracoesFinanceiras = ({
   const deleteSubcategoryMutation = useMutation({
     mutationFn: async (id: string) => {
       const { error } = await supabase
-        .from('vw_mod_finance_chart_subcategories' as any)
+        .from('vw_mod_finance_chart_subcategories')
         .delete()
         .eq('id', id);
       if (error) throw error;
@@ -475,7 +891,12 @@ export const ConfiguracoesFinanceiras = ({
 
   const createCostCenterMutation = useMutation({
     mutationFn: async (data: CostCenterForm) => {
-      const { data: result } = await api.post('/finance/cost-centers', data);
+      if (HAS_BACKEND) {
+        const { data: result } = await api.post('/finance/cost-centers', data);
+        return result;
+      }
+      const { data: result, error } = await supabase.from('vw_mod_finance_cost_centers').insert({ ...data, hub_company_id: companyId }).select().single();
+      if (error) throw error;
       return result;
     },
     onSuccess: () => {
@@ -513,7 +934,12 @@ export const ConfiguracoesFinanceiras = ({
   });
   const createPaymentMethodMutation = useMutation({
     mutationFn: async (data: PaymentMethodForm) => {
-      const { data: result } = await api.post('/finance/payment-methods', data);
+      if (HAS_BACKEND) {
+        const { data: result } = await api.post('/finance/payment-methods', data);
+        return result;
+      }
+      const { data: result, error } = await supabase.from('vw_mod_finance_payment_methods').insert({ ...data, hub_company_id: companyId }).select().single();
+      if (error) throw error;
       return result;
     },
     onSuccess: () => {
@@ -529,7 +955,12 @@ export const ConfiguracoesFinanceiras = ({
 
   const createBankAccountMutation = useMutation({
     mutationFn: async (data: BankAccountForm) => {
-      const { data: result } = await api.post('/finance/bank-accounts', data);
+      if (HAS_BACKEND) {
+        const { data: result } = await api.post('/finance/bank-accounts', data);
+        return result;
+      }
+      const { data: result, error } = await supabase.from('vw_mod_finance_bank_accounts').insert({ ...data, hub_company_id: companyId, company_id: companyId }).select().single();
+      if (error) throw error;
       return result;
     },
     onSuccess: () => {
@@ -553,10 +984,13 @@ export const ConfiguracoesFinanceiras = ({
       const maxCode = numericCodes.length > 0 ? Math.max(...numericCodes) : 0;
       const nextCode = String(maxCode + 1).padStart(3, '0');
 
-      const { data: result } = await api.post('/finance/payment-rules', {
-        ...data,
-        code: data.code || nextCode
-      });
+      const payload = { ...data, code: data.code || nextCode };
+      if (HAS_BACKEND) {
+        const { data: result } = await api.post('/finance/payment-rules', payload);
+        return result;
+      }
+      const { data: result, error } = await supabase.from('vw_mod_finance_payment_rules').insert({ ...payload, hub_company_id: companyId }).select().single();
+      if (error) throw error;
       return result;
     },
     onSuccess: () => {
@@ -569,7 +1003,12 @@ export const ConfiguracoesFinanceiras = ({
 
   const createCardBrandMutation = useMutation({
     mutationFn: async (data: CardBrandForm) => {
-      const { data: result } = await api.post('/finance/card-brands', data);
+      if (HAS_BACKEND) {
+        const { data: result } = await api.post('/finance/card-brands', data);
+        return result;
+      }
+      const { data: result, error } = await supabase.from('vw_mod_finance_card_brands').insert({ ...data, hub_company_id: companyId, is_active: true }).select().single();
+      if (error) throw error;
       return result;
     },
     onSuccess: () => {
@@ -583,8 +1022,6 @@ export const ConfiguracoesFinanceiras = ({
   const saveMatrixMutation = useMutation({
     mutationFn: async () => {
       const updates: unknown[] = [];
-      const now = new Date().toISOString();
-
       // Iterate all combinations: Method x Rule x Brand
       paymentMethods.forEach((method: unknown) => {
         paymentRules.forEach((rule: unknown) => {
@@ -621,8 +1058,14 @@ export const ConfiguracoesFinanceiras = ({
         });
       });
 
-      const { data } = await api.post('/finance/payment-configurations/batch-upsert', { configurations: updates });
-      return data;
+      if (HAS_BACKEND) {
+        const { data } = await api.post('/finance/payment-configurations/batch-upsert', { configurations: updates });
+        return data;
+      }
+      for (const cfg of updates) {
+        await supabase.from('vw_mod_finance_payment_configurations').upsert({ ...cfg, hub_company_id: companyId });
+      }
+      return { success: true };
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['payment-configs'] });
@@ -653,13 +1096,15 @@ export const ConfiguracoesFinanceiras = ({
   // Edit mutations
   const updateAccountMutation = useMutation({
     mutationFn: async ({ id, data }: { id: string; data: ChartAccountForm }) => {
+      const payload = buildChartAccountPayload(data);
       if (HAS_BACKEND) {
-        const { data: result } = await api.put(`/finance/chart-accounts/${id}`, data);
+        const { data: result } = await api.put(`/finance/chart-accounts/${id}`, payload);
         return result;
       }
       const { data: result, error } = await supabase
-        .from('vw_mod_finance_chart_of_accounts')
-        .update(data).eq('id', id).select().single();
+        .schema('mod_finance')
+        .from('chart_of_accounts')
+        .update(payload).eq('id', id).select().single();
       if (error) throw error;
       return result;
     },
@@ -861,7 +1306,7 @@ export const ConfiguracoesFinanceiras = ({
 
   // Helper functions
   const handleEditItem = (item: unknown, type: string) => {
-    setEditingItem({ ...item, type });
+    setEditingItem({ ...(item as Record<string, unknown>), itemKind: type });
     setEditDialogOpen(true);
 
     // Reset appropriate form to populate fields
@@ -875,9 +1320,9 @@ export const ConfiguracoesFinanceiras = ({
   const handleSubmitEdit = (data: unknown) => {
     if (!editingItem) return;
     
-    const { id, type } = editingItem;
+    const { id, itemKind } = editingItem as { id: string; itemKind: string };
     
-    switch (type) {
+    switch (itemKind) {
       case 'account':
         updateAccountMutation.mutate({ id, data });
         break;
@@ -1067,19 +1512,35 @@ export const ConfiguracoesFinanceiras = ({
               <DialogContent>
                 <DialogHeader>
                   <DialogTitle>Nova Conta Contábil</DialogTitle>
-                  <DialogDescription>Adicione uma nova conta ao plano de contas</DialogDescription>
+                  <DialogDescription>Informe a descrição da conta; o sistema classifica e gera o código automaticamente.</DialogDescription>
                 </DialogHeader>
-                <form onSubmit={handleSubmitAccount((data) => createAccountMutation.mutate(data))} className="space-y-4">
+                <form onSubmit={handleSubmitAccount(handleCreateSmartAccount)} className="space-y-4">
+                  <div>
+                    <Label htmlFor="name">Descrição da conta *</Label>
+                    <Input {...registerAccount("name", { required: true })} placeholder="Ex: Aluguel, Energia, Venda de móveis, Transferência entre contas" />
+                  </div>
+                  <div>
+                    <Label htmlFor="description">Observação</Label>
+                    <Textarea {...registerAccount("description")} placeholder="Detalhe quando necessário para melhorar a classificação" />
+                  </div>
                   <div className="grid grid-cols-2 gap-4">
                     <div>
-                      <Label htmlFor="code">Código *</Label>
-                      <Input {...registerAccount("code", { required: true })} placeholder="1.1.01" />
+                      <Label htmlFor="code">Código gerado</Label>
+                      <Input {...registerAccount("code", { required: true })} readOnly placeholder="Gerado automaticamente" className="bg-muted" />
                     </div>
                     <div>
-                      <Label htmlFor="type">Tipo *</Label>
-                      <Select onValueChange={(value) => setAccountValue("type", value as 'ativo' | 'passivo' | 'receita' | 'despesa' | 'transferencia')}>
+                      <Label htmlFor="type">Tipo classificado</Label>
+                      <Select
+                        value={selectedAccountType || ""}
+                        onValueChange={(value) => {
+                          setAccountValue("type", value as 'ativo' | 'passivo' | 'receita' | 'despesa' | 'transferencia');
+                          setAccountValue("category_id", "");
+                          setAccountValue("subcategory_id", "");
+                        }}
+                        disabled
+                      >
                         <SelectTrigger>
-                          <SelectValue placeholder="Selecione" />
+                          <SelectValue placeholder="Aguardando descrição" />
                         </SelectTrigger>
                         <SelectContent>
                           <SelectItem value="ativo">Ativo</SelectItem>
@@ -1091,19 +1552,22 @@ export const ConfiguracoesFinanceiras = ({
                       </Select>
                     </div>
                   </div>
-                  <div>
-                    <Label htmlFor="name">Nome *</Label>
-                    <Input {...registerAccount("name", { required: true })} placeholder="Nome da conta" />
-                  </div>
                   <div className="grid grid-cols-2 gap-4">
                     <div>
                       <Label htmlFor="category_id">Categoria Padronizada *</Label>
-                      <Select onValueChange={(value) => setAccountValue("category_id", value)}>
+                      <Select
+                        value={selectedAccountCategoryId || ""}
+                        onValueChange={(value) => {
+                          setAccountValue("category_id", value);
+                          setAccountValue("subcategory_id", "");
+                        }}
+                        disabled
+                      >
                         <SelectTrigger>
-                          <SelectValue placeholder="Selecione" />
+                          <SelectValue placeholder="Aguardando classificação" />
                         </SelectTrigger>
                         <SelectContent>
-                          {chartCategories.map(cat => (
+                          {filteredChartCategories.map(cat => (
                             <SelectItem key={cat.id} value={cat.id}>{cat.name}</SelectItem>
                           ))}
                         </SelectContent>
@@ -1111,24 +1575,43 @@ export const ConfiguracoesFinanceiras = ({
                     </div>
                     <div>
                       <Label htmlFor="subcategory_id">Subcategoria</Label>
-                      <Select onValueChange={(value) => setAccountValue("subcategory_id", value)}>
+                      <Select
+                        value={watchAccount("subcategory_id") || ""}
+                        onValueChange={(value) => setAccountValue("subcategory_id", value)}
+                        disabled
+                      >
                         <SelectTrigger>
-                          <SelectValue placeholder="Selecione" />
+                          <SelectValue placeholder="Opcional" />
                         </SelectTrigger>
                         <SelectContent>
-                          {chartSubcategories.map(sub => (
+                          {filteredChartSubcategories.map(sub => (
                             <SelectItem key={sub.id} value={sub.id}>{sub.name}</SelectItem>
                           ))}
                         </SelectContent>
                       </Select>
                     </div>
                   </div>
-                  <div>
-                    <Label htmlFor="description">Descrição</Label>
-                    <Textarea {...registerAccount("description")} placeholder="Descrição da conta" />
+                  <div className="rounded-md border bg-muted/40 p-3 text-sm">
+                    {smartAccountClassification ? (
+                      <div className="space-y-2">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Badge variant="outline">{smartAccountClassification.code}</Badge>
+                          <Badge>{CHART_ACCOUNT_TYPE_LABEL[smartAccountClassification.type] || smartAccountClassification.type}</Badge>
+                          <Badge variant="secondary">Confiança {smartAccountClassification.confidence}</Badge>
+                        </div>
+                        <p className="text-muted-foreground">
+                          A conta será enquadrada automaticamente em {chartCategories.find((cat) => cat.id === smartAccountClassification.category_id)?.name || 'categoria não encontrada'}
+                          {smartAccountClassification.subcategory_id ? ` / ${chartSubcategories.find((sub) => sub.id === smartAccountClassification.subcategory_id)?.name || ''}` : ''}.
+                        </p>
+                      </div>
+                    ) : (
+                      <p className="text-muted-foreground">
+                        Digite a descrição para o sistema sugerir o tipo, a categoria e o próximo código disponível.
+                      </p>
+                    )}
                   </div>
                   <div className="flex justify-end gap-2">
-                    <Button type="submit" disabled={createAccountMutation.isPending}>
+                    <Button type="submit" disabled={createAccountMutation.isPending || !smartAccountClassification}>
                       {createAccountMutation.isPending ? "Salvando..." : "Salvar"}
                     </Button>
                   </div>
@@ -1138,17 +1621,6 @@ export const ConfiguracoesFinanceiras = ({
           </div>
 
           <div className="grid gap-3">
-            {/* render */}
-            {(() => {
-              if (chartOfAccounts?.length > 0) {
-                 console.log('🔍 Debug Plano Contas:', {
-                    conta0: chartOfAccounts[0],
-                    categorias: chartCategories,
-                    match: chartCategories.find(c => c.id === chartOfAccounts[0].category_id)
-                 });
-              }
-              return null;
-            })()}
             {(!chartOfAccounts || chartOfAccounts.length === 0) && (
               <Card>
                 <CardContent className="pt-6 text-center">
@@ -2075,13 +2547,13 @@ export const ConfiguracoesFinanceiras = ({
         <DialogContent>
           <DialogHeader>
             <DialogTitle>
-              Editar {editingItem?.type === 'account' ? 'Conta' : 
-                     editingItem?.type === 'costCenter' ? 'Centro de Custo' :
-                     editingItem?.type === 'paymentMethod' ? 'Forma de Pagamento' :
-                     editingItem?.type === 'bankAccount' ? 'Conta Bancária' : 'Item'}
+              Editar {editingItem?.itemKind === 'account' ? 'Conta' : 
+                     editingItem?.itemKind === 'costCenter' ? 'Centro de Custo' :
+                     editingItem?.itemKind === 'paymentMethod' ? 'Forma de Pagamento' :
+                     editingItem?.itemKind === 'bankAccount' ? 'Conta Bancária' : 'Item'}
             </DialogTitle>
           </DialogHeader>
-          {editingItem?.type === 'account' && (
+          {editingItem?.itemKind === 'account' && (
             <form onSubmit={handleSubmitAccount(handleSubmitEdit)} className="space-y-4">
               <div className="grid grid-cols-2 gap-4">
                 <div>
@@ -2095,8 +2567,12 @@ export const ConfiguracoesFinanceiras = ({
                 <div>
                   <Label htmlFor="type">Tipo *</Label>
                   <Select 
-                    onValueChange={(value) => setAccountValue("type", value as 'ativo' | 'passivo' | 'receita' | 'despesa' | 'transferencia')}
-                    defaultValue={editingItem.type}
+                    value={selectedAccountType || ""}
+                    onValueChange={(value) => {
+                      setAccountValue("type", value as 'ativo' | 'passivo' | 'receita' | 'despesa' | 'transferencia');
+                      setAccountValue("category_id", "");
+                      setAccountValue("subcategory_id", "");
+                    }}
                   >
                     <SelectTrigger>
                       <SelectValue placeholder="Selecione" />
@@ -2123,14 +2599,18 @@ export const ConfiguracoesFinanceiras = ({
                 <div>
                   <Label htmlFor="category_id">Categoria Padronizada *</Label>
                   <Select 
-                    onValueChange={(value) => setAccountValue("category_id", value)}
-                    defaultValue={editingItem.category_id}
+                    value={selectedAccountCategoryId || ""}
+                    onValueChange={(value) => {
+                      setAccountValue("category_id", value);
+                      setAccountValue("subcategory_id", "");
+                    }}
+                    disabled={!selectedAccountType}
                   >
                     <SelectTrigger>
                       <SelectValue placeholder="Selecione" />
                     </SelectTrigger>
                     <SelectContent>
-                      {chartCategories.map(cat => (
+                      {filteredChartCategories.map(cat => (
                         <SelectItem key={cat.id} value={cat.id}>{cat.name}</SelectItem>
                       ))}
                     </SelectContent>
@@ -2139,14 +2619,15 @@ export const ConfiguracoesFinanceiras = ({
                 <div>
                   <Label htmlFor="subcategory_id">Subcategoria</Label>
                   <Select 
+                    value={watchAccount("subcategory_id") || ""}
                     onValueChange={(value) => setAccountValue("subcategory_id", value)}
-                    defaultValue={editingItem.subcategory_id}
+                    disabled={!selectedAccountCategoryId}
                   >
                     <SelectTrigger>
                       <SelectValue placeholder="Selecione" />
                     </SelectTrigger>
                     <SelectContent>
-                      {chartSubcategories.map(sub => (
+                      {filteredChartSubcategories.map(sub => (
                         <SelectItem key={sub.id} value={sub.id}>{sub.name}</SelectItem>
                       ))}
                     </SelectContent>
@@ -2172,7 +2653,7 @@ export const ConfiguracoesFinanceiras = ({
             </form>
           )}
           
-          {editingItem?.type === 'costCenter' && (
+          {editingItem?.itemKind === 'costCenter' && (
             <form onSubmit={handleSubmitCenter(handleSubmitEdit)} className="space-y-4">
               <div className="grid grid-cols-2 gap-4">
                 <div>
@@ -2211,7 +2692,7 @@ export const ConfiguracoesFinanceiras = ({
             </form>
           )}
 
-          {editingItem?.type === 'paymentRule' && (
+          {editingItem?.itemKind === 'paymentRule' && (
             <form onSubmit={handleSubmitRule(handleSubmitEdit)} className="space-y-4">
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div>
@@ -2295,7 +2776,7 @@ export const ConfiguracoesFinanceiras = ({
             </form>
           )}
 
-          {editingItem?.type === 'paymentMethod' && (
+          {editingItem?.itemKind === 'paymentMethod' && (
             <form onSubmit={handleSubmitPayment(handleSubmitEdit)} className="space-y-4">
               <div className="grid grid-cols-2 gap-4">
                 <div>
@@ -2334,7 +2815,7 @@ export const ConfiguracoesFinanceiras = ({
             </form>
           )}
 
-          {editingItem?.type === 'bankAccount' && (
+          {editingItem?.itemKind === 'bankAccount' && (
             <form onSubmit={handleSubmitBank(handleSubmitEdit)} className="space-y-4">
               <div className="grid grid-cols-2 gap-4">
                 <div>
