@@ -179,6 +179,226 @@ const deriveChartAccountGroups = (
   };
 };
 
+const CHART_ACCOUNT_TYPE_PREFIX: Record<string, string> = {
+  ativo: '1',
+  passivo: '2',
+  receita: '3',
+  despesa: '4',
+  transferencia: '5',
+};
+
+const CHART_ACCOUNT_TYPE_LABEL: Record<string, string> = {
+  ativo: 'Ativo',
+  passivo: 'Passivo',
+  receita: 'Receita',
+  despesa: 'Despesa',
+  transferencia: 'Transferência entre Empresas',
+};
+
+type ChartCategoryOption = {
+  id: string;
+  name?: string | null;
+  account_type?: string | null;
+};
+
+type ChartSubcategoryOption = {
+  id: string;
+  name?: string | null;
+  category_id?: string | null;
+};
+
+type ChartAccountOption = {
+  code?: string | null;
+  type?: string | null;
+  category_id?: string | null;
+};
+
+type SmartChartClassification = {
+  type: string;
+  category_id: string;
+  subcategory_id?: string;
+  code: string;
+  confidence: 'alta' | 'media' | 'baixa';
+  reason: string;
+};
+
+const containsAnyFinanceTerm = (text: string, terms: string[]) =>
+  terms.some((term) => text.includes(normalizeFinanceText(term)));
+
+const scoreFinanceName = (name: string | null | undefined, terms: string[]) => {
+  const normalizedName = normalizeFinanceText(name);
+  return terms.reduce((score, term) => (
+    normalizedName.includes(normalizeFinanceText(term)) ? score + 1 : score
+  ), 0);
+};
+
+const inferChartAccountType = (text: string) => {
+  if (containsAnyFinanceTerm(text, ['transferencia', 'transferência', 'entre contas', 'caixa para banco', 'banco para caixa', 'movimentacao bancaria'])) {
+    return { type: 'transferencia', confidence: 'alta' as const, reason: 'identificada como movimentação entre contas' };
+  }
+
+  if (containsAnyFinanceTerm(text, ['venda', 'receita', 'faturamento', 'servico prestado', 'serviço prestado', 'entrada de cliente', 'comissao recebida'])) {
+    return { type: 'receita', confidence: 'alta' as const, reason: 'identificada como entrada/receita operacional' };
+  }
+
+  if (containsAnyFinanceTerm(text, ['caixa', 'banco', 'conta corrente', 'aplicacao', 'aplicação', 'estoque', 'receber', 'cartao a receber', 'cartão a receber'])) {
+    return { type: 'ativo', confidence: 'media' as const, reason: 'identificada como conta patrimonial de ativo' };
+  }
+
+  if (containsAnyFinanceTerm(text, ['emprestimo', 'empréstimo', 'financiamento', 'pagar', 'fornecedor a pagar', 'obrigacao', 'obrigação', 'imposto a recolher'])) {
+    return { type: 'passivo', confidence: 'media' as const, reason: 'identificada como obrigação/passivo' };
+  }
+
+  return { type: 'despesa', confidence: 'media' as const, reason: 'classificada como despesa por padrão operacional' };
+};
+
+const getClassifierTerms = (type: string, text: string) => {
+  if (type === 'receita') {
+    return ['venda', 'receita', 'faturamento', 'servico', 'serviço', 'cliente', 'produto'];
+  }
+
+  if (type === 'transferencia') {
+    return ['transferencia', 'transferência', 'banco', 'caixa', 'conta'];
+  }
+
+  if (type === 'ativo') {
+    return ['caixa', 'banco', 'receber', 'estoque', 'aplicacao', 'aplicação'];
+  }
+
+  if (type === 'passivo') {
+    return ['pagar', 'fornecedor', 'emprestimo', 'empréstimo', 'financiamento', 'imposto'];
+  }
+
+  if (containsAnyFinanceTerm(text, ['salario', 'salário', 'folha', 'ferias', 'férias', 'decimo', 'décimo', 'inss', 'fgts'])) {
+    return ['folha', 'salario', 'salário', 'pessoal', 'rh', 'encargo'];
+  }
+  if (containsAnyFinanceTerm(text, ['imposto', 'tributo', 'simples', 'icms', 'pis', 'cofins', 'iss'])) {
+    return ['imposto', 'tributo', 'fiscal', 'taxa'];
+  }
+  if (containsAnyFinanceTerm(text, ['juros', 'multa', 'tarifa', 'banco', 'maquininha', 'cartao', 'cartão', 'iof'])) {
+    return ['financeira', 'bancaria', 'bancária', 'juros', 'tarifa', 'taxa'];
+  }
+  if (containsAnyFinanceTerm(text, ['compra', 'fornecedor', 'mercadoria', 'materia prima', 'matéria prima', 'produto', 'custo'])) {
+    return ['custo', 'compra', 'fornecedor', 'mercadoria', 'produto'];
+  }
+  if (containsAnyFinanceTerm(text, ['frete', 'entrega', 'transporte'])) {
+    return ['frete', 'logistica', 'logística', 'transporte', 'entrega'];
+  }
+  if (containsAnyFinanceTerm(text, ['marketing', 'trafego', 'tráfego', 'anuncio', 'anúncio', 'publicidade'])) {
+    return ['marketing', 'publicidade', 'comercial', 'venda'];
+  }
+  if (containsAnyFinanceTerm(text, ['aluguel', 'energia', 'agua', 'água', 'internet', 'telefone', 'manutencao', 'manutenção'])) {
+    return ['administrativa', 'operacional', 'estrutura', 'ocupacao', 'ocupação'];
+  }
+
+  return ['despesa', 'operacional', 'administrativa'];
+};
+
+const chooseBestChartCategory = (
+  type: string,
+  text: string,
+  categories: ChartCategoryOption[]
+) => {
+  const terms = getClassifierTerms(type, text);
+  const categoryType = type === 'transferencia' ? 'ativo' : type;
+  const candidates = categories.filter((category) => category.account_type === categoryType);
+  if (candidates.length === 0) return undefined;
+
+  const ranked = candidates
+    .map((category) => ({ category, score: scoreFinanceName(category.name, terms) }))
+    .sort((a, b) => b.score - a.score || String(a.category.name || '').localeCompare(String(b.category.name || '')));
+
+  return ranked[0]?.category;
+};
+
+const chooseBestChartSubcategory = (
+  text: string,
+  categoryId: string,
+  subcategories: ChartSubcategoryOption[]
+) => {
+  const terms = [
+    ...text.split(/\s+/).filter((part) => part.length > 3),
+    'venda',
+    'compra',
+    'imposto',
+    'salario',
+    'salário',
+    'frete',
+    'banco',
+    'marketing',
+  ];
+  const candidates = subcategories.filter((subcategory) => subcategory.category_id === categoryId);
+  if (candidates.length === 0) return undefined;
+
+  const ranked = candidates
+    .map((subcategory) => ({ subcategory, score: scoreFinanceName(subcategory.name, terms) }))
+    .sort((a, b) => b.score - a.score || String(a.subcategory.name || '').localeCompare(String(b.subcategory.name || '')));
+
+  return ranked[0]?.score > 0 ? ranked[0].subcategory : undefined;
+};
+
+const generateNextChartAccountCode = (
+  type: string,
+  categoryId: string,
+  accounts: ChartAccountOption[]
+) => {
+  const basePrefix = CHART_ACCOUNT_TYPE_PREFIX[type] || '9';
+  const usedCodes = new Set(accounts.map((account) => String(account.code || '').trim()).filter(Boolean));
+  const sameCategoryAccounts = accounts.filter((account) => account.type === type && account.category_id === categoryId);
+  const allTypeAccounts = accounts.filter((account) => account.type === type);
+
+  const existingCategoryNumber = sameCategoryAccounts
+    .map((account) => String(account.code || '').match(new RegExp(`^${basePrefix}\\.(\\d+)\\.`))?.[1])
+    .find(Boolean);
+
+  const usedCategoryNumbers = allTypeAccounts
+    .map((account) => Number(String(account.code || '').match(new RegExp(`^${basePrefix}\\.(\\d+)\\.`))?.[1] || 0))
+    .filter((value) => Number.isFinite(value) && value > 0);
+
+  const categoryNumber = Number(existingCategoryNumber || 0) || (Math.max(0, ...usedCategoryNumbers) + 1);
+  const codePrefix = `${basePrefix}.${categoryNumber}`;
+  const nextNumber = sameCategoryAccounts.reduce((max, account) => {
+    const code = String(account.code || '');
+    const match = code.match(new RegExp(`^${codePrefix.replace('.', '\\.')}\\.(\\d+)$`));
+    return Math.max(max, Number(match?.[1] || 0));
+  }, 0) + 1;
+
+  let sequence = nextNumber;
+  let candidate = `${codePrefix}.${String(sequence).padStart(2, '0')}`;
+  while (usedCodes.has(candidate)) {
+    sequence += 1;
+    candidate = `${codePrefix}.${String(sequence).padStart(2, '0')}`;
+  }
+
+  return candidate;
+};
+
+const classifyChartAccount = (
+  rawText: string,
+  categories: ChartCategoryOption[],
+  subcategories: ChartSubcategoryOption[],
+  accounts: ChartAccountOption[]
+): SmartChartClassification | null => {
+  const text = normalizeFinanceText(rawText);
+  if (text.length < 3) return null;
+
+  const typeResult = inferChartAccountType(text);
+  const category = chooseBestChartCategory(typeResult.type, text, categories);
+  if (!category?.id) return null;
+
+  const subcategory = chooseBestChartSubcategory(text, category.id, subcategories);
+  const code = generateNextChartAccountCode(typeResult.type, category.id, accounts);
+
+  return {
+    type: typeResult.type,
+    category_id: category.id,
+    subcategory_id: subcategory?.id,
+    code,
+    confidence: category ? typeResult.confidence : 'baixa',
+    reason: typeResult.reason,
+  };
+};
+
 export const ConfiguracoesFinanceiras = ({ 
   companyId, 
   companyName, 
@@ -276,6 +496,8 @@ export const ConfiguracoesFinanceiras = ({
   const [selectedCatId, setSelectedCatId] = useState("");
   const selectedAccountType = watchAccount("type");
   const selectedAccountCategoryId = watchAccount("category_id");
+  const watchedAccountName = watchAccount("name");
+  const watchedAccountDescription = watchAccount("description");
 
   // Queries - ✅ ATUALIZADO: Buscar configurações do grupo (sisterCompanyIds)
   const { data: chartOfAccounts = [], isLoading: loadingAccounts } = useQuery({
@@ -498,6 +720,24 @@ export const ConfiguracoesFinanceiras = ({
     return chartSubcategories.filter((sub: { category_id?: string | null }) => sub.category_id === selectedAccountCategoryId);
   }, [chartSubcategories, selectedAccountCategoryId]);
 
+  const smartAccountClassification = useMemo(() => {
+    return classifyChartAccount(
+      `${watchedAccountName || ''} ${watchedAccountDescription || ''}`,
+      chartCategories,
+      chartSubcategories,
+      chartOfAccounts
+    );
+  }, [watchedAccountName, watchedAccountDescription, chartCategories, chartSubcategories, chartOfAccounts]);
+
+  useEffect(() => {
+    if (editingItem?.itemKind === 'account' || !smartAccountClassification) return;
+
+    setAccountValue("type", smartAccountClassification.type);
+    setAccountValue("category_id", smartAccountClassification.category_id);
+    setAccountValue("subcategory_id", smartAccountClassification.subcategory_id || "");
+    setAccountValue("code", smartAccountClassification.code);
+  }, [smartAccountClassification, setAccountValue, editingItem]);
+
   const buildChartAccountPayload = (data: ChartAccountForm) => {
     const category = chartCategories.find((cat: { id: string }) => cat.id === data.category_id);
     const subcategory = chartSubcategories.find((sub: { id: string }) => sub.id === data.subcategory_id);
@@ -533,6 +773,32 @@ export const ConfiguracoesFinanceiras = ({
 
 
   // Mutations
+  const handleCreateSmartAccount = (data: ChartAccountForm) => {
+    const classification = smartAccountClassification || classifyChartAccount(
+      `${data.name || ''} ${data.description || ''}`,
+      chartCategories,
+      chartSubcategories,
+      chartOfAccounts
+    );
+
+    if (!classification) {
+      toast({
+        title: "Não consegui classificar esta conta",
+        description: "Revise o nome/descrição ou cadastre uma categoria padronizada compatível antes de salvar.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    createAccountMutation.mutate({
+      ...data,
+      type: classification.type,
+      category_id: classification.category_id,
+      subcategory_id: classification.subcategory_id || "",
+      code: classification.code,
+    });
+  };
+
   const createAccountMutation = useMutation({
     mutationFn: async (data: ChartAccountForm) => {
       const payload = buildChartAccountPayload(data);
@@ -1246,16 +1512,24 @@ export const ConfiguracoesFinanceiras = ({
               <DialogContent>
                 <DialogHeader>
                   <DialogTitle>Nova Conta Contábil</DialogTitle>
-                  <DialogDescription>Adicione uma nova conta ao plano de contas</DialogDescription>
+                  <DialogDescription>Informe a descrição da conta; o sistema classifica e gera o código automaticamente.</DialogDescription>
                 </DialogHeader>
-                <form onSubmit={handleSubmitAccount((data) => createAccountMutation.mutate(data))} className="space-y-4">
+                <form onSubmit={handleSubmitAccount(handleCreateSmartAccount)} className="space-y-4">
+                  <div>
+                    <Label htmlFor="name">Descrição da conta *</Label>
+                    <Input {...registerAccount("name", { required: true })} placeholder="Ex: Aluguel, Energia, Venda de móveis, Transferência entre contas" />
+                  </div>
+                  <div>
+                    <Label htmlFor="description">Observação</Label>
+                    <Textarea {...registerAccount("description")} placeholder="Detalhe quando necessário para melhorar a classificação" />
+                  </div>
                   <div className="grid grid-cols-2 gap-4">
                     <div>
-                      <Label htmlFor="code">Código *</Label>
-                      <Input {...registerAccount("code", { required: true })} placeholder="1.1.01" />
+                      <Label htmlFor="code">Código gerado</Label>
+                      <Input {...registerAccount("code", { required: true })} readOnly placeholder="Gerado automaticamente" className="bg-muted" />
                     </div>
                     <div>
-                      <Label htmlFor="type">Tipo *</Label>
+                      <Label htmlFor="type">Tipo classificado</Label>
                       <Select
                         value={selectedAccountType || ""}
                         onValueChange={(value) => {
@@ -1263,9 +1537,10 @@ export const ConfiguracoesFinanceiras = ({
                           setAccountValue("category_id", "");
                           setAccountValue("subcategory_id", "");
                         }}
+                        disabled
                       >
                         <SelectTrigger>
-                          <SelectValue placeholder="Selecione" />
+                          <SelectValue placeholder="Aguardando descrição" />
                         </SelectTrigger>
                         <SelectContent>
                           <SelectItem value="ativo">Ativo</SelectItem>
@@ -1277,10 +1552,6 @@ export const ConfiguracoesFinanceiras = ({
                       </Select>
                     </div>
                   </div>
-                  <div>
-                    <Label htmlFor="name">Nome *</Label>
-                    <Input {...registerAccount("name", { required: true })} placeholder="Nome da conta" />
-                  </div>
                   <div className="grid grid-cols-2 gap-4">
                     <div>
                       <Label htmlFor="category_id">Categoria Padronizada *</Label>
@@ -1290,10 +1561,10 @@ export const ConfiguracoesFinanceiras = ({
                           setAccountValue("category_id", value);
                           setAccountValue("subcategory_id", "");
                         }}
-                        disabled={!selectedAccountType}
+                        disabled
                       >
                         <SelectTrigger>
-                          <SelectValue placeholder="Selecione" />
+                          <SelectValue placeholder="Aguardando classificação" />
                         </SelectTrigger>
                         <SelectContent>
                           {filteredChartCategories.map(cat => (
@@ -1307,10 +1578,10 @@ export const ConfiguracoesFinanceiras = ({
                       <Select
                         value={watchAccount("subcategory_id") || ""}
                         onValueChange={(value) => setAccountValue("subcategory_id", value)}
-                        disabled={!selectedAccountCategoryId}
+                        disabled
                       >
                         <SelectTrigger>
-                          <SelectValue placeholder="Selecione" />
+                          <SelectValue placeholder="Opcional" />
                         </SelectTrigger>
                         <SelectContent>
                           {filteredChartSubcategories.map(sub => (
@@ -1320,12 +1591,27 @@ export const ConfiguracoesFinanceiras = ({
                       </Select>
                     </div>
                   </div>
-                  <div>
-                    <Label htmlFor="description">Descrição</Label>
-                    <Textarea {...registerAccount("description")} placeholder="Descrição da conta" />
+                  <div className="rounded-md border bg-muted/40 p-3 text-sm">
+                    {smartAccountClassification ? (
+                      <div className="space-y-2">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Badge variant="outline">{smartAccountClassification.code}</Badge>
+                          <Badge>{CHART_ACCOUNT_TYPE_LABEL[smartAccountClassification.type] || smartAccountClassification.type}</Badge>
+                          <Badge variant="secondary">Confiança {smartAccountClassification.confidence}</Badge>
+                        </div>
+                        <p className="text-muted-foreground">
+                          A conta será enquadrada automaticamente em {chartCategories.find((cat) => cat.id === smartAccountClassification.category_id)?.name || 'categoria não encontrada'}
+                          {smartAccountClassification.subcategory_id ? ` / ${chartSubcategories.find((sub) => sub.id === smartAccountClassification.subcategory_id)?.name || ''}` : ''}.
+                        </p>
+                      </div>
+                    ) : (
+                      <p className="text-muted-foreground">
+                        Digite a descrição para o sistema sugerir o tipo, a categoria e o próximo código disponível.
+                      </p>
+                    )}
                   </div>
                   <div className="flex justify-end gap-2">
-                    <Button type="submit" disabled={createAccountMutation.isPending}>
+                    <Button type="submit" disabled={createAccountMutation.isPending || !smartAccountClassification}>
                       {createAccountMutation.isPending ? "Salvando..." : "Salvar"}
                     </Button>
                   </div>
