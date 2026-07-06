@@ -8,6 +8,7 @@ import { SalesMetrics } from './components/SalesMetrics';
 import { useWoodQuotes } from './hooks/useWoodQuotes';
 import { useFurnitureQuotes } from './hooks/useFurnitureQuotes';
 import { Button } from "@/core/ui/library/button";
+import { CardTitle } from "@/core/ui/library/card";
 import { SalesQuotationDialog } from './components/SalesQuotationDialog';
 
 import { SalesSettingsTab } from './components/SalesSettingsTab';
@@ -82,29 +83,9 @@ export const SalesModule = () => {
   
   // Define active context based on strict checks
   // Se não for nenhum dos dois, array vazio (proteção contra vazamento)
-  const quotes = React.useMemo(
-    () => isFurniture ? furnitureQuotes : (isWood ? woodQuotes : []),
-    [furnitureQuotes, isFurniture, isWood, woodQuotes]
-  );
+  const quotes = isFurniture ? furnitureQuotes : (isWood ? woodQuotes : []);
   const quotesLoading = isFurniture ? furnitureLoading : (isWood ? woodLoading : false);
   const refetch = isFurniture ? refetchFurniture : (isWood ? refetchWood : () => {});
-
-  // Calcular métricas em tempo real
-  const metrics = React.useMemo(() => {
-    const total = quotes.length;
-    const active = quotes.filter(q => q.status === 'pending').length;
-    const totalVolume = quotes.reduce((acc, q) => acc + (q.total_price || 0), 0);
-    // Taxa de conversão: (aprovados / total) * 100
-    const approved = quotes.filter(q => q.status === 'approved').length;
-    const conversion = total > 0 ? (approved / total) * 100 : 0;
-
-    return {
-      totalQuotes: total,
-      activeQuotes: active,
-      conversionRate: Math.round(conversion),
-      monthlyVolume: totalVolume
-    };
-  }, [quotes]);
 
   // Show nothing or error if niche is unknown (and not loading)
   // IMPORTANTE: Só mostrar erro se já carregou (isLoading false) e não identificou nicho
@@ -129,6 +110,23 @@ export const SalesModule = () => {
           </div>
       );
   }
+
+  // Calcular métricas em tempo real
+  const metrics = React.useMemo(() => {
+    const total = quotes.length;
+    const active = quotes.filter(q => q.status === 'pending').length;
+    const totalVolume = quotes.reduce((acc, q) => acc + (q.total_price || 0), 0);
+    // Taxa de conversão: (aprovados / total) * 100
+    const approved = quotes.filter(q => q.status === 'approved').length;
+    const conversion = total > 0 ? (approved / total) * 100 : 0;
+
+    return {
+      totalQuotes: total,
+      activeQuotes: active,
+      conversionRate: Math.round(conversion),
+      monthlyVolume: totalVolume
+    };
+  }, [quotes]);
 
   if (isLoading) {
     return (
@@ -162,6 +160,7 @@ export const SalesModule = () => {
               <NewCustomerModal
                 open={isNewCustomerOpen}
                 onOpenChange={setIsNewCustomerOpen}
+                companyId={companyScopeData?.companyId}
                 onCustomerCreated={() => {
                   queryClient.invalidateQueries({ queryKey: ['customers', companyScopeData?.companyId] });
                   queryClient.invalidateQueries({ queryKey: ['customers'] });

@@ -7,6 +7,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Loader2, Mail, MapPin, Phone, Search, User, UserPlus } from 'lucide-react';
 import { type Customer, useCustomers } from '@/modules/comercial/crm/nicho/madereira/hooks/useCustomers';
 import { NewCustomerModal } from '@/modules/comercial/vendas/nicho/madereira/components/NewCustomerModal';
+import { useCompanyScope } from '@/core/hooks/useCompanyScope';
 
 const formatAddress = (customer: Customer) => {
   const street = [customer.street_type, customer.street_name].filter(Boolean).join(' ');
@@ -19,7 +20,9 @@ const formatAddress = (customer: Customer) => {
 };
 
 export const MadeirasCustomerManager: React.FC = () => {
-  const { data: customers = [], isLoading, error } = useCustomers();
+  const { data: companyScope } = useCompanyScope();
+  const companyId = companyScope?.companyId || null;
+  const { data: customers = [], isLoading, error } = useCustomers(companyId || undefined);
   const [search, setSearch] = useState('');
   const [isNewOpen, setIsNewOpen] = useState(false);
 
@@ -59,6 +62,7 @@ export const MadeirasCustomerManager: React.FC = () => {
             open={isNewOpen}
             onOpenChange={setIsNewOpen}
             onCustomerCreated={() => setSearch('')}
+            companyId={companyId}
           />
         </div>
       </div>

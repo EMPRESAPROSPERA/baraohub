@@ -297,6 +297,7 @@ export function WoodQuotationCustomerStep({ selectedCustomerId, onSelectCustomer
                   open={isCreateModalOpen}
                   onOpenChange={setIsCreateModalOpen}
                   onCustomerCreated={handleNewCustomerCreated}
+                  companyId={userCompany}
                 />
               </div>
           </div>

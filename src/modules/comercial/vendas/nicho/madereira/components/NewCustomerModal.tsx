@@ -33,6 +33,7 @@ interface NewCustomerModalProps {
   onOpenChange: (open: boolean) => void;
   onCustomerCreated: (customerId: string) => void;
   onCustomerCreatedFull?: (customer: Customer) => void;
+  companyId?: string | null;
 }
 
 interface CustomerFormState {
@@ -99,9 +100,9 @@ function formReducer(
 }
 
 export const NewCustomerModal = React.memo(
-  ({ open, onOpenChange, onCustomerCreated, onCustomerCreatedFull }: NewCustomerModalProps) => {
+  ({ open, onOpenChange, onCustomerCreated, onCustomerCreatedFull, companyId }: NewCustomerModalProps) => {
     const [formState, dispatch] = useReducer(formReducer, initialState);
-    const { useCreateCustomer } = useCustomers();
+    const { useCreateCustomer } = useCustomers(companyId || undefined);
     const createCustomerMutation = useCreateCustomer();
 
     // Garante formulário sempre limpo quando o modal fecha (criação ou cancelamento)
@@ -152,6 +153,15 @@ export const NewCustomerModal = React.memo(
           return;
         }
 
+        if (!companyId) {
+          toast({
+            title: 'Erro',
+            description: 'Empresa não identificada. Recarregue a página e tente novamente.',
+            variant: 'destructive',
+          });
+          return;
+        }
+
         const result = await createCustomerMutation.mutateAsync({
           customer_type: formState.customer_type,
           name: formState.name,
@@ -189,7 +199,7 @@ export const NewCustomerModal = React.memo(
           variant: 'destructive',
         });
       }
-    }, [formState, createCustomerMutation, onCustomerCreated, onCustomerCreatedFull, onOpenChange]);
+    }, [formState, companyId, createCustomerMutation, onCustomerCreated, onCustomerCreatedFull, onOpenChange]);
 
     const documentLabel = useMemo(() => {
       return formState.customer_type === 'PJ' ? 'CNPJ' : 'CPF';

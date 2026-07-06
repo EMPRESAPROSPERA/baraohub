@@ -1,5 +1,4 @@
-import { useCallback, useState } from 'react';
-import { useMutation } from '@tanstack/react-query';
+import { useState } from 'react';
 import { Button } from "@/core/ui/library/button";
 import { Input } from "@/core/ui/library/input";
 import { Label } from "@/core/ui/library/label";
@@ -7,7 +6,6 @@ import { Textarea } from "@/core/ui/library/textarea";
 import { Badge } from "@/core/ui/library/badge";
 import { Alert, AlertDescription } from "@/core/ui/library/alert";
 import { Popover, PopoverContent, PopoverTrigger } from "@/core/ui/library/popover";
-import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/core/ui/library/command";
 import { useToast } from "@/core/ui/hooks/useToast";
 import { format } from 'date-fns';
 import { AlertTriangle, CheckCircle2, ChevronLeft, FileText, Package, Plus, Search, Shield, Trash2, X } from 'lucide-react';
@@ -363,38 +361,38 @@ export const StockEntryForm = ({ companyId, onSuccess }: StockEntryFormProps) =>
                 </span>
               </Button>
             </PopoverTrigger>
-            <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
-              <Command shouldFilter={false}>
-                <CommandInput
+            <PopoverContent className="w-[--radix-popover-trigger-width] p-2" align="start">
+              <div className="space-y-2">
+                <Input
                   placeholder="Digite para buscar..."
                   value={searchTerm}
-                  onValueChange={setSearchTerm}
+                  onChange={(event) => setSearchTerm(event.target.value)}
+                  autoFocus
                 />
-                <CommandList>
-                  <CommandEmpty>
+                <div className="max-h-72 overflow-y-auto rounded-md border">
+                  {products.length === 0 ? (
+                    <div className="px-3 py-6 text-center text-sm text-muted-foreground">
                     {isLoadingProducts ? 'Carregando...' : 'Nenhum produto encontrado.'}
-                  </CommandEmpty>
-                  <CommandGroup>
-                    {products.map((product) => (
-                      <CommandItem
+                    </div>
+                  ) : (
+                    products.map((product) => (
+                      <button
                         key={product.id}
-                        value={product.id}
-                        onSelect={() => handleSelectProduct(product)}
-                        className="cursor-pointer"
+                        type="button"
+                        onClick={() => handleSelectProduct(product)}
+                        className="flex w-full cursor-pointer flex-col gap-0.5 px-3 py-2 text-left hover:bg-accent hover:text-accent-foreground"
                       >
-                        <div className="flex flex-col gap-0.5">
-                          <span className="text-sm font-medium">{product.name}</span>
-                          <span className="text-xs text-muted-foreground">
-                            {product.sku && `SKU: ${product.sku} • `}
-                            Estoque: {product.stock_quantity ?? 0} {product.unit_of_measure || 'un'}
-                            {product.dof_required && ' • 🛡️ DOF'}
-                          </span>
-                        </div>
-                      </CommandItem>
-                    ))}
-                  </CommandGroup>
-                </CommandList>
-              </Command>
+                        <span className="text-sm font-medium">{product.name}</span>
+                        <span className="text-xs text-muted-foreground">
+                          {product.sku && `SKU: ${product.sku} • `}
+                          Estoque: {product.stock_quantity ?? 0} {product.unit_of_measure || 'un'}
+                          {product.dof_required && ' • DOF'}
+                        </span>
+                      </button>
+                    ))
+                  )}
+                </div>
+              </div>
             </PopoverContent>
           </Popover>
         )}
@@ -446,35 +444,32 @@ export const StockEntryForm = ({ companyId, onSuccess }: StockEntryFormProps) =>
                   </span>
                 </Button>
               </PopoverTrigger>
-              <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
-                <Command shouldFilter={false}>
-                  <CommandList>
-                    <CommandEmpty>
+              <PopoverContent className="w-[--radix-popover-trigger-width] p-2" align="start">
+                <div className="max-h-64 overflow-y-auto rounded-md border">
+                  {variations.length === 0 ? (
+                    <div className="px-3 py-6 text-center text-sm text-muted-foreground">
                       {isLoadingVariations ? 'Carregando...' : 'Nenhuma bitola disponível.'}
-                    </CommandEmpty>
-                    <CommandGroup>
-                      {variations.map((variation: unknown) => (
-                        <CommandItem
+                    </div>
+                  ) : (
+                      variations.map((variation: unknown) => (
+                        <button
                           key={variation.id}
-                          value={variation.id}
-                          onSelect={() => handleSelectVariation(variation)}
-                          className="cursor-pointer"
+                          type="button"
+                          onClick={() => handleSelectVariation(variation)}
+                          className="flex w-full cursor-pointer flex-col gap-0.5 px-3 py-2 text-left hover:bg-accent hover:text-accent-foreground"
                         >
-                          <div className="flex flex-col gap-0.5 flex-1">
-                            <span className="text-sm font-medium">
-                              {variation.thickness}mm × {variation.width}mm
+                          <span className="text-sm font-medium">
+                            {variation.thickness}mm × {variation.width}mm
+                          </span>
+                          {variation.sale_price && (
+                            <span className="text-xs text-muted-foreground">
+                              Venda: R$ {Number(variation.sale_price).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
                             </span>
-                            {variation.sale_price && (
-                              <span className="text-xs text-muted-foreground">
-                                Venda: R$ {Number(variation.sale_price).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
-                              </span>
-                            )}
-                          </div>
-                        </CommandItem>
-                      ))}
-                    </CommandGroup>
-                  </CommandList>
-                </Command>
+                          )}
+                        </button>
+                      ))
+                  )}
+                </div>
               </PopoverContent>
             </Popover>
           )}
@@ -554,27 +549,31 @@ export const StockEntryForm = ({ companyId, onSuccess }: StockEntryFormProps) =>
                     <Search className="h-3 w-3 opacity-50" />
                   </Button>
                 </PopoverTrigger>
-                <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
-                  <Command shouldFilter={false}>
-                    <CommandInput placeholder="Buscar fornecedor..." value={supplierSearch} onValueChange={setSupplierSearch} />
-                    <CommandList>
-                      <CommandEmpty>Nenhum fornecedor encontrado.</CommandEmpty>
-                      <CommandGroup>
-                        {suppliers
-                          .filter(s => !supplierSearch || s.name.toLowerCase().includes(supplierSearch.toLowerCase()))
-                          .map(s => (
-                            <CommandItem
-                              key={s.id}
-                              value={s.id}
-                              onSelect={() => { setSupplierId(s.id); setSupplierComboOpen(false); setSupplierSearch(''); }}
-                              className="cursor-pointer"
-                            >
-                              {s.name}
-                            </CommandItem>
-                          ))}
-                      </CommandGroup>
-                    </CommandList>
-                  </Command>
+                <PopoverContent className="w-[--radix-popover-trigger-width] p-2" align="start">
+                  <div className="space-y-2">
+                    <Input
+                      placeholder="Buscar fornecedor..."
+                      value={supplierSearch}
+                      onChange={(event) => setSupplierSearch(event.target.value)}
+                    />
+                    <div className="max-h-60 overflow-y-auto rounded-md border">
+                      {suppliers
+                        .filter(s => !supplierSearch || s.name.toLowerCase().includes(supplierSearch.toLowerCase()))
+                        .map(s => (
+                          <button
+                            key={s.id}
+                            type="button"
+                            onClick={() => { setSupplierId(s.id); setSupplierComboOpen(false); setSupplierSearch(''); }}
+                            className="block w-full px-3 py-2 text-left text-sm hover:bg-accent hover:text-accent-foreground"
+                          >
+                            {s.name}
+                          </button>
+                        ))}
+                      {suppliers.filter(s => !supplierSearch || s.name.toLowerCase().includes(supplierSearch.toLowerCase())).length === 0 && (
+                        <div className="px-3 py-6 text-center text-sm text-muted-foreground">Nenhum fornecedor encontrado.</div>
+                      )}
+                    </div>
+                  </div>
                 </PopoverContent>
               </Popover>
             </div>

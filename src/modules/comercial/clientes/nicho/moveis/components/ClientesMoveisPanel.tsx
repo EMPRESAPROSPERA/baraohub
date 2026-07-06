@@ -292,6 +292,7 @@ export const ClientesMoveisPanel: React.FC = () => {
       <NewCustomerModal
         open={isNewOpen}
         onOpenChange={setIsNewOpen}
+        companyId={companyScope?.companyId}
         onCustomerCreated={() => onCreated()}
         onCustomerCreatedFull={() => onCreated()}
       />
