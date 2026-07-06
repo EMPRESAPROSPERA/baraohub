@@ -28,6 +28,7 @@ export interface Quotation {
   customer_email?: string;
   status: string;
   total: number;
+  amount_net?: number;
   gross_amount?: number;
   discount_amount?: number;
   notes?: string;
