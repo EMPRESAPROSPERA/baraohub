@@ -28,6 +28,7 @@ export interface Quotation {
   customer_email?: string;
   status: string;
   total: number;
+  amount_net?: number;
   gross_amount?: number;
   discount_amount?: number;
   notes?: string;
@@ -246,7 +247,8 @@ export class SupabaseSalesFallback {
         customer_cidade: customer.city,
         customer_state: customer.state,
         status: p.status || 'draft',
-        total: p.amount_total ?? p.total ?? 0,
+        total: p.amount_net ?? ((p.amount_total ?? p.total ?? 0) - (p.amount_discount ?? 0)),
+        amount_net: p.amount_net ?? ((p.amount_total ?? 0) - (p.amount_discount ?? 0)),
         gross_amount: p.amount_total,
         discount_amount: p.amount_discount,
         notes: p.notes,
@@ -299,7 +301,8 @@ export class SupabaseSalesFallback {
       customer_document: customer.document as string | undefined,
       customer_reference: customer.reference as string | undefined,
       status: p.status || 'draft',
-      total: p.amount_total ?? p.total ?? 0,
+      total: p.amount_net ?? ((p.amount_total ?? p.total ?? 0) - (p.amount_discount ?? 0)),
+      amount_net: p.amount_net ?? ((p.amount_total ?? 0) - (p.amount_discount ?? 0)),
       gross_amount: p.amount_total,
       discount_amount: p.amount_discount,
       notes: p.notes,
