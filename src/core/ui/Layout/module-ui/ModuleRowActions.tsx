@@ -11,6 +11,7 @@ export interface ModuleAction {
   onClick: (e: React.MouseEvent) => void;
   variant?: 'default' | 'destructive' | 'secondary' | 'ghost';
   showInBar?: boolean;
+  disabled?: boolean;
 }
 
 const STANDARD_ACTIONS: Record<string, { label: string; icon: LucideIcon; variant?: ModuleAction['variant'] }> = {
