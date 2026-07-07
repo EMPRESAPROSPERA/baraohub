@@ -537,6 +537,19 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
     }
   };
 
+  // MOVEIS guard: bloquear aprovação/conversão em pedido para orçamentos sem itens.
+  // A RPC generate_production_order_v2_from_quote também valida no banco; aqui evitamos
+  // que a chamada chegue lá — UX melhor e sem toast de erro genérico.
+  const quoteHasItems = (q: { quote_items?: unknown[]; total?: number } | null | undefined): boolean => {
+    if (!q) return false;
+    if (Array.isArray(q.quote_items) && q.quote_items.length > 0) return true;
+    return Number(q.total ?? 0) > 0;
+  };
+  const warnNoItems = () => toast({
+    title: "Orçamento sem itens",
+    description: "Adicione ao menos um item ao orçamento antes de aprovar ou converter em pedido.",
+  });
+
   const { approveQuoteWithFinancialIntegration } = useFinancialIntegration();
 
   const updateQuotationStatusMutation = useMutation({
