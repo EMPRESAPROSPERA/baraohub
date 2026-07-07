@@ -537,6 +537,19 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
     }
   };
 
+  // MOVEIS guard: bloquear aprovação/conversão em pedido para orçamentos sem itens.
+  // A RPC generate_production_order_v2_from_quote também valida no banco; aqui evitamos
+  // que a chamada chegue lá — UX melhor e sem toast de erro genérico.
+  const quoteHasItems = (q: { quote_items?: unknown[]; total?: number } | null | undefined): boolean => {
+    if (!q) return false;
+    if (Array.isArray(q.quote_items) && q.quote_items.length > 0) return true;
+    return Number(q.total ?? 0) > 0;
+  };
+  const warnNoItems = () => toast({
+    title: "Orçamento sem itens",
+    description: "Adicione ao menos um item ao orçamento antes de aprovar ou converter em pedido.",
+  });
+
   const { approveQuoteWithFinancialIntegration } = useFinancialIntegration();
 
   const updateQuotationStatusMutation = useMutation({
@@ -608,6 +621,17 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
   const convertToOrderMutation = useMutation({
     mutationFn: async (quoteId: string) => {
       if (!userCompany) throw new Error('Empresa não identificada');
+
+      if (isMoveis) {
+        // Guard defensivo: bloqueia RPC de OS quando o orçamento não tem itens.
+        const quote = mappedSales.find(q => q.id === quoteId);
+        if (!quoteHasItems(quote)) {
+          const err = new Error('Orçamento sem itens. Adicione ao menos um item antes de converter em pedido.');
+          (err as Error & { __noItems?: boolean }).__noItems = true;
+          throw err;
+        }
+      }
+
 
       // Generate order number: PED-YYYY-XXXX
       const year = new Date().getFullYear();
@@ -763,6 +787,13 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
   };
 
   const handleApproveWithStockDeduction = async (quoteId: string) => {
+    if (isMoveis) {
+      const quote = mappedSales.find(q => q.id === quoteId);
+      if (!quoteHasItems(quote)) {
+        warnNoItems();
+        return;
+      }
+    }
     try {
       const result = await checkStock(quoteId);
 
@@ -1068,13 +1099,22 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
                 onClick: () => updateQuotationStatusMutation.mutate({ quoteId: quotation.id, status: 'sent' }),
                 showInBar: quotation.status === 'draft'
               },
-              {
-                id: 'approve',
-                label: isChecking || isDeducting ? 'Processando...' : 'Aprovar',
-                icon: ThumbsUp,
-                onClick: () => handleApproveWithStockDeduction(quotation.id),
-                showInBar: quotation.status === 'sent'
-              },
+              (() => {
+                const blockedNoItems = isMoveis && !quoteHasItems(quotation);
+                return {
+                  id: 'approve',
+                  label: blockedNoItems
+                    ? 'Adicione itens antes de aprovar'
+                    : (isChecking || isDeducting ? 'Processando...' : 'Aprovar'),
+                  icon: ThumbsUp,
+                  disabled: blockedNoItems,
+                  onClick: () => {
+                    if (blockedNoItems) { warnNoItems(); return; }
+                    handleApproveWithStockDeduction(quotation.id);
+                  },
+                  showInBar: quotation.status === 'sent'
+                };
+              })(),
               {
                 id: 'reject',
                 label: 'Rejeitar',
@@ -1090,19 +1130,26 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
                 onClick: () => setReceivablesQuote(quotation),
                 showInBar: isMoveis && quotation.status === 'won'
               },
-              {
-                id: 'convert-order',
-                label: convertToOrderMutation.isPending ? 'Convertendo...' : 'Converter em Pedido',
-                icon: Target,
-                onClick: () => {
-                  if (window.confirm('Converter este orçamento em PEDIDO? Isso gerará automaticamente ordens de serviço para produção.')) {
-                    convertToOrderMutation.mutate(quotation.id);
-                  }
-                },
-                showInBar:
-                  quotation.status === 'approved'
-                  || (quotation.status === 'won' && !hasLinkedProductionOrder(quotation.id))
-              },
+              (() => {
+                const blockedNoItems = isMoveis && !quoteHasItems(quotation);
+                return {
+                  id: 'convert-order',
+                  label: blockedNoItems
+                    ? 'Adicione itens antes de converter em pedido'
+                    : (convertToOrderMutation.isPending ? 'Convertendo...' : 'Converter em Pedido'),
+                  icon: Target,
+                  disabled: blockedNoItems,
+                  onClick: () => {
+                    if (blockedNoItems) { warnNoItems(); return; }
+                    if (window.confirm('Converter este orçamento em PEDIDO? Isso gerará automaticamente ordens de serviço para produção.')) {
+                      convertToOrderMutation.mutate(quotation.id);
+                    }
+                  },
+                  showInBar:
+                    quotation.status === 'approved'
+                    || (quotation.status === 'won' && !hasLinkedProductionOrder(quotation.id))
+                };
+              })(),
               { id: 'delete', onClick: () => deleteQuotationMutation.mutate(quotation.id) },
               {
                 id: 'harddelete',

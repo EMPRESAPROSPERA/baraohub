@@ -1,33 +1,68 @@
+
 ## Problema
 
-Ao editar um lançamento no Financeiro (Barão dos Móveis) e mudar de entrada para saída, a tela quebra com:
+Ao tentar aprovar/converter em pedido o orçamento **ORC-2026-MR9NSFDW** (Barão dos Móveis), aparece o toast vermelho:
 
-```
-ReferenceError: onRuleChange is not defined
-  at PaymentTermsSelect ...
-```
+> "Erro ao atualizar status — Não foi possível aprovar o orçamento. Falha ao gerar Ordem de Serviço: Erro: Orçamento 004180ad-… sem itens. Adicione itens antes de aprovar."
 
-## Causa raiz
+### Causa raiz (confirmada no banco)
 
-Em `src/modules/financeiro/_base/components/PaymentTermsSelect.tsx`:
+Consultei `vw_mod_crm_proposals` + `vw_mod_crm_quote_items`: o orçamento em questão realmente tem **0 itens** e total R$ 0,00 (a coluna "ITENS" da lista também mostra 0). A mensagem vem da RPC `generate_production_order_v2_from_quote`, que valida — corretamente — que não faz sentido gerar Pedido/OS de produção sem nenhum item.
 
-- A prop `onRuleChange` está declarada na interface (linha 13).
-- Mas **não** está sendo desestruturada na assinatura do componente (linha 17):
-  ```ts
-  export const PaymentTermsSelect = ({ value, onValueChange, methodId, onMethodChange, companyId }: PaymentTermsSelectProps) => {
-  ```
-- Dentro do `onValueChange` da condição de pagamento (linha 172) o código faz `if (rule && onRuleChange) onRuleChange(rule);` — como `onRuleChange` não foi extraído das props e não existe como variável no escopo, o JS lança `ReferenceError` assim que o usuário troca a condição (o que acontece quando o form recarrega ao mudar entrada↔saída).
+Hoje o frontend deixa o usuário clicar em **Aprovar** e **Converter em Pedido** mesmo para orçamentos sem itens, e só descobre o problema depois de a RPC estourar erro — resultando na tela ruim de "Falha ao gerar Ordem de Serviço" que confunde o cliente.
 
-## Correção (mínima e cirúrgica)
+## Solução (escopo escolhido: bloquear no frontend com aviso claro)
 
-Adicionar `onRuleChange` à desestruturação de props do componente `PaymentTermsSelect`. Uma linha alterada, sem tocar em nenhum outro arquivo, sem mudanças de UI/negócio, sem impacto em Madeiras.
+Apenas Barão dos Móveis (`isMoveis === true`). Madeiras permanece intocada. Nada de banco, nada de RPC, nada de refactor.
+
+### Arquivo único afetado
+
+`src/modules/comercial/vendas/nicho/madereira/components/QuotationModule.tsx`
+
+### Mudanças pontuais
+
+1. **Helper local** `hasItems(quotation)` — retorna `true` se `quotation.quote_items?.length > 0` OU `quotation.total > 0` (fallback para linhas da lista onde os itens não foram hidratados). Sem alterar tipos/interfaces.
+
+2. **Ação "Aprovar" (id: `approve`, linhas 1071-1077)** — quando `isMoveis && !hasItems(quotation)`:
+   - `disabled: true`
+   - `tooltip: "Adicione itens ao orçamento antes de aprovar"`
+   - `onClick` guardado: se disparado mesmo assim, dispara toast informativo (mesma mensagem) e retorna — não chama `handleApproveWithStockDeduction`.
+
+3. **Ação "Converter em Pedido" (id: `convert-order`, linhas 1093-1105)** — mesma tratativa (`disabled` + tooltip + guard no `onClick`).
+
+4. **Guards defensivos em `handleApproveWithStockDeduction` e `convertToOrderMutation.mutationFn`** — se o orçamento chegar sem itens (bulk action, atalho de teclado, etc.), abortar com toast claro antes de qualquer chamada Supabase/RPC. Mantém a RPC como última salvaguarda no banco.
+
+5. **Mensagem do toast padrão** (usada tanto no guard como no fallback):
+   - `title: "Orçamento sem itens"`
+   - `description: "Adicione ao menos um item ao orçamento antes de aprovar ou converter em pedido."`
+   - `variant: "default"` (não é erro do sistema, é validação de negócio)
+
+### Escopo — o que NÃO muda
+
+- Madeiras (`!isMoveis`): comportamento atual preservado 100%.
+- Nenhuma alteração em SalesRepository, RPCs, edge functions, migrations ou tipos Supabase.
+- Nenhuma mudança em layout, cores, ordem dos botões ou outras ações da linha.
+- Botões continuam visíveis (apenas `disabled` com tooltip) — assim o usuário entende *por que* não pode clicar, em vez de o botão sumir.
+
+## Detalhes técnicos
 
 ```ts
-export const PaymentTermsSelect = ({ value, onValueChange, methodId, onMethodChange, onRuleChange, companyId }: PaymentTermsSelectProps) => {
+const hasItems = (q: Quotation): boolean =>
+  (Array.isArray(q.quote_items) && q.quote_items.length > 0) ||
+  Number(q.total ?? 0) > 0;
+
+const blockedByNoItems = (q: Quotation) => isMoveis && !hasItems(q);
+
+const warnNoItems = () => toast({
+  title: "Orçamento sem itens",
+  description: "Adicione ao menos um item ao orçamento antes de aprovar ou converter em pedido.",
+});
 ```
 
-## Escopo
+Aplicado nas duas ações e nos dois handlers como guard inicial.
 
-- Arquivo único: `src/modules/financeiro/_base/components/PaymentTermsSelect.tsx`.
-- Nenhuma mudança em schema, RLS, edge functions, nicho Móveis (congelado) ou Madeiras.
-- Comportamento restaurado: ao selecionar a condição, o callback opcional `onRuleChange` é invocado como o `GenericPaymentStep` já espera.
+## Verificação
+
+1. Abrir `ORC-2026-MR9NSFDW` (0 itens): botões "Aprovar" e "Converter em Pedido" ficam desabilitados com tooltip. Se forçado (bulk), aparece toast informativo — nenhuma chamada Supabase é feita.
+2. Abrir `ORC-2026-MR57FIDT` (2 itens): fluxo normal, aprova e converte sem regressão.
+3. Madeiras: comportamento inalterado (validação continua sendo só a da RPC, como hoje).
