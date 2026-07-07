@@ -1099,13 +1099,22 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
                 onClick: () => updateQuotationStatusMutation.mutate({ quoteId: quotation.id, status: 'sent' }),
                 showInBar: quotation.status === 'draft'
               },
-              {
-                id: 'approve',
-                label: isChecking || isDeducting ? 'Processando...' : 'Aprovar',
-                icon: ThumbsUp,
-                onClick: () => handleApproveWithStockDeduction(quotation.id),
-                showInBar: quotation.status === 'sent'
-              },
+              (() => {
+                const blockedNoItems = isMoveis && !quoteHasItems(quotation);
+                return {
+                  id: 'approve',
+                  label: blockedNoItems
+                    ? 'Adicione itens antes de aprovar'
+                    : (isChecking || isDeducting ? 'Processando...' : 'Aprovar'),
+                  icon: ThumbsUp,
+                  disabled: blockedNoItems,
+                  onClick: () => {
+                    if (blockedNoItems) { warnNoItems(); return; }
+                    handleApproveWithStockDeduction(quotation.id);
+                  },
+                  showInBar: quotation.status === 'sent'
+                };
+              })(),
               {
                 id: 'reject',
                 label: 'Rejeitar',
@@ -1121,19 +1130,26 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
                 onClick: () => setReceivablesQuote(quotation),
                 showInBar: isMoveis && quotation.status === 'won'
               },
-              {
-                id: 'convert-order',
-                label: convertToOrderMutation.isPending ? 'Convertendo...' : 'Converter em Pedido',
-                icon: Target,
-                onClick: () => {
-                  if (window.confirm('Converter este orçamento em PEDIDO? Isso gerará automaticamente ordens de serviço para produção.')) {
-                    convertToOrderMutation.mutate(quotation.id);
-                  }
-                },
-                showInBar:
-                  quotation.status === 'approved'
-                  || (quotation.status === 'won' && !hasLinkedProductionOrder(quotation.id))
-              },
+              (() => {
+                const blockedNoItems = isMoveis && !quoteHasItems(quotation);
+                return {
+                  id: 'convert-order',
+                  label: blockedNoItems
+                    ? 'Adicione itens antes de converter em pedido'
+                    : (convertToOrderMutation.isPending ? 'Convertendo...' : 'Converter em Pedido'),
+                  icon: Target,
+                  disabled: blockedNoItems,
+                  onClick: () => {
+                    if (blockedNoItems) { warnNoItems(); return; }
+                    if (window.confirm('Converter este orçamento em PEDIDO? Isso gerará automaticamente ordens de serviço para produção.')) {
+                      convertToOrderMutation.mutate(quotation.id);
+                    }
+                  },
+                  showInBar:
+                    quotation.status === 'approved'
+                    || (quotation.status === 'won' && !hasLinkedProductionOrder(quotation.id))
+                };
+              })(),
               { id: 'delete', onClick: () => deleteQuotationMutation.mutate(quotation.id) },
               {
                 id: 'harddelete',
