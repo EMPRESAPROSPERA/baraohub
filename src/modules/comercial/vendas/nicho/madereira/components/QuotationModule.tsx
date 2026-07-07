@@ -622,6 +622,17 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
     mutationFn: async (quoteId: string) => {
       if (!userCompany) throw new Error('Empresa não identificada');
 
+      if (isMoveis) {
+        // Guard defensivo: bloqueia RPC de OS quando o orçamento não tem itens.
+        const quote = mappedSales.find(q => q.id === quoteId);
+        if (!quoteHasItems(quote)) {
+          const err = new Error('Orçamento sem itens. Adicione ao menos um item antes de converter em pedido.');
+          (err as Error & { __noItems?: boolean }).__noItems = true;
+          throw err;
+        }
+      }
+
+
       // Generate order number: PED-YYYY-XXXX
       const year = new Date().getFullYear();
       const seq = quoteId.slice(0, 4).toUpperCase();
