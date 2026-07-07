@@ -787,6 +787,13 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
   };
 
   const handleApproveWithStockDeduction = async (quoteId: string) => {
+    if (isMoveis) {
+      const quote = mappedSales.find(q => q.id === quoteId);
+      if (!quoteHasItems(quote)) {
+        warnNoItems();
+        return;
+      }
+    }
     try {
       const result = await checkStock(quoteId);
 
