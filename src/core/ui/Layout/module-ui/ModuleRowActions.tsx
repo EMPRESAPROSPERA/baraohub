@@ -87,14 +87,17 @@ export function ModuleRowActions({ actions, className }: ModuleRowActionsProps) 
                   <Button 
                     variant="ghost" 
                     size="icon" 
+                    disabled={action.disabled}
                     className={cn(
                       "h-7 w-7 rounded-full transition-all",
-                      action.variant === 'destructive' 
+                      action.disabled && "opacity-40 cursor-not-allowed",
+                      !action.disabled && action.variant === 'destructive' 
                         ? "text-destructive hover:bg-red-600 dark:hover:bg-red-500 hover:text-white transition-colors" 
-                        : "text-muted-foreground hover:text-foreground hover:bg-muted"
+                        : !action.disabled && "text-muted-foreground hover:text-foreground hover:bg-muted"
                     )}
                     onClick={(e) => {
                         e.stopPropagation();
+                        if (action.disabled) return;
                         action.onClick(e);
                         setIsLocked(false);
                     }}
