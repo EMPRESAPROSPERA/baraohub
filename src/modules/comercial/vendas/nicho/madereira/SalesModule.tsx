@@ -87,6 +87,23 @@ export const SalesModule = () => {
   const quotesLoading = isFurniture ? furnitureLoading : (isWood ? woodLoading : false);
   const refetch = isFurniture ? refetchFurniture : (isWood ? refetchWood : () => {});
 
+  // Calcular métricas em tempo real (declarado ANTES de qualquer early return para preservar ordem dos hooks)
+  const metrics = React.useMemo(() => {
+    const total = quotes.length;
+    const active = quotes.filter(q => q.status === 'pending').length;
+    const totalVolume = quotes.reduce((acc, q) => acc + (q.total_price || 0), 0);
+    // Taxa de conversão: (aprovados / total) * 100
+    const approved = quotes.filter(q => q.status === 'approved').length;
+    const conversion = total > 0 ? (approved / total) * 100 : 0;
+
+    return {
+      totalQuotes: total,
+      activeQuotes: active,
+      conversionRate: Math.round(conversion),
+      monthlyVolume: totalVolume
+    };
+  }, [quotes]);
+
   // Show nothing or error if niche is unknown (and not loading)
   // IMPORTANTE: Só mostrar erro se já carregou (isLoading false) e não identificou nicho
   if (!isLoading && !isFurniture && !isWood) {
@@ -111,22 +128,6 @@ export const SalesModule = () => {
       );
   }
 
-  // Calcular métricas em tempo real
-  const metrics = React.useMemo(() => {
-    const total = quotes.length;
-    const active = quotes.filter(q => q.status === 'pending').length;
-    const totalVolume = quotes.reduce((acc, q) => acc + (q.total_price || 0), 0);
-    // Taxa de conversão: (aprovados / total) * 100
-    const approved = quotes.filter(q => q.status === 'approved').length;
-    const conversion = total > 0 ? (approved / total) * 100 : 0;
-
-    return {
-      totalQuotes: total,
-      activeQuotes: active,
-      conversionRate: Math.round(conversion),
-      monthlyVolume: totalVolume
-    };
-  }, [quotes]);
 
   if (isLoading) {
     return (
