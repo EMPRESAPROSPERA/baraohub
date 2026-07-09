@@ -8,6 +8,7 @@ const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers":
     "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 
 const json = (status: number, body: Record<string, unknown>) =>
@@ -22,6 +23,10 @@ serve(async (req) => {
   }
 
   try {
+    if (req.method !== "POST") {
+      return json(405, { success: false, error: "Método não permitido" });
+    }
+
     const supabase = createClient(
       Deno.env.get("SUPABASE_URL") ?? "",
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "",
@@ -35,8 +40,15 @@ serve(async (req) => {
       companyId?: string;
     };
 
-    let targetEmail = email ?? null;
-    let targetUserId = userId ?? null;
+    const clean = (value?: string) => {
+      const trimmed = value?.trim();
+      return trimmed ? trimmed : null;
+    };
+
+    let targetEmail = clean(email);
+    let targetUserId = clean(userId);
+    const targetEmployeeId = clean(employeeId);
+    const targetCompanyId = clean(companyId);
 
     if (!targetEmail && targetUserId) {
       const { data: prof } = await supabase
@@ -47,36 +59,38 @@ serve(async (req) => {
       targetEmail = prof?.email ?? null;
     }
 
-    if (!targetEmail && employeeId) {
+    if ((!targetEmail || !targetUserId) && targetEmployeeId) {
       let employeeQuery = supabase
         .from("vw_mod_rh_funcionarios")
         .select("email, user_id")
-        .eq("id", employeeId);
+        .eq("id", targetEmployeeId);
 
-      if (companyId) {
-        employeeQuery = employeeQuery.eq("hub_company_id", companyId);
+      if (targetCompanyId) {
+        employeeQuery = employeeQuery.eq("hub_company_id", targetCompanyId);
       }
 
-      const { data: emp, error: employeeLookupError } = await employeeQuery.maybeSingle();
+      const { data: emp, error: employeeLookupError } =
+        await employeeQuery.maybeSingle();
 
       if (employeeLookupError) {
         console.error(
           JSON.stringify({
             evt: "employee_lookup_failed",
-            employeeId,
-            companyId,
+            employeeId: targetEmployeeId,
+            companyId: targetCompanyId,
             err: employeeLookupError.message,
             code: employeeLookupError.code,
           }),
         );
         return json(500, {
           success: false,
-          error: "Falha ao localizar o cadastro do funcionário para reenviar credenciais",
+          error:
+            "Falha ao localizar o cadastro do funcionário para reenviar credenciais",
         });
       }
 
-      targetEmail = emp?.email ?? null;
-      if (!targetUserId && emp?.user_id) targetUserId = emp.user_id;
+      targetEmail = targetEmail ?? emp?.email ?? null;
+      targetUserId = targetUserId ?? emp?.user_id ?? null;
     }
 
     if (!targetEmail) {
@@ -86,8 +100,9 @@ serve(async (req) => {
       });
     }
 
-    // Dispara o envio efetivo do e-mail de reset (template "Reset password" do Supabase)
-    const redirectTo = `${Deno.env.get("SITE_URL") ?? "https://app.grupoobarao.com.br"}/reset-password`;
+    const siteUrl =
+      Deno.env.get("SITE_URL") ?? "https://app.grupoobarao.com.br";
+    const redirectTo = `${siteUrl.replace(/\/$/, "")}/reset-password`;
     const startedAt = Date.now();
 
     const { error } = await supabase.auth.resetPasswordForEmail(targetEmail, {
@@ -114,7 +129,6 @@ serve(async (req) => {
       });
     }
 
-
     console.log(
       JSON.stringify({
         evt: "resend_sent",
@@ -128,6 +142,7 @@ serve(async (req) => {
     return json(200, {
       success: true,
       email: targetEmail,
+      user_id: targetUserId,
       action: "recovered",
     });
   } catch (err) {
