@@ -318,7 +318,7 @@ const normalizeQuotation = (quotation: unknown): Quotation => {
     quote_items: rawItems.map((it) => normalizeQuoteItem(it, true)),
     subtotal: toSafeNumber(raw.subtotal ?? raw.amount_total ?? raw.total),
     discount: toSafeNumber(raw.discount ?? raw.discount_amount ?? raw.amount_discount),
-    total: toSafeNumber(raw.total ?? raw.amount_total ?? raw.total_amount),
+    total: toSafeNumber(raw.amount_net ?? raw.total ?? raw.amount_total ?? raw.total_amount),
     observations: (raw.observations as string | undefined) || (raw.notes as string | undefined) || '',
     notes: (raw.notes as string | undefined) || undefined,
     payment_terms: (raw.payment_terms as string | undefined) || '',
@@ -658,6 +658,14 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
       if (rpcError) throw rpcError;
 
       if (isMoveis) {
+        const { data: financeResult, error: financeError } = await supabase.rpc('create_moveis_finance_from_quote', {
+          p_quote_id: quoteId,
+        });
+        if (financeError) throw financeError;
+        if ((financeResult as { success?: boolean; error?: string } | null)?.success === false) {
+          throw new Error((financeResult as { error?: string }).error || 'Falha ao sincronizar financeiro');
+        }
+
         const { error: installmentError } = await supabase.rpc('create_moveis_installments_from_quote', {
           p_quote_id: quoteId,
         });
