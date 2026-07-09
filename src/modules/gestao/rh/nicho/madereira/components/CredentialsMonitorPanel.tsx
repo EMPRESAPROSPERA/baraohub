@@ -46,10 +46,11 @@ export const CredentialsMonitorPanel = ({ companyId }: CredentialsMonitorPanelPr
 
   // Mutation para reenviar credenciais
   const resendCredentialsMutation = useMutation({
-    mutationFn: async (employeeId: string) => {
+    mutationFn: async (employee: { employeeId: string; email: string }) => {
       const { data, error } = await supabase.functions.invoke('resend-employee-credentials', {
         body: {
-          employeeId,
+          employeeId: employee.employeeId,
+          email: employee.email,
           companyId,
         },
       });
@@ -201,7 +202,12 @@ export const CredentialsMonitorPanel = ({ companyId }: CredentialsMonitorPanelPr
                   <Button
                     variant="outline"
                     size="sm"
-                    onClick={() => resendCredentialsMutation.mutate(email.employee_id)}
+                    onClick={() =>
+                      resendCredentialsMutation.mutate({
+                        employeeId: email.employee_id,
+                        email: email.employee_email,
+                      })
+                    }
                     disabled={resendCredentialsMutation.isPending}
                   >
                     <RefreshCw className="w-4 h-4 mr-2" />

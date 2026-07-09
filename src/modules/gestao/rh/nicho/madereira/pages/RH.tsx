@@ -305,7 +305,7 @@ const RH = () => {
   });
 
   // Update time tracking mutation
-  const updateTimeTrackingMutation = useMutation({
+  const _updateTimeTrackingMutation = useMutation({
     mutationFn: async ({ id, data }: { id: string; data: Partial<TimeTrackingForm> }) => {
       const { error } = await supabase
         .from(TABLES.RH_TIME_TRACKING)
@@ -736,6 +736,8 @@ const RH = () => {
                                 const { data, error } = await supabase.functions.invoke('resend-employee-credentials', {
                                   body: {
                                     employeeId: employee.id,
+                                    userId: employee.user_id,
+                                    email: employee.email,
                                     companyId: companyScope.data.companyId,
                                   },
                                 });
