@@ -4,14 +4,10 @@ import { Label } from "@/core/ui/library/label";
 import { Input } from "@/core/ui/library/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/core/ui/library/select";
 import { Button } from "@/core/ui/library/button";
-import { Checkbox } from "@/core/ui/library/checkbox";
-import { Box, Info, Plus, Trash2 } from "lucide-react";
+import { Box, Plus, RotateCcw, Trash2 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { TABLES } from "@/core/utils/supabase-tables";
-import { Badge } from "@/core/ui/library/badge";
-import { RotateCcw } from "lucide-react";
-import { Alert, AlertDescription } from "@/core/ui/library/alert";
 
 // Helper type for the Logistics Profile from DB
 interface LogisticsProfileItem { 
@@ -42,20 +38,22 @@ interface MeasurementManagerProps {
     logisticsTouched?: boolean;
     onPricingTouchedChange?: (touched: boolean) => void;
     onLogisticsTouchedChange?: (touched: boolean) => void;
+    useWoodCanonicalUnits?: boolean;
 }
 
 export const MeasurementManager = ({ 
     value = [], 
     onChange, 
     companyId, 
-    categoryId, 
+    categoryId: _categoryId,
     allUnits = [],
     categoryRestrictedUnits = [],
-    schemaRestrictedUnits = [],
+    schemaRestrictedUnits: _schemaRestrictedUnits = [],
     pricingTouched,
     logisticsTouched,
     onPricingTouchedChange,
-    onLogisticsTouchedChange
+    onLogisticsTouchedChange,
+    useWoodCanonicalUnits = false
 }: MeasurementManagerProps) => {
 
     // --- State & Init ---
@@ -179,6 +177,10 @@ export const MeasurementManager = ({
         const axisCount = item.schemaId === 'general' ? 0 : (selectedSchema.order_sequence?.length || 0);
 
         const rowUnits = getAvailableUnits(role, item);
+        const getAxisUnitLabel = (axisName: string) => {
+            if (!useWoodCanonicalUnits) return 'mm';
+            return axisName.toLowerCase() === 'length' ? 'm' : 'cm';
+        };
 
         return (
             <div className="space-y-4 border p-4 rounded-md bg-muted/20">
@@ -252,13 +254,13 @@ export const MeasurementManager = ({
                              <div key={idx} className="space-y-1">
                                  <Label className="text-xs capitalize">{axisName}</Label>
                                  <div className="relative">
-                                    <Input 
+                                     <Input
                                         type="number" 
                                         className="h-8 bg-background pr-6"
                                         value={(item as unknown)[`dim${idx+1}`] || ''}
                                         onChange={(e) => updateMeasurement(role, metric, { [`dim${idx+1}`]: Number(e.target.value) })}
                                     />
-                                    <span className="absolute right-2 top-2 text-xs text-muted-foreground">mm</span>
+                                    <span className="absolute right-2 top-2 text-xs text-muted-foreground">{getAxisUnitLabel(axisName)}</span>
                                  </div>
                              </div>
                          ))}
