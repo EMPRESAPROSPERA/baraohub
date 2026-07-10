@@ -1,4 +1,5 @@
 export const BARAO_MADEIRAS_HUB_COMPANY_ID = 'ca5a72d0-55af-4367-bb99-255b2c43c580';
+export const DEFAULT_DECK_THICKNESS_CM = 2;
 
 export type ProductRegistrationStatus = 'draft' | 'published' | string;
 
@@ -24,6 +25,24 @@ type ProductPayload = Record<string, unknown>;
 const MADEIRAS_COMPANY_CODES = new Set(['MADEIRAS', 'MAD']);
 const M3_UNITS = new Set(['m3', 'm³', 'metro_cubico', 'metros_cubicos']);
 const SHEET_UNITS = new Set(['chapa', 'chapas', 'sheet', 'pc', 'pç', 'peca', 'peça', 'un', 'und']);
+const WOOD_OPERATIONAL_TYPES = [
+  'VIGA',
+  'CAIBRO',
+  'PRANCHA',
+  'TABUA',
+  'TÁBUA',
+  'SARRAFO',
+  'RIPA',
+  'RIPAO',
+  'RIPÃO',
+  'COLUNA',
+  'POSTE',
+  'TORA',
+  'BATENTE',
+  'FOLHA DE PORTA',
+  'FOLHA PORTA',
+  'PORTA',
+];
 
 export function isMadeirasGuardrailsEnabled(context?: ProductRegistrationContext): boolean {
   const hubCompanyId = normalizeString(context?.hubCompanyId);
@@ -52,6 +71,8 @@ export function validateMadeirasProductRegistration(
   const usesM3 = isM3Unit(unit);
   const hasSpecies = hasValue(input.species_id) || hasValue(input.madeira_id);
   const hasDimensions = hasValidDimensions(input);
+  const hasDirectLength = toNumber(input.length) > 0;
+  const hasOperationalWoodType = hasWoodOperationalType(input);
   const hasPositiveStockQuantity = toNumber(input.stock_quantity ?? input.currentStock) > 0;
   const salePrice = toNumber(input.sale_price ?? input.sellPrice ?? input.price);
 
@@ -88,13 +109,40 @@ export function validateMadeirasProductRegistration(
     if (dofRequired) {
       errors.push(issue('WOOD_NO_DOF_WITH_DOF_FLAG', 'Madeira sem DOF não deve exigir DOF.'));
     }
+    if (!hasSpecies) {
+      errors.push(issue('WOOD_NO_DOF_MISSING_SPECIES', 'Madeira sem DOF exige espécie/essência para estoque dimensional.'));
+    }
+  }
+
+  if (isWood && detectedKind !== 'deck' && detectedKind !== 'sheet_whole' && detectedKind !== 'sheet_fractional') {
+    if (!hasOperationalWoodType) {
+      errors.push(issue(
+        'WOOD_MISSING_OPERATIONAL_TYPE',
+        'Madeira dimensional exige tipo no nome: VIGA, CAIBRO, PRANCHA, TABUA, SARRAFO, RIPA, RIPAO, COLUNA, POSTE, TORA, BATENTE ou FOLHA DE PORTA.'
+      ));
+    }
+
+    if (hasDirectLength) {
+      errors.push(issue(
+        'WOOD_MASTER_WITH_LENGTH',
+        'Produto-mestre de madeira não deve ter comprimento fixo no cadastro. Informe comprimento apenas na entrada/saldo dimensional.'
+      ));
+    }
   }
 
   if (detectedKind === 'deck') {
-    errors.push(issue(
-      'DECK_CONVERSION_BLOCKED',
-      'Deck está bloqueado até a conversão m³ -> m²/metro linear ser modelada.'
-    ));
+    if (!isWood) {
+      errors.push(issue('DECK_NOT_WOOD', 'Deck deve estar marcado como madeira.'));
+    }
+    if (!isM2Unit(unit)) {
+      errors.push(issue('DECK_INVALID_UNIT', 'Deck deve usar unidade comercial m² para venda/orçamento.'));
+    }
+    if (!hasPositiveThickness(input)) {
+      warnings.push(issue(
+        'DECK_DEFAULT_THICKNESS_2CM',
+        `Deck sem espessura/altura informada usará ${DEFAULT_DECK_THICKNESS_CM} cm para converter m² em m³ na baixa de estoque.`
+      ));
+    }
   }
 
   if (detectedKind === 'sheet_fractional') {
@@ -120,7 +168,13 @@ export function validateMadeirasProductRegistration(
     ));
   }
 
-  if (isWood && hasDimensions && hasPositiveStockQuantity) {
+  if (
+    isWood &&
+    detectedKind !== 'deck' &&
+    detectedKind !== 'sheet_whole' &&
+    detectedKind !== 'sheet_fractional' &&
+    hasPositiveStockQuantity
+  ) {
     errors.push(issue(
       'DIMENSIONAL_WOOD_STOCK_QUANTITY_BLOCKED',
       'Madeira dimensional não pode usar stock_quantity como fonte principal. Use saldos dimensionais/entrada de estoque.'
@@ -210,11 +264,39 @@ function hasValidDimensions(input: ProductPayload): boolean {
   return measurements.some((measurement) => {
     const row = measurement as ProductPayload;
     return (
-      toNumber(row.dim_1 ?? row.dim1) > 0 &&
-      toNumber(row.dim_2 ?? row.dim2) > 0 &&
-      toNumber(row.dim_3 ?? row.dim3) > 0
+      getMeasurementDimension(row, 1) > 0 &&
+      getMeasurementDimension(row, 2) > 0 &&
+      getMeasurementDimension(row, 3) > 0
     );
   });
+}
+
+function hasPositiveThickness(input: ProductPayload): boolean {
+  if (toNumber(input.thickness ?? input.height) > 0) return true;
+
+  const measurements = Array.isArray(input.measurements) ? input.measurements : [];
+  return measurements.some((measurement) => {
+    const row = measurement as ProductPayload;
+    return toNumber(row.thickness ?? row.height ?? row.dim_3 ?? row.dim3 ?? row.dim_2 ?? row.dim2) > 0;
+  });
+}
+
+function hasWoodOperationalType(input: ProductPayload): boolean {
+  const searchable = [
+    input.name,
+    input.category_name,
+    input.categoryName,
+    input.material,
+    input.description,
+    input.sku,
+    input.sku_readable,
+  ].map((value) => normalizeForSearch(value)).join(' ');
+
+  return WOOD_OPERATIONAL_TYPES.some((type) => searchable.includes(type));
+}
+
+function getMeasurementDimension(row: ProductPayload, index: 1 | 2 | 3): number {
+  return toNumber(row[`dim_${index}`] ?? row[`dim${index}`]);
 }
 
 function isM3Unit(unit: string): boolean {
@@ -235,6 +317,13 @@ function hasValue(value: unknown): boolean {
 
 function normalizeString(value: unknown): string {
   return typeof value === 'string' ? value.trim() : '';
+}
+
+function normalizeForSearch(value: unknown): string {
+  return normalizeString(value)
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toUpperCase();
 }
 
 function toNumber(value: unknown): number {

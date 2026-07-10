@@ -818,6 +818,7 @@ export const IdentificationStep = ({
                                 logisticsTouched={isLogisticsTouched}
                                 onPricingTouchedChange={setIsPricingTouched}
                                 onLogisticsTouchedChange={setIsLogisticsTouched}
+                                useWoodCanonicalUnits={!!data.is_wood}
                             />
                         </div>
                     )}

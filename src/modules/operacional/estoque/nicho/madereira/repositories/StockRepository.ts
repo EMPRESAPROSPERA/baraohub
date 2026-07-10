@@ -1,4 +1,4 @@
-import { api, HAS_BACKEND } from "@/services/api";
+import { HAS_BACKEND, api } from "@/services/api";
 import { supabase } from "@/integrations/supabase/client";
 import { CATALOG_VIRTUAL_FIELDS } from "@/modules/operacional/catalogo/comum/constants/virtualFields";
 import {
@@ -287,9 +287,9 @@ export class StockRepository {
             metric,
             schema_id: isUuid(m.schemaId) ? (m.schemaId as string) : null,
             uom_code: String(m.uomCode).trim(),
-            dim_1: m.dim_1 != null ? Number(m.dim_1) : null,
-            dim_2: m.dim_2 != null ? Number(m.dim_2) : null,
-            dim_3: m.dim_3 != null ? Number(m.dim_3) : null,
+            dim_1: m.dim_1 != null ? Number(m.dim_1) : m.dim1 != null ? Number(m.dim1) : null,
+            dim_2: m.dim_2 != null ? Number(m.dim_2) : m.dim2 != null ? Number(m.dim2) : null,
+            dim_3: m.dim_3 != null ? Number(m.dim_3) : m.dim3 != null ? Number(m.dim3) : null,
           };
         })
         .filter(Boolean) as Array<Record<string, unknown>>;
