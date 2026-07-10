@@ -575,6 +575,20 @@ export const UserPermissionsPanel: React.FC = () => {
                           </>
                         )}
                       </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        title="Reenviar senha temporária por email"
+                        className="h-9 w-9 p-0 hover:bg-amber-100 rounded-lg transition-colors"
+                        onClick={() => handleResendTempPassword(user)}
+                        disabled={resendingUsers.has(user.id) || !user.email}
+                      >
+                        {resendingUsers.has(user.id) ? (
+                          <Loader2 className="h-4 w-4 animate-spin text-amber-600" />
+                        ) : (
+                          <Key className="h-4 w-4 text-amber-600" />
+                        )}
+                      </Button>
                       <Button 
                         variant="ghost" 
                         size="sm"
