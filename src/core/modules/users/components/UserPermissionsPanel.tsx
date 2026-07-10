@@ -80,9 +80,40 @@ export const UserPermissionsPanel: React.FC = () => {
   
   const isSuperAdmin = currentUserPermissions?.role === 'superadmin';
 
+  const { toast } = useToast();
+  const [resendingUsers, setResendingUsers] = useState<Set<string>>(new Set());
+
   const handleEditUser = (user: unknown) => {
     setSelectedUser(user);
     setEditModalOpen(true);
+  };
+
+  const handleResendTempPassword = async (user: { id: string; email?: string | null }) => {
+    if (!user.email) return;
+    setResendingUsers(prev => new Set(prev).add(user.id));
+    try {
+      const { error } = await supabase.functions.invoke('reset-password-temp', {
+        body: { email: user.email },
+      });
+      if (error) throw error;
+      toast({
+        title: 'Senha temporária enviada',
+        description: `Uma nova senha foi enviada para ${user.email}.`,
+      });
+    } catch (err: any) {
+      console.error('[UserPermissionsPanel] resend temp password failed:', err);
+      toast({
+        title: 'Erro ao reenviar senha',
+        description: err?.message || 'Tente novamente em instantes.',
+        variant: 'destructive',
+      });
+    } finally {
+      setResendingUsers(prev => {
+        const next = new Set(prev);
+        next.delete(user.id);
+        return next;
+      });
+    }
   };
 
   const toggleCardExpansion = (userId: string) => {
