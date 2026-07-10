@@ -308,10 +308,17 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const result = await supabase.auth.signInWithPassword({ email, password });
 
     if (result.error) {
+      const raw = String(result.error.message || '').toLowerCase();
+      const friendly = raw.includes('invalid login')
+        ? "Email ou senha incorretos. Se é seu primeiro acesso, clique em 'Esqueci minha senha' para receber uma senha temporária."
+        : raw.includes('email not confirmed')
+        ? "Seu email ainda não foi confirmado. Verifique sua caixa de entrada."
+        : result.error.message;
       toast({
         title: "Erro no login",
-        description: result.error.message,
+        description: friendly,
         variant: "destructive",
+        duration: 8000,
       });
       setLoading(false);
       return result;

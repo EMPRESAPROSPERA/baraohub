@@ -12,8 +12,10 @@ import { useUpdateUserProfile } from '../hooks/useUserProfileManagement';
 import { PendingUsersPanel } from './PendingUsersPanel';
 import { UserEditModal } from './UserEditModal';
 import { Skeleton } from "@/core/ui/library/skeleton";
-import { Activity, ChevronDown, ChevronUp, DollarSign, Edit, Eye, FileText, Filter, Grid3x3, Import, List, Loader2, Megaphone, Search, Shield, SortAsc, SortDesc, UserCheck, UserPlus, UserX, Users, X } from 'lucide-react';
+import { Activity, ChevronDown, ChevronUp, DollarSign, Edit, Eye, FileText, Filter, Grid3x3, Import, Key, List, Loader2, Megaphone, Search, Shield, SortAsc, SortDesc, UserCheck, UserPlus, UserX, Users, X } from 'lucide-react';
 import type { UserRole } from '../hooks/useUserRole';
+import { supabase } from '@/core/lib/supabase';
+import { useToast } from '@/core/ui/library/use-toast';
 
 const roleLabels: Record<string, string> = {
   superadmin: '???? Super Admin',
@@ -78,9 +80,40 @@ export const UserPermissionsPanel: React.FC = () => {
   
   const isSuperAdmin = currentUserPermissions?.role === 'superadmin';
 
+  const { toast } = useToast();
+  const [resendingUsers, setResendingUsers] = useState<Set<string>>(new Set());
+
   const handleEditUser = (user: unknown) => {
     setSelectedUser(user);
     setEditModalOpen(true);
+  };
+
+  const handleResendTempPassword = async (user: { id: string; email?: string | null }) => {
+    if (!user.email) return;
+    setResendingUsers(prev => new Set(prev).add(user.id));
+    try {
+      const { error } = await supabase.functions.invoke('reset-password-temp', {
+        body: { email: user.email },
+      });
+      if (error) throw error;
+      toast({
+        title: 'Senha temporária enviada',
+        description: `Uma nova senha foi enviada para ${user.email}.`,
+      });
+    } catch (err: any) {
+      console.error('[UserPermissionsPanel] resend temp password failed:', err);
+      toast({
+        title: 'Erro ao reenviar senha',
+        description: err?.message || 'Tente novamente em instantes.',
+        variant: 'destructive',
+      });
+    } finally {
+      setResendingUsers(prev => {
+        const next = new Set(prev);
+        next.delete(user.id);
+        return next;
+      });
+    }
   };
 
   const toggleCardExpansion = (userId: string) => {
@@ -540,6 +573,20 @@ export const UserPermissionsPanel: React.FC = () => {
                             <Edit className="h-3.5 w-3.5 mr-1.5" />
                             Editar
                           </>
+                        )}
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        title="Reenviar senha temporária por email"
+                        className="h-9 w-9 p-0 hover:bg-amber-100 rounded-lg transition-colors"
+                        onClick={() => handleResendTempPassword(user)}
+                        disabled={resendingUsers.has(user.id) || !user.email}
+                      >
+                        {resendingUsers.has(user.id) ? (
+                          <Loader2 className="h-4 w-4 animate-spin text-amber-600" />
+                        ) : (
+                          <Key className="h-4 w-4 text-amber-600" />
                         )}
                       </Button>
                       <Button 
