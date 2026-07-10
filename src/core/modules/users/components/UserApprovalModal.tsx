@@ -45,8 +45,15 @@ export const UserApprovalModal: React.FC<UserApprovalModalProps> = ({
         }
       });
 
-      // Notifica o usuário aprovado por email (não bloqueia o fluxo se falhar)
+      // Envia senha temporária + notifica usuário (não bloqueia se falhar)
       if (user.email) {
+        try {
+          await supabase.functions.invoke('reset-password-temp', {
+            body: { email: user.email },
+          });
+        } catch (tempErr) {
+          console.warn('[UserApprovalModal] reset-password-temp falhou:', tempErr);
+        }
         try {
           const fullName = [user.first_name, user.last_name].filter(Boolean).join(' ') || undefined;
           const roleLabel = OFFICIAL_ROLES[selectedRole]?.label ?? selectedRole;
