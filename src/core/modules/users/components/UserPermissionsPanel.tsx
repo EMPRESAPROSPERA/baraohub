@@ -12,8 +12,10 @@ import { useUpdateUserProfile } from '../hooks/useUserProfileManagement';
 import { PendingUsersPanel } from './PendingUsersPanel';
 import { UserEditModal } from './UserEditModal';
 import { Skeleton } from "@/core/ui/library/skeleton";
-import { Activity, ChevronDown, ChevronUp, DollarSign, Edit, Eye, FileText, Filter, Grid3x3, Import, List, Loader2, Megaphone, Search, Shield, SortAsc, SortDesc, UserCheck, UserPlus, UserX, Users, X } from 'lucide-react';
+import { Activity, ChevronDown, ChevronUp, DollarSign, Edit, Eye, FileText, Filter, Grid3x3, Import, Key, List, Loader2, Megaphone, Search, Shield, SortAsc, SortDesc, UserCheck, UserPlus, UserX, Users, X } from 'lucide-react';
 import type { UserRole } from '../hooks/useUserRole';
+import { supabase } from '@/core/lib/supabase';
+import { useToast } from '@/core/ui/library/use-toast';
 
 const roleLabels: Record<string, string> = {
   superadmin: '???? Super Admin',
