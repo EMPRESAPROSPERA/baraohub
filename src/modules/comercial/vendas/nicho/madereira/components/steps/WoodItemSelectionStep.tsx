@@ -21,6 +21,7 @@ import { calculateItemM3 } from "@/core/utils/wood-calculations";
 import { Switch } from "@/core/ui/library/switch";
 import { CustomProductDialog } from "./CustomProductDialog";
 import { DofLoteSelector } from "@/modules/operacional/estoque/nicho/madereira/components/dof/DofLoteSelector";
+import { getCatalogItemValidationError, getCatalogVisibilityFilters } from "./catalogVisibility";
 
 // Interfaces
 interface WoodItem {
@@ -106,7 +107,7 @@ function parseWoodNameFallback(name?: string | null) {
 export interface ItemStepProps {
   onItemsChange: (items: unknown[]) => void;
   currentItems: unknown[];
-  config?: unknown;
+  config?: { module_niche?: string };
 }
 
 export function WoodItemSelectionStep({ onItemsChange, currentItems, config }: ItemStepProps) {
@@ -128,16 +129,17 @@ export function WoodItemSelectionStep({ onItemsChange, currentItems, config }: I
   });
   const [isStagingExpanded, setIsStagingExpanded] = useState(true);
   const [customProductOpen, setCustomProductOpen] = useState(false);
+  const currentItemValidationError = getCatalogItemValidationError(currentItem);
 
   // -- Queries --
   const { data: productsData, isLoading: isLoadingProducts, error: productsError } = useQuery({
-      queryKey: ['products-catalog-wood', userCompany, productSearchFilters],
+      queryKey: ['products-catalog-wood', userCompany, config?.module_niche ?? 'unknown', productSearchFilters],
       queryFn: async () => {
           const filters = {
               search: productSearchFilters.name || productSearchFilters.sku || '',
               essence: productSearchFilters.category_essence !== 'all' ? productSearchFilters.category_essence : '',
               pageSize: 50,
-              onlySellable: true,
+              ...getCatalogVisibilityFilters(config?.module_niche),
           };
           console.log("Fetching catalog items with filters:", filters, "for company:", userCompany);
           const result = await stockRepository.getCatalogItems(userCompany, filters);
@@ -237,11 +239,7 @@ export function WoodItemSelectionStep({ onItemsChange, currentItems, config }: I
       const qty = Number(currentItem.quantity) || 0;
       const price = Number(currentItem.price) || 0;
       const name = (currentItem.productName || '').trim();
-      // Guard: nome obrigatório, preço e quantidade > 0
-      if (!name || qty <= 0 || price <= 0) {
-          return;
-      }
-      if (currentItem.dof_required && !currentItem.dof_lote_id) {
+      if (currentItemValidationError) {
           return;
       }
       const total = qty * price;
@@ -664,11 +662,33 @@ export function WoodItemSelectionStep({ onItemsChange, currentItems, config }: I
                                         <div className="flex items-center bg-background rounded-md border h-8 shadow-sm">
                                             <Input 
                                                 type="number" 
+                                                aria-label="Quantidade do item"
                                                 className="w-12 h-full border-0 bg-transparent text-center font-bold text-sm p-0 focus-visible:ring-0 [&::-webkit-inner-spin-button]:hidden appearance-none" 
                                                 value={currentItem.quantity}
                                                 onChange={e => setCurrentItem(prev => ({ ...prev, quantity: Number(e.target.value) }))}
                                             />
                                             <span className="text-[10px] text-muted-foreground font-medium pr-2 border-l pl-1 h-4 flex items-center">{currentItem.unit}</span>
+                                        </div>
+
+                                        <div className="flex items-center bg-background rounded-md border h-8 shadow-sm">
+                                            <span className="pl-2 text-[10px] text-muted-foreground">R$</span>
+                                            <Input
+                                                type="number"
+                                                min="0"
+                                                step="0.01"
+                                                aria-label="Preço unitário"
+                                                className="w-20 h-full border-0 bg-transparent text-right font-bold text-sm px-1 focus-visible:ring-0"
+                                                value={currentItem.price}
+                                                onChange={e => {
+                                                  const price = Number(e.target.value);
+                                                  setCurrentItem(prev => ({
+                                                    ...prev,
+                                                    price,
+                                                    basePrice: price,
+                                                    total: price * prev.quantity,
+                                                  }));
+                                                }}
+                                            />
                                         </div>
                                         
                                         <div className="text-right min-w-[70px] hidden sm:block">
@@ -681,11 +701,19 @@ export function WoodItemSelectionStep({ onItemsChange, currentItems, config }: I
                                         <Button 
                                             className="bg-gradient-to-r from-primary to-primary-gradient hover:shadow-lg h-8 w-8 rounded-lg shadow-sm text-white shrink-0 p-0"
                                             onClick={addItemManual}
+                                            disabled={Boolean(currentItemValidationError)}
+                                            aria-label="Adicionar item ao orçamento"
                                         >
                                             <Plus className="h-5 w-5" />
                                         </Button>
                                      </div>
                                 </div>
+
+                                {currentItemValidationError && (
+                                  <p className="px-3 pb-2 text-xs font-medium text-destructive" role="alert">
+                                    {currentItemValidationError}
+                                  </p>
+                                )}
 
                             {/* Staging Details (SKU, Prices, etc) */}
                             <div className={cn(

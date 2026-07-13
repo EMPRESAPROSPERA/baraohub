@@ -60,3 +60,27 @@ export function isSellableCatalogProduct(product: CatalogLike): boolean {
 
   return hasCategory;
 }
+
+interface CatalogVisibilityOptions {
+  onlyOperational?: boolean;
+  onlySellable?: boolean;
+}
+
+export function filterAndPaginateCatalogProducts<T extends CatalogLike>(
+  products: T[],
+  filters: CatalogVisibilityOptions,
+  page: number,
+  pageSize: number,
+): { items: T[]; count: number } {
+  const visibleProducts = filters.onlySellable
+    ? products.filter(isSellableCatalogProduct)
+    : filters.onlyOperational
+      ? products.filter(isOperationalCatalogProduct)
+      : products;
+  const from = Math.max(0, (page - 1) * pageSize);
+
+  return {
+    items: visibleProducts.slice(from, from + pageSize),
+    count: visibleProducts.length,
+  };
+}

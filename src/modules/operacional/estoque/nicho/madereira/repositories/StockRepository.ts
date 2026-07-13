@@ -2,9 +2,11 @@ import { HAS_BACKEND, api } from "@/services/api";
 import { supabase } from "@/integrations/supabase/client";
 import { CATALOG_VIRTUAL_FIELDS } from "@/modules/operacional/catalogo/comum/constants/virtualFields";
 import {
-  isOperationalCatalogProduct,
-  isSellableCatalogProduct,
+  filterAndPaginateCatalogProducts,
 } from "@/modules/operacional/catalogo/nicho/madereira/utils/productOperationalGuards";
+
+const CATALOG_VISIBILITY_SCAN_LIMIT = 1000;
+const CATALOG_HYDRATION_BATCH_SIZE = 100;
 
 export interface StockFilters {
   page?: number;
@@ -54,19 +56,24 @@ export class StockRepository {
     const ids = items.map((item) => String(item.id || '')).filter(Boolean);
     if (ids.length === 0) return items;
 
-    const { data, error } = await supabase
-      .schema('mod_stock')
-      .from('catalog_items')
-      .select('id,status,is_active,sale_price')
-      .eq('hub_company_id', companyId)
-      .in('id', ids);
+    const operationalRows: Record<string, unknown>[] = [];
+    for (let index = 0; index < ids.length; index += CATALOG_HYDRATION_BATCH_SIZE) {
+      const batchIds = ids.slice(index, index + CATALOG_HYDRATION_BATCH_SIZE);
+      const { data, error } = await supabase
+        .schema('mod_stock')
+        .from('catalog_items')
+        .select('id,status,is_active,sale_price')
+        .eq('hub_company_id', companyId)
+        .in('id', batchIds);
 
-    if (error) {
-      console.warn('[StockRepository] Falha ao hidratar status operacional do catálogo:', error.message);
-      return items;
+      if (error) {
+        console.warn('[StockRepository] Falha ao hidratar status operacional do catálogo:', error.message);
+        continue;
+      }
+      operationalRows.push(...((data || []) as Record<string, unknown>[]));
     }
 
-    const byId = new Map((data || []).map((row: Record<string, unknown>) => [String(row.id), row]));
+    const byId = new Map(operationalRows.map((row) => [String(row.id), row]));
     return items.map((item) => ({
       ...item,
       ...(byId.get(String(item.id)) || {}),
@@ -99,19 +106,20 @@ export class StockRepository {
     const page = filters.page || 1;
     const pageSize = filters.pageSize || 50;
     const from = (page - 1) * pageSize;
-    query = query.range(from, from + pageSize - 1).order('name');
+    const usesOperationalVisibility = filters.onlySellable || filters.onlyOperational;
+    query = usesOperationalVisibility
+      ? query.range(0, CATALOG_VISIBILITY_SCAN_LIMIT - 1).order('name')
+      : query.range(from, from + pageSize - 1).order('name');
 
     const { data, error, count } = await query;
     if (error) throw error;
 
     let items = await this.hydrateCatalogOperationalFields(companyId, (data || []) as Record<string, unknown>[]);
-    if (filters.onlySellable) {
-      items = items.filter(isSellableCatalogProduct);
-    } else if (filters.onlyOperational) {
-      items = items.filter(isOperationalCatalogProduct);
+    if (usesOperationalVisibility) {
+      return filterAndPaginateCatalogProducts(items, filters, page, pageSize);
     }
 
-    return { items, count: filters.onlySellable || filters.onlyOperational ? items.length : count || 0 };
+    return { items, count: count || 0 };
   }
 
   async getDashboardStats(companyId: string) {
