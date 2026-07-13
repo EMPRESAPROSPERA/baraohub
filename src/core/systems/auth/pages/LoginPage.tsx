@@ -23,29 +23,25 @@ const Login = () => {
     signIn,
     signUp,
     user,
-    loading
+    loading,
+    isAuthorized,
+    companyReady
   } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const from = location.state?.from?.pathname || "/";
   useEffect(() => {
-    if (user) {
+    if (user && isAuthorized && companyReady) {
       navigate(from, {
         replace: true
       });
     }
-  }, [user, navigate, from]);
+  }, [user, isAuthorized, companyReady, navigate, from]);
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!loginEmail || !loginPassword) return;
-    const {
-      error
-    } = await signIn(loginEmail, loginPassword);
-    if (!error) {
-      navigate(from, {
-        replace: true
-      });
-    }
+    await signIn(loginEmail, loginPassword);
+    // A navegação é feita pelo useEffect somente depois de Auth + empresa estarem prontos.
   };
   const handleSignup = async (e: React.FormEvent) => {
     e.preventDefault();

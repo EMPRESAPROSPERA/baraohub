@@ -14,7 +14,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { TABLES } from "@/core/utils/supabase-tables";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
-import { AlertCircle, Archive, ArrowLeft, Building2, CheckCircle, Clock, Edit, Mail, Plus, Trash2, UserCheck, Users } from "lucide-react";
+import { AlertCircle, Archive, ArrowLeft, Building2, CheckCircle, Clock, Edit, Lock, Plus, Trash2, UserCheck, Users } from "lucide-react";
 import { TalentPool } from "@/modules/gestao/rh/nicho/madereira/components/TalentPool";
 import { InterviewManager } from "@/modules/gestao/rh/nicho/madereira/components/InterviewManager";
 import { SelectionProcess } from "@/modules/gestao/rh/nicho/madereira/components/SelectionProcess";
@@ -88,7 +88,26 @@ const RH = () => {
         .order('name');
 
       if (error) throw error;
-      return data;
+
+      const userIds = [...new Set((data || []).map(employee => employee.user_id).filter(Boolean))];
+      if (userIds.length === 0) return data || [];
+
+      const { data: profiles, error: profilesError } = await supabase
+        .from('vw_core_profiles')
+        .select('user_id, status, is_active, role')
+        .in('user_id', userIds);
+
+      if (profilesError) throw profilesError;
+
+      return (data || []).map(employee => {
+        const profile = profiles?.find(p => p.user_id === employee.user_id);
+        return {
+          ...employee,
+          profile_status: profile?.status || null,
+          profile_is_active: profile?.is_active ?? null,
+          profile_role: profile?.role || null,
+        };
+      });
     },
     enabled: !!companyScope.data.companyId
   });
@@ -203,6 +222,38 @@ const RH = () => {
       deleteEmployeeMutation.mutate(employeeId);
     }
   };
+
+  const accessMutation = useMutation({
+    mutationFn: async ({ userId, action }: { userId: string; action: 'approve_user' | 'reject_user' }) => {
+      const { data, error } = await supabase.functions.invoke('user-management', {
+        body: {
+          action,
+          userId,
+          profileData: action === 'reject_user'
+            ? { rejection_reason: 'Acesso bloqueado localmente pelo RH/Admin' }
+            : undefined,
+        },
+      });
+
+      if (error) throw error;
+      if (!data?.success) throw new Error(data?.error || 'Falha ao atualizar acesso');
+      return data;
+    },
+    onSuccess: (_, variables) => {
+      toast({
+        title: variables.action === 'approve_user' ? 'Acesso liberado' : 'Acesso bloqueado',
+        description: 'A alteração foi aplicada localmente no sistema.',
+      });
+      queryClient.invalidateQueries({ queryKey: ['mod_rh_funcionarios', companyScope.data.companyId] });
+    },
+    onError: (error) => {
+      toast({
+        title: 'Erro ao atualizar acesso',
+        description: error.message,
+        variant: 'destructive',
+      });
+    },
+  });
 
   // Fetch time tracking records  
   const { data: timeRecords, isLoading } = useQuery<TimeRecordWithProfile[]>({
@@ -664,8 +715,11 @@ const RH = () => {
                             <CardTitle className="flex items-center gap-2">
                               {employee.name}
                               {employee.user_id && (
-                                <Badge variant="outline" className="text-xs">
-                                  Acesso ao Sistema
+                                <Badge
+                                  variant={employee.profile_status === 'approved' ? 'outline' : 'secondary'}
+                                  className="text-xs"
+                                >
+                                  {employee.profile_status === 'approved' ? 'Acesso ao Sistema' : 'Acesso Bloqueado'}
                                 </Badge>
                               )}
                             </CardTitle>
@@ -724,45 +778,34 @@ const RH = () => {
                             <Trash2 className="h-4 w-4 mr-2" />
                             Excluir
                           </Button>
+                          {employee.user_id && (
+                            employee.profile_status === 'approved' ? (
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                disabled={accessMutation.isPending}
+                                onClick={() => accessMutation.mutate({ userId: employee.user_id, action: 'reject_user' })}
+                              >
+                                <Lock className="h-4 w-4 mr-2" />
+                                Bloquear Acesso
+                              </Button>
+                            ) : (
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                disabled={accessMutation.isPending}
+                                onClick={() => accessMutation.mutate({ userId: employee.user_id, action: 'approve_user' })}
+                              >
+                                <UserCheck className="h-4 w-4 mr-2" />
+                                Liberar Acesso
+                              </Button>
+                            )
+                          )}
                         </div>
-                        <div className="mt-3 pt-3 border-t">
-                          <Button
-                            variant="default"
-                            size="sm"
-                            className="w-full"
-                            disabled={!employee.user_id || !employee.email}
-                            onClick={async () => {
-                              try {
-                                const { data, error } = await supabase.functions.invoke('resend-employee-credentials', {
-                                  body: {
-                                    employeeId: employee.id,
-                                    userId: employee.user_id,
-                                    email: employee.email,
-                                    companyId: companyScope.data.companyId,
-                                  },
-                                });
-
-                                if (error) throw error;
-                                if (!data?.success) throw new Error(data?.error || 'Falha ao reenviar');
-
-                                toast({
-                                  title: "Credenciais reenviadas",
-                                  description: "Email enviado com sucesso.",
-                                });
-                              } catch (error: unknown) {
-                                toast({
-                                  title: "Erro ao reenviar",
-                                  description: error.message,
-                                  variant: "destructive",
-                                });
-                              }
-                            }}
-                          >
-                            <Mail className="h-4 w-4 mr-2" />
-                            {employee.user_id && employee.email
-                              ? 'Reenviar Credenciais de Acesso'
-                              : 'Sem Acesso ao Sistema'}
-                          </Button>
+                        <div className="mt-3 pt-3 border-t text-xs text-muted-foreground">
+                          {employee.user_id && employee.email
+                            ? 'Acesso local: use Liberar/Bloquear. A senha é definida no cadastro do funcionário.'
+                            : 'Sem acesso ao sistema: cadastre um e-mail e senha temporária para liberar login.'}
                         </div>
                       </CardContent>
                     </Card>

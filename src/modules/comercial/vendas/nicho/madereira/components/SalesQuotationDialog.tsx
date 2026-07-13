@@ -21,7 +21,7 @@ import {
 const WOOD_ALLOWED_STATUSES = new Set(['draft', 'sent', 'cancelled', 'rejected']);
 const UNSAFE_LEGACY_QUOTE_MESSAGE =
   'Este orçamento foi criado em uma versão anterior e não possui dados operacionais suficientes para edição segura. Revise ou recrie o orçamento antes de continuar.';
-type QuoteUpdatePayload = Partial<Quotation> & { items?: unknown[] };
+type QuoteUpdatePayload = Partial<Quotation> & { items?: unknown[]; amount_net?: number };
 
 interface SalesQuotationDialogProps {
   open: boolean;
@@ -182,8 +182,13 @@ export function SalesQuotationDialog(props: SalesQuotationDialogProps) {
 
         // 2. Prepare Payload (Sanitize)
         // ⚠️ IMPORTANT: UPDATE endpoint has different field requirements than CREATE
-        const discount = quoteData.payment?.discount || 0;
-        const total = (quoteData.items || []).reduce((acc: number, item: unknown) => acc + (item.total || 0), 0) - discount;
+        const discount = Number(quoteData.payment?.discount || 0);
+        const subtotal = (quoteData.items || []).reduce((acc: number, item: unknown) => {
+          const it = item as Record<string, unknown>;
+          return acc + Number(it.total ?? it.total_price ?? 0);
+        }, 0);
+        const netTotal = Math.max(subtotal - discount, 0.01);
+        const commercialTotal = isMoveis ? netTotal : Math.max(subtotal, 0.01);
 
         // Resolve current user for salesperson tracking
         const { data: { user } } = await supabase.auth.getUser();
@@ -192,12 +197,15 @@ export function SalesQuotationDialog(props: SalesQuotationDialogProps) {
              customer_id: quoteData.customer?.id || reservedQuote?.customer_id || null,
              customer_name: quoteData.customer?.name || null,
              customer_phone: quoteData.customer?.phone || null,
-             total: Math.max(total, 0.01), // Ensure minimum positive value
+             // Móveis usa amount_total como valor comercial final. Madeiras preserva
+             // amount_total bruto e amount_net líquido para compatibilidade do fluxo atual.
+             total: commercialTotal,
              // Prioritize the human-readable label for the PDF, fallback to terms ID if legacy
              payment_terms: quoteData.payment?.terms_label || quoteData.payment?.terms || null,
              salesperson_id: user?.id || null,
              // Status transitions are: draft → sent, draft → cancelled
              notes: quoteData.payment?.notes || null,
+             amount_net: netTotal,
         };
 
         if (quoteData.status) {
@@ -296,7 +304,21 @@ export function SalesQuotationDialog(props: SalesQuotationDialogProps) {
     }
 
     try {
-      const items = props.quotationToEdit.quote_items?.map((i: unknown) => {
+      const quote = props.quotationToEdit as Record<string, unknown>;
+      const customerSource = ((quote.clientes || quote.customer || {}) as Record<string, unknown>);
+      const customer = {
+        ...customerSource,
+        id: quote.customer_id || customerSource.id,
+        name: customerSource.name || quote.customer_name,
+        phone: customerSource.phone || quote.customer_phone,
+        email: customerSource.email || quote.customer_email,
+        address: customerSource.address || quote.customer_address,
+        document: customerSource.document || quote.customer_document,
+        category: customerSource.category,
+      };
+
+      const quoteItems = Array.isArray(quote.quote_items) ? quote.quote_items : [];
+      const items = quoteItems.map((i: unknown) => {
         const it = i as Record<string, unknown>;
         // Parse description JSON to recover persisted metadata
         let parsed: Record<string, unknown> = {};
@@ -335,18 +357,19 @@ export function SalesQuotationDialog(props: SalesQuotationDialogProps) {
 
       return {
         data: {
-          customer: { ...props.quotationToEdit.clientes, id: props.quotationToEdit.customer_id },
+          customer,
           items,
           payment: {
-            terms: props.quotationToEdit.payment_terms,
-            method: props.quotationToEdit.payment_method_id,
-            notes: props.quotationToEdit.notes,
-            discount: props.quotationToEdit.discount_amount || 0,
+            terms: quote.payment_rule_id || quote.payment_terms,
+            terms_label: quote.payment_terms,
+            method: quote.payment_method_id,
+            notes: quote.notes,
+            discount: quote.discount_amount || quote.amount_discount || 0,
           },
           hub_company_id: props.userCompany,
-          budget_number: props.quotationToEdit.quote_number || '---',
-          valid_date: props.quotationToEdit.valid_until ? new Date(props.quotationToEdit.valid_until).toLocaleDateString('pt-BR') : '',
-          delivery_date: props.quotationToEdit.delivery_forecast ? new Date(props.quotationToEdit.delivery_forecast).toLocaleDateString('pt-BR') : '',
+          budget_number: quote.quote_number || quote.number || '---',
+          valid_date: quote.valid_until ? new Date(quote.valid_until as string).toLocaleDateString('pt-BR') : '',
+          delivery_date: quote.delivery_forecast ? new Date(quote.delivery_forecast as string).toLocaleDateString('pt-BR') : '',
         },
         error: null,
       };
