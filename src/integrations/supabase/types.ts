@@ -9144,6 +9144,10 @@ export type Database = {
         Args: { p_quote_id: string }
         Returns: Json
       }
+      finalize_moveis_quote: {
+        Args: { p_order_number?: string; p_quote_id: string }
+        Returns: Json
+      }
       create_quote_with_items: {
         Args: {
           p_company_id: string

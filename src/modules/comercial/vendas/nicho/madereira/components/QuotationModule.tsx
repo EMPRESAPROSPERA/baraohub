@@ -565,16 +565,33 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", statusF
 
   const { approveQuoteWithFinancialIntegration } = useFinancialIntegration();
 
+  const assertMoveisRpcSuccess = (
+    data: unknown,
+    error: unknown,
+    fallbackMessage: string,
+  ) => {
+    if (error) throw error;
+    const result = data as { success?: boolean; error?: string } | null;
+    if (!result || result.success !== true) {
+      throw new Error(result?.error || fallbackMessage);
+    }
+  };
+
   const updateQuotationStatusMutation = useMutation({
     mutationFn: async ({ quoteId, status }: { quoteId: string; status: string }) => {
-      await SalesRepository.update(quoteId, { status }, userCompany || undefined);
-
       if (status === 'won' && userCompany) {
         // Móveis tem RPC própria e idempotente para financeiro.
         // Evita criar lançamento genérico paralelo com outro source_ref.
         if (isMoveis) {
-          await supabase.rpc('create_moveis_finance_from_quote', { p_quote_id: quoteId });
-          await supabase.rpc('create_moveis_installments_from_quote', { p_quote_id: quoteId });
+          const finalizeResponse = await supabase.rpc('finalize_moveis_quote', {
+            p_quote_id: quoteId,
+          });
+          assertMoveisRpcSuccess(
+            finalizeResponse.data,
+            finalizeResponse.error,
+            'Falha ao finalizar pedido de Móveis',
+          );
+          return quoteId;
         } else {
           const quote = mappedSales.find(q => q.id === quoteId);
           if (quote) {
@@ -583,17 +600,19 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", statusF
               Number(quote.total) ||
               0;
 
-          await approveQuoteWithFinancialIntegration.mutateAsync({
-            quoteId,
-            amount,
-            customerName: quote.customer_name || 'Cliente não identificado',
-            companyId: userCompany,
-            customerId: quote.customer_id,
-            quoteItems: quote.quote_items
-          });
+            await approveQuoteWithFinancialIntegration.mutateAsync({
+              quoteId,
+              amount,
+              customerName: quote.customer_name || 'Cliente não identificado',
+              companyId: userCompany,
+              customerId: quote.customer_id,
+              quoteItems: quote.quote_items
+            });
           }
         }
       }
+
+      await SalesRepository.update(quoteId, { status }, userCompany || undefined);
       return quoteId;
     },
     onSuccess: (_, variables) => {
@@ -601,8 +620,16 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", statusF
       queryClient.invalidateQueries({ queryKey: ['quotes'] });
       queryClient.invalidateQueries({ queryKey: ['sales'] });
       if (variables.status === 'won') {
-        createProductionOrderMutation.mutate(variables.quoteId);
-        toast({ title: "✅ Orçamento marcado como GANHO!", description: "Gerando Ordem de Serviço automaticamente...", duration: 6000 });
+        if (!isMoveis) {
+          createProductionOrderMutation.mutate(variables.quoteId);
+        }
+        toast({
+          title: "✅ Orçamento marcado como GANHO!",
+          description: isMoveis
+            ? "Financeiro, parcelas e Ordem de Serviço sincronizados."
+            : "Gerando Ordem de Serviço automaticamente...",
+          duration: 6000,
+        });
       } else {
         toast({ title: "Status atualizado", description: "O status do orçamento foi atualizado com sucesso" });
       }
@@ -651,6 +678,25 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", statusF
       const seq = quoteId.slice(0, 4).toUpperCase();
       const orderNumber = `PED-${year}-${seq}`;
 
+      if (isMoveis) {
+        const finalizeResponse = await supabase.rpc('finalize_moveis_quote', {
+          p_quote_id: quoteId,
+          p_order_number: orderNumber,
+        });
+        assertMoveisRpcSuccess(
+          finalizeResponse.data,
+          finalizeResponse.error,
+          'Falha ao finalizar pedido de Móveis',
+        );
+
+        const finalizeResult = finalizeResponse.data as { order_id?: string };
+        return {
+          orderNumber,
+          orderId: finalizeResult.order_id || null,
+          osCount: 1,
+        };
+      }
+
       // Update quote: status → won, set order_number and converted_at
       await SalesRepository.update(quoteId, {
         status: 'won',
@@ -658,37 +704,18 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", statusF
         converted_at: new Date().toISOString()
       }, userCompany);
 
-      // MOVEIS usa RPC v2 (1 OS única + order_items, sem etapas automáticas);
-      // Madeiras mantém RPC original (1 OS por item).
-      const rpcName = isMoveis
-        ? 'generate_production_order_v2_from_quote'
-        : 'generate_production_orders_from_quote';
+      // Madeiras mantém a RPC original (1 OS por item).
       const { data: rpcResult, error: rpcError } = await supabase.rpc(
-        rpcName,
+        'generate_production_orders_from_quote',
         { p_quote_id: quoteId }
       );
 
       if (rpcError) throw rpcError;
 
-      if (isMoveis) {
-        const { data: financeResult, error: financeError } = await supabase.rpc('create_moveis_finance_from_quote', {
-          p_quote_id: quoteId,
-        });
-        if (financeError) throw financeError;
-        if ((financeResult as { success?: boolean; error?: string } | null)?.success === false) {
-          throw new Error((financeResult as { error?: string }).error || 'Falha ao sincronizar financeiro');
-        }
-
-        const { error: installmentError } = await supabase.rpc('create_moveis_installments_from_quote', {
-          p_quote_id: quoteId,
-        });
-        if (installmentError) throw installmentError;
-      }
-
       return {
         orderNumber,
-        orderId: isMoveis ? (rpcResult as string) : null,
-        osCount: !isMoveis ? ((rpcResult as number) || 0) : 1,
+        orderId: null,
+        osCount: (rpcResult as number) || 0,
       };
     },
     onSuccess: ({ orderNumber, orderId, osCount }) => {
@@ -1033,10 +1060,11 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", statusF
     switch (status) {
       case 'draft': return <Badge variant="secondary" className="bg-stone-100 text-stone-600 border-stone-200">Rascunho</Badge>;
       case 'sent': return <Badge className="bg-primary/50 text-white hover:bg-primary">Solicitação</Badge>;
-      case 'approved':
-      case 'won': return <Badge className="bg-emerald-500 text-white hover:bg-emerald-600">Aprovado</Badge>;
-      case 'rejected':
-      case 'lost': return <Badge variant="destructive">Rejeitado</Badge>;
+      case 'approved': return <Badge className="bg-emerald-500 text-white hover:bg-emerald-600">Aprovado</Badge>;
+      case 'won': return <Badge className="bg-blue-600 text-white hover:bg-blue-700">Pedido</Badge>;
+      case 'lost': return <Badge variant="destructive">Perdido</Badge>;
+      case 'rejected': return <Badge variant="destructive">Rejeitado</Badge>;
+      case 'cancelled': return <Badge variant="secondary">Cancelado</Badge>;
       default: return <Badge variant="outline">{status}</Badge>;
     }
   };

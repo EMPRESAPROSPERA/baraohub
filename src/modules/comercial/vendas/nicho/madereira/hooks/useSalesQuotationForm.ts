@@ -602,7 +602,7 @@ export function useSalesQuotationForm({ userCompany, quotationToEdit, open, onOp
             delivery_forecast: quotationForm.delivery_forecast || undefined,
             notes: quotationForm.notes,
             discount_amount: discountTotal,
-            total: grossTotal,
+            total: isMoveis ? netTotal : grossTotal,
             amount_net: netTotal,
             status: 'draft',
             quote_type: companyScopeData?.companyCode?.toUpperCase() === "MOVEIS" ? 'furniture' : 'wood',

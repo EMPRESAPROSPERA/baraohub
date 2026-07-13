@@ -120,7 +120,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           if (typeof window !== 'undefined' && window.location.pathname !== '/reset-password') {
             window.location.replace('/reset-password?forced=1');
           }
-          return false;
+          return 'password_change_required';
         }
       } catch (mcpErr) {
         console.warn('[AUTH] must_change_password check failed (continuing):', mcpErr);
@@ -195,17 +195,26 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         resolved = formattedCompanies.find(c => c.is_default) || formattedCompanies[0];
       }
 
-      if (resolved) {
-        console.log('[AUTH] Context resolved to:', resolved.core_companies?.trade_name);
-        setCurrentCompany(resolved);
-        localStorage.setItem('currentCompanyId', resolved.company_id);
-        if (resolved.core_companies?.code) {
-          localStorage.setItem('currentCompanyCode', resolved.core_companies.code);
-          document.documentElement.setAttribute('data-company', resolved.core_companies.code);
-        }
-        notifyCompanyChange(resolved.company_id, resolved.core_companies?.code);
-        setCompanyReady(true);
+      if (!resolved) {
+        console.error('[AUTH] No accessible company could be resolved for the authenticated user');
+        setCurrentCompany(null);
+        setCompanyReady(false);
+        localStorage.removeItem('currentCompanyId');
+        localStorage.removeItem('currentCompanyCode');
+        document.documentElement.removeAttribute('data-company');
+        if (!isBackground) setLoading(false);
+        return false;
       }
+
+      console.log('[AUTH] Context resolved to:', resolved.core_companies?.trade_name);
+      setCurrentCompany(resolved);
+      localStorage.setItem('currentCompanyId', resolved.company_id);
+      if (resolved.core_companies?.code) {
+        localStorage.setItem('currentCompanyCode', resolved.core_companies.code);
+        document.documentElement.setAttribute('data-company', resolved.core_companies.code);
+      }
+      notifyCompanyChange(resolved.company_id, resolved.core_companies?.code);
+      setCompanyReady(true);
 
       setLoading(false);
       return true;
@@ -330,8 +339,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (signedInUser) {
       lastCheckedUserRef.current = signedInUser.id;
       try {
-        const accessGranted = await validateAccess(signedInUser.id);
-        if (!accessGranted) {
+        const accessResult = await validateAccess(signedInUser.id);
+        if (accessResult === 'password_change_required') {
+          return result;
+        }
+        if (!accessResult) {
           const accessError = new Error('Usuário autenticado, mas sem acesso aprovado para a empresa selecionada.');
           toast({
             title: "Acesso não liberado",

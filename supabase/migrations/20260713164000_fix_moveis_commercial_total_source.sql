@@ -25,6 +25,18 @@ begin
     raise exception 'Esta RPC é exclusiva da Barão dos Móveis';
   end if;
 
+  if auth.uid() is null or not (
+    public.get_current_user_role() = 'superadmin'
+    or exists (
+      select 1
+      from core.core_user_companies user_company
+      where user_company.user_id = auth.uid()
+        and user_company.company_id = v_quote.hub_company_id
+    )
+  ) then
+    raise exception 'Acesso negado ao orçamento desta empresa';
+  end if;
+
   v_total := round(greatest(coalesce(v_quote.amount_total, v_quote.amount_net, 0), 0), 2);
 
   if v_total <= 0 then
@@ -84,6 +96,87 @@ exception when others then
 end;
 $function$;
 
+-- Finalização transacional do pedido de Móveis. Financeiro, OS e parcelas
+-- são confirmados juntos; qualquer falha reverte todas as etapas.
+create or replace function public.finalize_moveis_quote(
+  p_quote_id uuid,
+  p_order_number text default null
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path to 'public', 'mod_crm', 'mod_finance', 'mod_production'
+as $function$
+declare
+  v_quote record;
+  v_finance_result jsonb;
+  v_installment_result jsonb;
+  v_order_id uuid;
+begin
+  select * into v_quote
+  from mod_crm.mod_crm_quotes
+  where id = p_quote_id;
+
+  if not found then
+    raise exception 'Orçamento não encontrado';
+  end if;
+
+  if v_quote.hub_company_id <> 'f7e8d9c0-1234-5678-9abc-def012345678'::uuid then
+    raise exception 'Esta RPC é exclusiva da Barão dos Móveis';
+  end if;
+
+  if auth.uid() is null or not (
+    public.get_current_user_role() = 'superadmin'
+    or exists (
+      select 1
+      from core.core_user_companies user_company
+      where user_company.user_id = auth.uid()
+        and user_company.company_id = v_quote.hub_company_id
+    )
+  ) then
+    raise exception 'Acesso negado ao orçamento desta empresa';
+  end if;
+
+  v_finance_result := public.create_moveis_finance_from_quote(p_quote_id);
+  if not coalesce((v_finance_result->>'success')::boolean, false) then
+    raise exception 'Falha ao sincronizar financeiro: %',
+      coalesce(v_finance_result->>'error', 'erro desconhecido');
+  end if;
+
+  update mod_crm.mod_crm_quotes
+  set status = 'won',
+      order_number = coalesce(p_order_number, order_number),
+      converted_at = coalesce(converted_at, now()),
+      updated_at = now()
+  where id = p_quote_id;
+
+  select id into v_order_id
+  from mod_production.orders
+  where crm_quote_id = p_quote_id
+  limit 1;
+
+  if v_order_id is null then
+    v_order_id := public.generate_production_order_v2_from_quote(p_quote_id);
+  end if;
+
+  v_installment_result := public.create_moveis_installments_from_quote(p_quote_id);
+  if not coalesce((v_installment_result->>'success')::boolean, false) then
+    raise exception 'Falha ao sincronizar parcelas: %',
+      coalesce(v_installment_result->>'error', 'erro desconhecido');
+  end if;
+
+  return jsonb_build_object(
+    'success', true,
+    'order_id', v_order_id,
+    'order_number', coalesce(p_order_number, v_quote.order_number),
+    'finance', v_finance_result,
+    'installments', v_installment_result
+  );
+end;
+$function$;
+
+grant execute on function public.finalize_moveis_quote(uuid, text) to authenticated;
+
 create or replace function public.create_moveis_installments_from_quote(p_quote_id uuid)
 returns jsonb
 language plpgsql
@@ -120,6 +213,18 @@ begin
 
   if v_quote.hub_company_id <> v_company_id then
     raise exception 'Esta RPC é exclusiva da Barão dos Móveis';
+  end if;
+
+  if auth.uid() is null or not (
+    public.get_current_user_role() = 'superadmin'
+    or exists (
+      select 1
+      from core.core_user_companies user_company
+      where user_company.user_id = auth.uid()
+        and user_company.company_id = v_quote.hub_company_id
+    )
+  ) then
+    raise exception 'Acesso negado ao orçamento desta empresa';
   end if;
 
   v_total := round(greatest(coalesce(v_quote.amount_total, v_quote.amount_net, 0), 0), 2);

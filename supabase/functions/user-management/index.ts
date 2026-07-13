@@ -307,6 +307,29 @@ serve(async (req) => {
             });
           }
           createdUserId = existing.user_id;
+
+          const targetCompanyIds = await loadCompanyIdsByUserId(
+            supabase,
+            createdUserId,
+          );
+          if (!canAccessAllTargetCompanies(caller, targetCompanyIds)) {
+            return json(403, { success: false, error: "Forbidden" });
+          }
+
+          if (password) {
+            const { error: passwordError } =
+              await supabase.auth.admin.updateUserById(createdUserId, {
+                password,
+                email_confirm: true,
+              });
+            if (passwordError) {
+              console.error("[user-management] update existing password:", passwordError);
+              return json(500, {
+                success: false,
+                error: `Falha ao definir senha local: ${passwordError.message}`,
+              });
+            }
+          }
         } else {
           createdUserId = created?.user?.id ?? null;
         }

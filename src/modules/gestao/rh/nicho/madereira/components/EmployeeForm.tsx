@@ -264,7 +264,8 @@ export const EmployeeForm = ({ employee, currentCompanyId, onSuccess, onCancel }
                 <Label htmlFor="access_password">Senha temporária de acesso</Label>
                 <Input
                   id="access_password"
-                  type="text"
+                  type="password"
+                  autoComplete="new-password"
                   {...register("access_password")}
                   placeholder="Mínimo 8 caracteres"
                 />

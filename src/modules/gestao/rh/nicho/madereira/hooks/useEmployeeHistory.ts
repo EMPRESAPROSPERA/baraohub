@@ -49,7 +49,7 @@ export const useEmployeeHistory = (employeeId: string, companyId: string) => {
           .from(TABLES.RH_EMPLOYEE_HISTORY)
           .select('*')
           .eq('employee_id', employeeId)
-          .eq('hub_company_id', companyId)
+          .eq('company_id', companyId)
           .order('event_date', { ascending: false })
           .order('created_at', { ascending: false });
         if (error) throw error;
@@ -113,7 +113,7 @@ export const useAddEmployeeHistory = (employeeId: string, companyId: string) => 
           .insert({
             ...data,
             employee_id: employeeId,
-            hub_company_id: companyId,
+            company_id: companyId,
             created_by: user?.id || null,
           })
           .select()
@@ -139,7 +139,7 @@ export const useAddEmployeeHistory = (employeeId: string, companyId: string) => 
   });
 };
 
-export const useUpdateEmployeeHistory = (employeeId: string) => {
+export const useUpdateEmployeeHistory = (employeeId: string, companyId: string) => {
   const queryClient = useQueryClient();
 
   return useMutation({
@@ -149,6 +149,8 @@ export const useUpdateEmployeeHistory = (employeeId: string) => {
           .from(TABLES.RH_EMPLOYEE_HISTORY)
           .update(data)
           .eq('id', id)
+          .eq('employee_id', employeeId)
+          .eq('company_id', companyId)
           .select()
           .single();
         if (error) throw error;
@@ -171,7 +173,7 @@ export const useUpdateEmployeeHistory = (employeeId: string) => {
   });
 };
 
-export const useDeleteEmployeeHistory = (employeeId: string) => {
+export const useDeleteEmployeeHistory = (employeeId: string, companyId: string) => {
   const queryClient = useQueryClient();
 
   return useMutation({
@@ -180,7 +182,9 @@ export const useDeleteEmployeeHistory = (employeeId: string) => {
         const { error } = await supabase
           .from(TABLES.RH_EMPLOYEE_HISTORY)
           .delete()
-          .eq('id', id);
+          .eq('id', id)
+          .eq('employee_id', employeeId)
+          .eq('company_id', companyId);
         if (error) throw error;
         return;
       }
