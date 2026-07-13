@@ -8,7 +8,7 @@
  * não de dados — fora do escopo da migração API-First de dados).
  */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { api, HAS_BACKEND } from '@/services/api';
+import { HAS_BACKEND, api } from '@/services/api';
 import { supabase } from '@/integrations/supabase/client';
 import { TABLES } from '@/core/utils/supabase-tables';
 import { toast } from 'sonner';
