@@ -6,10 +6,22 @@ import { Loader2 } from 'lucide-react';
 
 interface ProtectedRouteProps {
   children: React.ReactNode;
+  allowedRoles?: string[];
 }
 
-export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children }) => {
-  const { user, isAuthorized, loading, companyReady, currentCompany } = useAuth();
+const AccessDenied = () => (
+  <div className="min-h-screen flex items-center justify-center bg-background p-6">
+    <div className="max-w-md rounded-lg border border-border bg-card p-6 text-center shadow-sm">
+      <h1 className="text-xl font-semibold text-foreground">Acesso negado</h1>
+      <p className="mt-2 text-sm text-muted-foreground">
+        Seu usuário não possui permissão para acessar esta área.
+      </p>
+    </div>
+  </div>
+);
+
+export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children, allowedRoles }) => {
+  const { user, isAuthorized, loading, companyReady, currentCompany, profile } = useAuth();
   const location = useLocation();
 
   // Aguardar contexto de empresa resolvido antes de qualquer decisão.
@@ -38,6 +50,20 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children }) => {
     else if (path.includes('madeiras')) redirectPath = '/auth/madeiras';
 
     return <Navigate to={redirectPath} state={{ from: location }} replace />;
+  }
+
+  if (allowedRoles?.length) {
+    const role = String(profile?.role || '').toLowerCase();
+    const allowed = allowedRoles.map((item) => item.toLowerCase());
+
+    if (!allowed.includes(role)) {
+      console.warn('[ProtectedRoute] Acesso negado por role', {
+        path: location.pathname,
+        role,
+        allowedRoles: allowed,
+      });
+      return <AccessDenied />;
+    }
   }
 
   return <>{children}</>;
