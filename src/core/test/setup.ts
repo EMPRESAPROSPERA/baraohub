@@ -3,7 +3,11 @@
  */
 
 import { vi } from 'vitest';
+import '@testing-library/jest-dom/vitest';
 import { createMockSupabaseClient } from '../../../packages/lib/utils/test-utils';
+
+// Compatibilidade temporária para testes legados escritos com a API global do Jest.
+Object.assign(globalThis, { jest: vi });
 
 // Mock Supabase client globally
 vi.mock('@lib/services/supabase-client', () => ({

@@ -11,10 +11,13 @@ import type { QuoteWithDetails, StatusBadgeConfig } from '../types/quotation.typ
  */
 export const getStatusBadge = (status: string): StatusBadgeConfig => {
   const statusMap: Record<string, StatusBadgeConfig> = {
-    pending: { label: 'Pendente', variant: 'secondary' },
-    approved: { label: 'Ganho', variant: 'default' },
+    pending: { label: 'Solicitação', variant: 'secondary' },
+    approved: { label: 'Aprovado', variant: 'default' },
     rejected: { label: 'Perdido', variant: 'destructive' },
-    sent: { label: 'Enviado', variant: 'outline' },
+    lost: { label: 'Perdido', variant: 'destructive' },
+    won: { label: 'Pedido', variant: 'default' },
+    cancelled: { label: 'Cancelado', variant: 'secondary' },
+    sent: { label: 'Solicitação', variant: 'outline' },
     encomendar: { label: 'Encomendar', variant: 'destructive' },
     draft: { label: 'Rascunho', variant: 'secondary' },
   };
@@ -70,10 +73,13 @@ export const formatQuotationNumber = (quote: QuoteWithDetails): string => {
 export const getStatusLabel = (status: string): string => {
   const statusLabels: Record<string, string> = {
     draft: 'Rascunho',
-    pending: 'Pendente',
-    approved: 'Ganho',
+    pending: 'Solicitação',
+    approved: 'Aprovado',
     rejected: 'Perdido',
-    sent: 'Enviado',
+    lost: 'Perdido',
+    won: 'Pedido',
+    cancelled: 'Cancelado',
+    sent: 'Solicitação',
     encomendar: 'Encomendar',
   };
   return statusLabels[status] || status;

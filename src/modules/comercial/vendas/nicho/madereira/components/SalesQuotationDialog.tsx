@@ -188,6 +188,7 @@ export function SalesQuotationDialog(props: SalesQuotationDialogProps) {
           return acc + Number(it.total ?? it.total_price ?? 0);
         }, 0);
         const netTotal = Math.max(subtotal - discount, 0.01);
+        const commercialTotal = isMoveis ? netTotal : Math.max(subtotal, 0.01);
 
         // Resolve current user for salesperson tracking
         const { data: { user } } = await supabase.auth.getUser();
@@ -196,8 +197,9 @@ export function SalesQuotationDialog(props: SalesQuotationDialogProps) {
              customer_id: quoteData.customer?.id || reservedQuote?.customer_id || null,
              customer_name: quoteData.customer?.name || null,
              customer_phone: quoteData.customer?.phone || null,
-             // amount_total stores the gross subtotal; amount_net stores subtotal - discount.
-             total: Math.max(subtotal, 0.01),
+             // Móveis usa amount_total como valor comercial final. Madeiras preserva
+             // amount_total bruto e amount_net líquido para compatibilidade do fluxo atual.
+             total: commercialTotal,
              // Prioritize the human-readable label for the PDF, fallback to terms ID if legacy
              payment_terms: quoteData.payment?.terms_label || quoteData.payment?.terms || null,
              salesperson_id: user?.id || null,

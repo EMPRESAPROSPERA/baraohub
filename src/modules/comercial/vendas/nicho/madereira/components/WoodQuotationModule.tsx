@@ -28,6 +28,7 @@ export interface WoodQuotationModuleProps {
   quotes?: QuoteWithDetails[];
   companyId?: string;
   searchTerm?: string;
+  statusFilter?: string;
   onEdit?: (quote: QuoteWithDetails) => void;
   isLoading?: boolean;
   onAdd?: () => void;
@@ -37,6 +38,7 @@ export function WoodQuotationModule({
   quotes: externalQuotes,
   companyId,
   searchTerm = '',
+  statusFilter = 'all',
   onEdit,
   isLoading: externalLoading,
   onAdd
@@ -242,6 +244,7 @@ export function WoodQuotationModule({
 
   // Filtered quotes
   const filteredQuotes = (quotes || []).filter(q => {
+    if (statusFilter !== 'all' && q.status !== statusFilter) return false;
     if (!searchTerm) return true;
     const term = searchTerm.toLowerCase();
     const quoteAny = q as Record<string, unknown>;

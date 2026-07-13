@@ -588,6 +588,10 @@ export function useSalesQuotationForm({ userCompany, quotationToEdit, open, onOp
             };
         });
 
+        const grossTotal = items.reduce((acc, item) => acc + item.total, 0);
+        const discountTotal = quotationForm.discount || 0;
+        const netTotal = Math.max(grossTotal - discountTotal, 0);
+
         await SalesRepository.update(quoteId, {
             customer_id: toUUID(quotationForm.customer_id) || undefined,
             customer_name: quotationForm.customer_name,
@@ -597,8 +601,9 @@ export function useSalesQuotationForm({ userCompany, quotationToEdit, open, onOp
             valid_until: quotationForm.valid_until || undefined,
             delivery_forecast: quotationForm.delivery_forecast || undefined,
             notes: quotationForm.notes,
-            discount_amount: quotationForm.discount || 0,
-            total: items.reduce((acc, item) => acc + item.total, 0),
+            discount_amount: discountTotal,
+            total: isMoveis ? netTotal : grossTotal,
+            amount_net: netTotal,
             status: 'draft',
             quote_type: companyScopeData?.companyCode?.toUpperCase() === "MOVEIS" ? 'furniture' : 'wood',
             quote_items: mappedItems as unknown

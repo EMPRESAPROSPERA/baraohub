@@ -65,7 +65,7 @@ export const EmployeeHistoryList = ({ employeeId, companyId }: EmployeeHistoryLi
   const [deleteId, setDeleteId] = useState<string | null>(null);
 
   const { data: history, isLoading } = useEmployeeHistory(employeeId, companyId);
-  const deleteMutation = useDeleteEmployeeHistory(employeeId);
+  const deleteMutation = useDeleteEmployeeHistory(employeeId, companyId);
 
   const handleDelete = async () => {
     if (deleteId) {

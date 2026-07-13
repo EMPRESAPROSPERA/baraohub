@@ -8,8 +8,9 @@
  * não de dados — fora do escopo da migração API-First de dados).
  */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { api } from '@/services/api';
+import { HAS_BACKEND, api } from '@/services/api';
 import { supabase } from '@/integrations/supabase/client';
+import { TABLES } from '@/core/utils/supabase-tables';
 import { toast } from 'sonner';
 import { useState } from 'react';
 
@@ -43,6 +44,18 @@ export const useEmployeeHistory = (employeeId: string, companyId: string) => {
   return useQuery({
     queryKey: ['employee-history', employeeId],
     queryFn: async () => {
+      if (!HAS_BACKEND) {
+        const { data, error } = await supabase
+          .from(TABLES.RH_EMPLOYEE_HISTORY)
+          .select('*')
+          .eq('employee_id', employeeId)
+          .eq('company_id', companyId)
+          .order('event_date', { ascending: false })
+          .order('created_at', { ascending: false });
+        if (error) throw error;
+        return (data || []) as EmployeeHistoryEntry[];
+      }
+
       const { data } = await api.get(`/rh/employees/${employeeId}/history`, {
         params: { companyId },
       });
@@ -93,6 +106,22 @@ export const useAddEmployeeHistory = (employeeId: string, companyId: string) => 
 
   return useMutation({
     mutationFn: async (data: EmployeeHistoryFormData) => {
+      if (!HAS_BACKEND) {
+        const { data: { user } } = await supabase.auth.getUser();
+        const { data: response, error } = await supabase
+          .from(TABLES.RH_EMPLOYEE_HISTORY)
+          .insert({
+            ...data,
+            employee_id: employeeId,
+            company_id: companyId,
+            created_by: user?.id || null,
+          })
+          .select()
+          .single();
+        if (error) throw error;
+        return response;
+      }
+
       const { data: response } = await api.post(
         `/rh/employees/${employeeId}/history`,
         data,
@@ -110,11 +139,24 @@ export const useAddEmployeeHistory = (employeeId: string, companyId: string) => 
   });
 };
 
-export const useUpdateEmployeeHistory = (employeeId: string) => {
+export const useUpdateEmployeeHistory = (employeeId: string, companyId: string) => {
   const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: async ({ id, data }: { id: string; data: Partial<EmployeeHistoryFormData> }) => {
+      if (!HAS_BACKEND) {
+        const { data: response, error } = await supabase
+          .from(TABLES.RH_EMPLOYEE_HISTORY)
+          .update(data)
+          .eq('id', id)
+          .eq('employee_id', employeeId)
+          .eq('company_id', companyId)
+          .select()
+          .single();
+        if (error) throw error;
+        return response;
+      }
+
       const { data: response } = await api.patch(
         `/rh/employees/${employeeId}/history/${id}`,
         data,
@@ -131,11 +173,22 @@ export const useUpdateEmployeeHistory = (employeeId: string) => {
   });
 };
 
-export const useDeleteEmployeeHistory = (employeeId: string) => {
+export const useDeleteEmployeeHistory = (employeeId: string, companyId: string) => {
   const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: async (id: string) => {
+      if (!HAS_BACKEND) {
+        const { error } = await supabase
+          .from(TABLES.RH_EMPLOYEE_HISTORY)
+          .delete()
+          .eq('id', id)
+          .eq('employee_id', employeeId)
+          .eq('company_id', companyId);
+        if (error) throw error;
+        return;
+      }
+
       await api.delete(`/rh/employees/${employeeId}/history/${id}`);
     },
     onSuccess: () => {
