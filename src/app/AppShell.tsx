@@ -61,6 +61,23 @@ const MadeirasCommercialRoute = ({ legacy }: { legacy: ReactNode }) => {
   return <Navigate to="/comercial/orcamentos" replace />;
 };
 
+const ADMIN_ROLES = ['superadmin', 'admin', 'admin_grupo'];
+const MANAGEMENT_ROLES = [
+  'superadmin',
+  'admin',
+  'admin_grupo',
+  'manager',
+  'gerente',
+  'gerente_geral',
+  'gerente_comercial',
+  'gerente_financeiro',
+  'gerente_rh',
+  'gerente_operacoes',
+  'gerente_logistica',
+  'gerente_producao',
+  'gerente_marketing',
+];
+
 export const AppShell = () => {
   // 🎯 Carregar rotas dinâmicas dos módulos
   const dynamicRoutes = useDynamicRoutes();
@@ -114,7 +131,7 @@ export const AppShell = () => {
           } />
 
           <Route path={ROUTES.MARKETING} element={
-            <ProtectedRoute>
+            <ProtectedRoute allowedRoles={MANAGEMENT_ROLES}>
               <ModularLayout>
                 <Pages.Marketing />
               </ModularLayout>
@@ -149,13 +166,13 @@ export const AppShell = () => {
 
           {/* CRM Configuracoes - Módulo isolado temporariamente */}
           <Route path={`${ROUTES.FINANCEIRO}/:tab?`} element={
-            <ProtectedRoute>
+            <ProtectedRoute allowedRoles={MANAGEMENT_ROLES}>
               <Pages.Financeiro />
             </ProtectedRoute>
           } />
 
           <Route path={ROUTES.PRODUCAO} element={
-            <ProtectedRoute>
+            <ProtectedRoute allowedRoles={MANAGEMENT_ROLES}>
               <Pages.Producao />
             </ProtectedRoute>
           } />
@@ -170,66 +187,66 @@ export const AppShell = () => {
             </ProtectedRoute>
           } />
           <Route path={ROUTES.FORNECEDORES} element={
-            <ProtectedRoute>
+            <ProtectedRoute allowedRoles={MANAGEMENT_ROLES}>
               <ModularLayout>
                 <Pages.Fornecedores />
               </ModularLayout>
             </ProtectedRoute>
           } />
           <Route path={ROUTES.RH} element={
-            <ProtectedRoute>
+            <ProtectedRoute allowedRoles={MANAGEMENT_ROLES}>
               <ModularLayout>
                 <Pages.RH />
               </ModularLayout>
             </ProtectedRoute>
           } />
           <Route path={ROUTES.LOGISTICA} element={
-            <ProtectedRoute>
+            <ProtectedRoute allowedRoles={MANAGEMENT_ROLES}>
               <ModularLayout>
                 <Pages.Logistica />
               </ModularLayout>
             </ProtectedRoute>
           } />
           <Route path={ROUTES.RELATORIOS} element={
-            <ProtectedRoute>
+            <ProtectedRoute allowedRoles={MANAGEMENT_ROLES}>
               <ModularLayout>
                 <Pages.Relatorios />
               </ModularLayout>
             </ProtectedRoute>
           } />
           <Route path="/gestao-interna" element={
-            <ProtectedRoute>
+            <ProtectedRoute allowedRoles={MANAGEMENT_ROLES}>
               <ModularLayout>
                 <Pages.GestaoInterna />
               </ModularLayout>
             </ProtectedRoute>
           } />
           <Route path={ROUTES.CONFIGURACOES} element={
-            <ProtectedRoute>
+            <ProtectedRoute allowedRoles={ADMIN_ROLES}>
               <Pages.Configuracoes />
             </ProtectedRoute>
           } />
           <Route path="/configuracoes/usuarios" element={
-            <ProtectedRoute>
+            <ProtectedRoute allowedRoles={ADMIN_ROLES}>
               <Pages.GlobalUsers />
             </ProtectedRoute>
           } />
           <Route path="/configuracoes/ia" element={
-            <ProtectedRoute>
+            <ProtectedRoute allowedRoles={ADMIN_ROLES}>
               <ModularLayout>
                 <Pages.AIManager />
               </ModularLayout>
             </ProtectedRoute>
           } />
           <Route path="/configuracoes/integracoes" element={
-            <ProtectedRoute>
+            <ProtectedRoute allowedRoles={ADMIN_ROLES}>
               <ModularLayout>
                 <Pages.DynamicSettingsPage />
               </ModularLayout>
             </ProtectedRoute>
           } />
           <Route path="/configuracoes/design" element={
-            <ProtectedRoute>
+            <ProtectedRoute allowedRoles={ADMIN_ROLES}>
               <ModularLayout className="theme-neutral">
                 <Pages.ThemeSettings />
               </ModularLayout>
