@@ -330,10 +330,25 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (signedInUser) {
       lastCheckedUserRef.current = signedInUser.id;
       try {
-        await validateAccess(signedInUser.id);
+        const accessGranted = await validateAccess(signedInUser.id);
+        if (!accessGranted) {
+          const accessError = new Error('Usuário autenticado, mas sem acesso aprovado para a empresa selecionada.');
+          toast({
+            title: "Acesso não liberado",
+            description: accessError.message,
+            variant: "destructive",
+          });
+          await supabase.auth.signOut();
+          setUser(null);
+          setSession(null);
+          setCompanyReady(false);
+          setLoading(false);
+          return { ...result, error: accessError };
+        }
       } catch (e) {
         console.error('[AUTH] signIn validateAccess error:', e);
         setLoading(false);
+        return { ...result, error: e };
       }
     }
     return result;

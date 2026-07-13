@@ -148,6 +148,7 @@ interface Quotation {
 interface QuotationModuleProps {
   quotes?: unknown[];
   searchTerm?: string;
+  statusFilter?: string;
   onAdd?: () => void;
   onEdit?: (quotation: unknown) => void;
   isLoading?: boolean;
@@ -318,7 +319,7 @@ const normalizeQuotation = (quotation: unknown): Quotation => {
     quote_items: rawItems.map((it) => normalizeQuoteItem(it, true)),
     subtotal: toSafeNumber(raw.subtotal ?? raw.amount_total ?? raw.total),
     discount: toSafeNumber(raw.discount ?? raw.discount_amount ?? raw.amount_discount),
-    total: toSafeNumber(raw.amount_net ?? raw.total ?? raw.amount_total ?? raw.total_amount),
+    total: toSafeNumber(raw.amount_total ?? raw.total ?? raw.amount_net ?? raw.total_amount),
     observations: (raw.observations as string | undefined) || (raw.notes as string | undefined) || '',
     notes: (raw.notes as string | undefined) || undefined,
     payment_terms: (raw.payment_terms as string | undefined) || '',
@@ -337,7 +338,7 @@ const shouldHydrateQuotation = (quotation: Quotation) => {
   return !quotation.quote_items?.length || !quotation.customer_email || !quotation.customer_address || !quotation.customer_document;
 };
 
-const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, onEdit, isLoading = false, viewMode = 'list' }: QuotationModuleProps) => {
+const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", statusFilter = 'all', onAdd, onEdit, isLoading = false, viewMode = 'list' }: QuotationModuleProps) => {
   console.log('[QuotationModule] 📋 Renderizando com orçamentos:', { 
     count: externalQuotes?.length, 
     isLoading 
@@ -353,7 +354,6 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
   const [quoteToHardDelete, setQuoteToHardDelete] = useState<unknown>(null);
   const [showPreview, setShowPreview] = useState(false);
   const [previewPdfUrl, setPreviewPdfUrl] = useState<string | null>(null);
-  const [statusFilter, setStatusFilter] = useState<string>('all');
   const [stockCheckResult, setStockCheckResult] = useState<StockCheckResult | null>(null);
   const [showInsufficientStockDialog, setShowInsufficientStockDialog] = useState(false);
   const [pendingApprovalQuoteId, setPendingApprovalQuoteId] = useState<string | null>(null);
@@ -465,8 +465,21 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
     if (statusFilter !== 'all') {
       filtered = filtered.filter(q => q.status === statusFilter);
     }
+    const term = searchTerm.trim().toLowerCase();
+    if (term) {
+      filtered = filtered.filter(q => [
+        q.customer_name,
+        q.customer_phone,
+        q.customer_email,
+        q.customer_document,
+        q.number,
+        q.id,
+      ]
+        .filter(Boolean)
+        .some((value) => String(value).toLowerCase().includes(term)));
+    }
     return filtered;
-  }, [mappedSales, statusFilter]);
+  }, [mappedSales, searchTerm, statusFilter]);
 
   // Source of truth for "Converter em Pedido" visibility on `won` quotes:
   // existence of a real linked production order (OS), not order_number.
@@ -1019,7 +1032,7 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", onAdd, 
   const getStatusBadge = (status: string) => {
     switch (status) {
       case 'draft': return <Badge variant="secondary" className="bg-stone-100 text-stone-600 border-stone-200">Rascunho</Badge>;
-      case 'sent': return <Badge className="bg-primary/50 text-white hover:bg-primary">Enviado</Badge>;
+      case 'sent': return <Badge className="bg-primary/50 text-white hover:bg-primary">Solicitação</Badge>;
       case 'approved':
       case 'won': return <Badge className="bg-emerald-500 text-white hover:bg-emerald-600">Aprovado</Badge>;
       case 'rejected':

@@ -247,7 +247,9 @@ export class SupabaseSalesFallback {
         customer_cidade: customer.city,
         customer_state: customer.state,
         status: p.status || 'draft',
-        total: p.amount_net ?? ((p.amount_total ?? p.total ?? 0) - (p.amount_discount ?? 0)),
+        total: p.quote_type === 'furniture'
+          ? (p.amount_total ?? p.amount_net ?? p.total ?? 0)
+          : (p.amount_net ?? p.amount_total ?? p.total ?? 0),
         amount_net: p.amount_net ?? ((p.amount_total ?? 0) - (p.amount_discount ?? 0)),
         gross_amount: p.amount_total,
         discount_amount: p.amount_discount,
@@ -301,7 +303,9 @@ export class SupabaseSalesFallback {
       customer_document: customer.document as string | undefined,
       customer_reference: customer.reference as string | undefined,
       status: p.status || 'draft',
-      total: p.amount_net ?? ((p.amount_total ?? p.total ?? 0) - (p.amount_discount ?? 0)),
+      total: p.quote_type === 'furniture'
+        ? (p.amount_total ?? p.amount_net ?? p.total ?? 0)
+        : (p.amount_net ?? p.amount_total ?? p.total ?? 0),
       amount_net: p.amount_net ?? ((p.amount_total ?? 0) - (p.amount_discount ?? 0)),
       gross_amount: p.amount_total,
       discount_amount: p.amount_discount,
@@ -320,14 +324,22 @@ export class SupabaseSalesFallback {
     const timestamp = Date.now().toString(36).toUpperCase();
     const quoteNumber = `ORC-${new Date().getFullYear()}-${timestamp}`;
 
+    const explicitAmountNet = (payload as Record<string, unknown>).amount_net;
+    const amountTotal = Number(payload.total || 0);
+    const amountDiscount = Number(payload.discount_amount || 0);
+
     const insertData: Record<string, unknown> = {
       hub_company_id: companyId,
       customer_id: payload.customer_id || null,
       quote_number: quoteNumber,
       status: payload.status || 'draft',
-      amount_total: payload.total || 0,
-      amount_discount: payload.discount_amount || 0,
-      amount_net: (payload.total || 0) - (payload.discount_amount || 0),
+      amount_total: amountTotal,
+      amount_discount: amountDiscount,
+      amount_net: explicitAmountNet !== undefined
+        ? Number(explicitAmountNet)
+        : payload.quote_type === 'furniture'
+          ? amountTotal
+          : amountTotal - amountDiscount,
       notes: payload.notes || null,
       payment_terms: payload.payment_terms || null,
       payment_method_id: payload.payment_method_id || null,
@@ -382,7 +394,9 @@ export class SupabaseSalesFallback {
       customer_id: payload.customer_id || '',
       customer_name: payload.customer_name || 'Cliente',
       status: data.status || 'draft',
-      total: data.amount_net ?? data.amount_total ?? 0,
+      total: data.quote_type === 'furniture'
+        ? (data.amount_total ?? data.amount_net ?? 0)
+        : (data.amount_net ?? data.amount_total ?? 0),
       quote_type: data.quote_type || 'furniture',
       created_at: data.created_at,
       quote_items: [],
@@ -401,13 +415,14 @@ export class SupabaseSalesFallback {
     if (payload.salesperson_id !== undefined) updateData.salesperson_end_user_id = payload.salesperson_id;
     if (payload.valid_until !== undefined) updateData.valid_until = payload.valid_until;
     if (payload.delivery_forecast !== undefined) updateData.delivery_forecast = payload.delivery_forecast;
-    if ((payload as Record<string, unknown>).amount_net !== undefined) updateData.amount_net = (payload as Record<string, unknown>).amount_net;
+    const hasExplicitAmountNet = (payload as Record<string, unknown>).amount_net !== undefined;
+    if (hasExplicitAmountNet) updateData.amount_net = (payload as Record<string, unknown>).amount_net;
 
     // Calculate amount_net if total and discount are provided
-    if (updateData.amount_total !== undefined || updateData.amount_discount !== undefined) {
+    if (!hasExplicitAmountNet && (updateData.amount_total !== undefined || updateData.amount_discount !== undefined)) {
       const total = (updateData.amount_total as number) ?? payload.total ?? 0;
       const discount = (updateData.amount_discount as number) ?? payload.discount_amount ?? 0;
-      updateData.amount_net = total - discount;
+      updateData.amount_net = payload.quote_type === 'furniture' ? total : total - discount;
     }
 
     updateData.updated_at = new Date().toISOString();
@@ -444,7 +459,9 @@ export class SupabaseSalesFallback {
       customer_id: data.customer_id,
       customer_name: payload.customer_name || '',
       status: data.status,
-      total: data.amount_net ?? data.amount_total ?? 0,
+      total: data.quote_type === 'furniture'
+        ? (data.amount_total ?? data.amount_net ?? 0)
+        : (data.amount_net ?? data.amount_total ?? 0),
       quote_type: data.quote_type || 'furniture',
       created_at: data.created_at,
       quote_items: [],

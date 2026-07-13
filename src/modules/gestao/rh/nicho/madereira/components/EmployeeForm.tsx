@@ -13,6 +13,7 @@ import { TABLES } from "@/core/utils/supabase-tables";
 interface EmployeeFormData {
   name: string;
   email?: string;
+  access_password?: string;
   cpf?: string;
   phone?: string;
   birth_date?: string;
@@ -27,6 +28,7 @@ interface EmployeeFormData {
 const defaultEmployeeFormValues: EmployeeFormData = {
   name: "",
   email: "",
+  access_password: "",
   cpf: "",
   phone: "",
   birth_date: "",
@@ -52,6 +54,7 @@ const toEmployeeFormValues = (employee?: unknown): EmployeeFormData => {
     ...defaultEmployeeFormValues,
     name: record.name || "",
     email: record.email || "",
+    access_password: "",
     cpf: record.cpf || "",
     phone: record.phone || "",
     birth_date: toDateInputValue(record.birth_date),
@@ -144,52 +147,45 @@ export const EmployeeForm = ({ employee, currentCompanyId, onSuccess, onCancel }
         if (data.salary) employeeData.salary = data.salary;
         if (data.hire_date) employeeData.hire_date = data.hire_date;
 
-        // If email provided, check if user already exists or create new one
+        // If email provided, create/link auth user locally with admin-defined password.
         if (data.email) {
-          const { data: existingProfile } = await supabase
-            .from('vw_core_profiles')
-            .select('user_id')
-            .eq('email', data.email)
-            .maybeSingle();
-
-          if (existingProfile) {
-            // User already exists - just link to mod_rh_funcionarios
-            employeeData.user_id = existingProfile.user_id;
-            
-            console.log('✅ Vinculando funcionário ao usuário existente:', {
-              email: data.email,
-              user_id: existingProfile.user_id
-            });
-          } else {
-            // Create new user via edge function with proper admin privileges
-            console.log('🔐 Criando novo usuário:', { email: data.email, name: data.name });
-
-            const { data: createUserResponse, error: createUserError } = await supabase.functions.invoke('create-employee-user', {
-              body: {
-                email: data.email,
-                name: data.name,
-                companyId: currentCompanyId,
-                role: data.role
-              }
-            });
-
-            if (createUserError) {
-              console.error('❌ Erro ao criar usuário:', createUserError);
-              throw new Error(`Erro ao criar usuário: ${createUserError.message}`);
-            }
-
-            if (!createUserResponse?.success || !createUserResponse?.user_id) {
-              throw new Error(createUserResponse?.error || 'Falha ao criar usuário');
-            }
-
-            employeeData.user_id = createUserResponse.user_id;
-
-            console.log('✅ Novo usuário criado:', {
-              email: data.email,
-              user_id: createUserResponse.user_id,
-              name: data.name
-            });
+          if (!data.access_password || data.access_password.length < 8) {
+            throw new Error('Informe uma senha temporária com pelo menos 8 caracteres para liberar acesso ao sistema.');
           }
+
+          console.log('🔐 Criando/vinculando usuário local:', { email: data.email, name: data.name });
+
+          const { data: createUserResponse, error: createUserError } = await supabase.functions.invoke('user-management', {
+            body: {
+              action: 'create_user',
+              userData: {
+                email: data.email,
+                password: data.access_password,
+                name: data.name,
+                company_id: currentCompanyId,
+                role: data.role,
+                status: 'approved',
+              },
+            }
+          });
+
+          if (createUserError) {
+            console.error('❌ Erro ao criar usuário:', createUserError);
+            throw new Error(`Erro ao criar usuário: ${createUserError.message}`);
+          }
+
+          const createdUserId = createUserResponse?.user_id || createUserResponse?.userId;
+          if (!createUserResponse?.success || !createdUserId) {
+            throw new Error(createUserResponse?.error || 'Falha ao criar usuário');
+          }
+
+          employeeData.user_id = createdUserId;
+
+          console.log('✅ Usuário local liberado:', {
+            email: data.email,
+            user_id: createdUserId,
+            name: data.name
+          });
         } else {
           // No email provided - employee without system access
           console.log('ℹ️ Cadastrando funcionário SEM acesso ao sistema (sem e-mail)');
@@ -262,6 +258,21 @@ export const EmployeeForm = ({ employee, currentCompanyId, onSuccess, onCancel }
                   : 'Opcional. Forneça apenas se o funcionário precisar de acesso ao sistema.'}
               </p>
             </div>
+
+            {!employee && (
+              <div className="space-y-2">
+                <Label htmlFor="access_password">Senha temporária de acesso</Label>
+                <Input
+                  id="access_password"
+                  type="text"
+                  {...register("access_password")}
+                  placeholder="Mínimo 8 caracteres"
+                />
+                <p className="text-xs text-muted-foreground">
+                  Obrigatória somente quando houver e-mail e acesso ao sistema.
+                </p>
+              </div>
+            )}
 
             <div className="space-y-2">
               <Label htmlFor="cpf">CPF</Label>
@@ -340,6 +351,7 @@ export const EmployeeForm = ({ employee, currentCompanyId, onSuccess, onCancel }
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="colaborador">Colaborador</SelectItem>
+                  <SelectItem value="vendedor">Vendedor</SelectItem>
                   <SelectItem value="gerente_logistica">Gerente de Logística</SelectItem>
                   <SelectItem value="gerente_producao">Gerente de Produção</SelectItem>
                   <SelectItem value="gerente_marketing">Gerente de Marketing</SelectItem>

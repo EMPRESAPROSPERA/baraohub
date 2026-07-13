@@ -90,7 +90,7 @@ export const SalesModule = () => {
   // Calcular métricas em tempo real (declarado ANTES de qualquer early return para preservar ordem dos hooks)
   const metrics = React.useMemo(() => {
     const total = quotes.length;
-    const active = quotes.filter(q => q.status === 'pending').length;
+    const active = quotes.filter(q => ['draft', 'sent'].includes(q.status)).length;
     const totalVolume = quotes.reduce((acc, q) => acc + (q.total_price || 0), 0);
     // Taxa de conversão: (aprovados / total) * 100
     const approved = quotes.filter(q => q.status === 'approved').length;
@@ -127,7 +127,6 @@ export const SalesModule = () => {
           </div>
       );
   }
-
 
   if (isLoading) {
     return (
@@ -260,9 +259,13 @@ export const SalesModule = () => {
                                   </SelectTrigger>
                                   <SelectContent>
                                     <SelectItem value="all">Todos</SelectItem>
-                                    <SelectItem value="pending">Pendente</SelectItem>
+                                    <SelectItem value="draft">Rascunho</SelectItem>
+                                    <SelectItem value="sent">Solicitação</SelectItem>
                                     <SelectItem value="approved">Aprovado</SelectItem>
+                                    <SelectItem value="won">Pedido</SelectItem>
+                                    <SelectItem value="lost">Perdido</SelectItem>
                                     <SelectItem value="rejected">Rejeitado</SelectItem>
+                                    <SelectItem value="cancelled">Cancelado</SelectItem>
                                   </SelectContent>
                                 </Select>
                              </div>
@@ -276,6 +279,7 @@ export const SalesModule = () => {
                      <QuotationModule 
                          quotes={quotes}
                          searchTerm={searchTerm}
+                         statusFilter={statusFilter}
                          isLoading={quotesLoading}
                          viewMode={listViewMode}
                          onAdd={() => open()}
@@ -285,6 +289,7 @@ export const SalesModule = () => {
                          quotes={quotes} 
                          companyId={resolvedCompanyId}
                          searchTerm={searchTerm} 
+                         statusFilter={statusFilter}
                          isLoading={quotesLoading}
                          onAdd={() => open()}
                      />
