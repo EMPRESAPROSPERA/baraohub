@@ -13,7 +13,8 @@ import {
   Contact,
   FileText,
   Store,
-  ArrowLeft
+  ArrowLeft,
+  PackageCheck
 } from 'lucide-react';
 // CRMKanban removido - CRM externo será utilizado
 import CommercialIndicators from '@/modules/gestao/indicadores/nicho/madereira/components/CommercialIndicators';
@@ -29,6 +30,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { ContactsSubMenu } from '../components/ContactsSubMenu';
 import { PDFTemplatesManager } from '@/modules/comercial/vendas/nicho/madereira/components/PDFTemplatesManager';
 import { isMadeirasCompany, isMoveisCompanyCode } from '@/core/constants/companies';
+import EncomendasMoveis from '@/modules/comercial/encomendas/nicho/moveis';
 // CompanyProvider removido - usar useCompanyScope() diretamente
 
 // Componente separado para Atendimento (usa hooks próprios e StandardPage)
@@ -70,6 +72,7 @@ const TAB_TO_ROUTE: Record<string, string> = {
   'contacts': 'clientes',
   // 'crm': 'crm',
   'quotations': 'orcamentos',
+  'fulfillment': 'encomendas',
   // 'templates': 'templates-pdf',
   'settings': 'configuracoes',
   // 'bulk-send': 'disparo-em-massa', // Desativado
@@ -85,6 +88,7 @@ const ROUTE_TO_TAB: Record<string, string> = {
   // 'crm': 'crm',
   'clientes': 'contacts', // Redirecionar clientes para contatos
   'orcamentos': 'quotations',
+  'encomendas': 'fulfillment',
   // 'templates-pdf': 'templates',
   'configuracoes': 'settings',
   // 'disparo-em-massa': 'bulk-send', // Desativado
@@ -285,6 +289,12 @@ const Comercial: React.FC = () => {
                    <Target className="h-4 w-4" />
                    <span>Orçamentos</span>
                  </TabsTrigger>
+                 {isMoveis && (
+                   <TabsTrigger value="fulfillment" className={tabTriggerClass}>
+                     <PackageCheck className="h-4 w-4" />
+                     <span>Encomendas</span>
+                   </TabsTrigger>
+                 )}
                  {/*
                  <TabsTrigger value="templates" className={tabTriggerClass}>
                    <FileText className="h-4 w-4" />
@@ -325,6 +335,12 @@ const Comercial: React.FC = () => {
                <TabsContent value="quotations" className="h-full m-0 data-[state=inactive]:hidden">
                   <SalesModule />
                </TabsContent>
+
+               {isMoveis && (
+                 <TabsContent value="fulfillment" className="h-full m-0 data-[state=inactive]:hidden">
+                   <EncomendasMoveis />
+                 </TabsContent>
+               )}
 
                {/*
                <TabsContent value="templates" className="h-full m-0 data-[state=inactive]:hidden">

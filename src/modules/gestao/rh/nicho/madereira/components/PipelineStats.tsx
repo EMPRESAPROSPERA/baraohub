@@ -3,6 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/core/ui/library/card
 import { Progress } from "@/core/ui/library/progress";
 import { supabase } from "@/integrations/supabase/client";
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
+import { RH_DATA_CONTRACT } from "@/modules/gestao/rh/nicho/madereira/utils/rhDataContract";
 import { 
   CheckCircle, 
   Clock, 
@@ -48,16 +49,15 @@ export const PipelineStats = () => {
 
       console.log('[PipelineStats] 📊 Buscando estatísticas para company:', companyId);
 
-      // ✅ CORRIGIDO: candidates e interviews usam company_id
       const { data: candidates, error: candidatesError } = await supabase
-        .from('mod_rh_candidatos')
+        .from(RH_DATA_CONTRACT.candidatesView)
         .select('id')
-        .eq('company_id', companyId);
+        .eq(RH_DATA_CONTRACT.tenantColumn, companyId);
 
       if (candidatesError) throw candidatesError;
 
       const { data: interviews, error: interviewsError } = await supabase
-        .from('mod_rh_entrevistas')
+        .from(RH_DATA_CONTRACT.interviewsView)
         .select(`
           id,
           interview_type,
@@ -66,7 +66,7 @@ export const PipelineStats = () => {
           approved,
           candidate_id
         `)
-        .eq('company_id', companyId);
+        .eq(RH_DATA_CONTRACT.tenantColumn, companyId);
 
       if (interviewsError) throw interviewsError;
 

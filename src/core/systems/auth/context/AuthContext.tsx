@@ -6,6 +6,11 @@ import { supabase } from '@/core/lib/supabase';
 import { useToast } from '@/core/ui/hooks/useToast';
 import { debug } from '@/core/modules/debug-control';
 import { notifyCompanyChange } from '@/core/utils/companySync';
+import {
+  isTransientAuthError,
+  withTimeout,
+  withTransientRetry,
+} from '@/core/systems/auth/utils/authRequest';
 
 interface AuthContextType {
   user: User | null;
@@ -25,18 +30,25 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export { AuthContext };
 
-const AUTH_TIMEOUT = 8000;
+const AUTH_TIMEOUT = 18000;
 const STEP_TIMEOUT = 5000;
 
-// Wrapper de timeout por etapa para evitar await infinito (causa raiz do loop Cintia/[1/3])
-function withTimeout<T>(promise: PromiseLike<T>, ms: number, label: string): Promise<T> {
-  return new Promise<T>((resolve, reject) => {
-    const t = setTimeout(() => reject(new Error(`[AUTH] step timeout (${ms}ms): ${label}`)), ms);
-    Promise.resolve(promise).then(
-      (v) => { clearTimeout(t); resolve(v); },
-      (e) => { clearTimeout(t); reject(e); }
-    );
-  });
+async function withRpcRetry<T>(operation: () => PromiseLike<T>, label: string): Promise<T> {
+  return withTransientRetry(
+    async (attempt) => {
+      const result = await withTimeout(operation(), STEP_TIMEOUT, `${label} tentativa ${attempt}`);
+      const rpcError = (result as { error?: unknown } | null)?.error;
+      if (rpcError && isTransientAuthError(rpcError)) throw rpcError;
+      return result;
+    },
+    {
+      attempts: 2,
+      delayMs: 250,
+      onRetry: (error, nextAttempt) => {
+        console.warn(`[AUTH] Falha transitória em ${label}; repetindo (tentativa ${nextAttempt}/2)`, error);
+      },
+    },
+  );
 }
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -71,9 +83,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       let profileData: { status: string; role: string } | null = null;
       let profileError: any = null;
       try {
-        const res = await withTimeout(
-          supabase.rpc('get_my_profile_status'),
-          STEP_TIMEOUT,
+        const res = await withRpcRetry(
+          () => supabase.rpc('get_my_profile_status'),
           '[1/3] get_my_profile_status'
         );
         profileError = res.error;
@@ -133,9 +144,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       let companies: any[] | null = null;
       let companiesError: any = null;
       try {
-        const res = await withTimeout(
-          supabase.rpc('get_user_accessible_companies'),
-          STEP_TIMEOUT,
+        const res = await withRpcRetry(
+          () => supabase.rpc('get_user_accessible_companies'),
           '[2/3] get_user_accessible_companies'
         );
         companies = res.data as any[] | null;

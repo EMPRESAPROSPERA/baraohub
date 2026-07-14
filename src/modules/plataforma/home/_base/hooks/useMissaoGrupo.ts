@@ -160,9 +160,18 @@ export function useDeleteManualEntry() {
 }
 
 export const formatBRL = (v: number) =>
-  v.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
+  (Number.isFinite(v) ? v : 0).toLocaleString("pt-BR", {
+    style: "currency",
+    currency: "BRL",
+    maximumFractionDigits: 0,
+  });
 
 export const monthLabel = (ym: string) => {
-  const d = new Date(ym + "T00:00:00");
+  if (!/^\d{4}-\d{2}(?:-\d{2})?$/.test(ym)) return "Mês atual";
+
+  const normalized = ym.length === 7 ? `${ym}-01` : ym;
+  const d = new Date(`${normalized}T00:00:00`);
+  if (Number.isNaN(d.getTime())) return "Mês atual";
+
   return d.toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
 };

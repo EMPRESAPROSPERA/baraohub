@@ -25,21 +25,21 @@ export const HRReports = () => {
 
       console.log('[HRReports] 📊 Buscando relatórios para company:', companyId);
 
-      // ✅ CORRIGIDO: Todas as tabelas de RH usam company_id
+      // Todas as views modulares de RH usam hub_company_id.
       const { data: candidates } = await supabase
         .from(TABLES.RH_CANDIDATES)
         .select('*')
-        .eq('company_id', companyId);
+        .eq('hub_company_id', companyId);
 
       const { data: interviews } = await supabase
         .from(TABLES.RH_INTERVIEWS)
         .select('*')
-        .eq('company_id', companyId);
+        .eq('hub_company_id', companyId);
 
       const { data: timeTracking } = await supabase
         .from(TABLES.RH_TIME_TRACKING)
         .select('*')
-        .eq('company_id', companyId);
+        .eq('hub_company_id', companyId);
 
       console.log('[HRReports] ✅ Dados carregados:', {
         candidates: candidates?.length || 0,

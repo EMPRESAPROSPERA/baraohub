@@ -99,7 +99,7 @@ export const ResumeUpload = ({ candidateId, currentResumeUrl, onUploadSuccess }:
 
       // Update candidate record with resume URL
       const { error: updateError } = await supabase
-        .from('mod_rh_candidatos')
+        .from('vw_mod_rh_candidatos')
         .update({ resume_file_url: publicUrl })
         .eq('id', candidateId);
 
@@ -132,7 +132,7 @@ export const ResumeUpload = ({ candidateId, currentResumeUrl, onUploadSuccess }:
   const handleRemoveResume = async () => {
     try {
       const { error } = await supabase
-        .from('mod_rh_candidatos')
+        .from('vw_mod_rh_candidatos')
         .update({ resume_file_url: null })
         .eq('id', candidateId);
 

@@ -16,6 +16,7 @@ import { useToast } from "@/core/ui/hooks/useToast";
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
 import { InterviewEvaluation } from "./InterviewEvaluation";
 import { PipelineStats } from "./PipelineStats";
+import { RH_DATA_CONTRACT } from "@/modules/gestao/rh/nicho/madereira/utils/rhDataContract";
 import { 
   ArrowRight, 
   Calendar as CalendarIcon, 
@@ -85,26 +86,34 @@ export const InterviewPipeline = () => {
 
       console.log('[InterviewPipeline] 🔍 Buscando candidatos para company:', companyId);
 
-      // ✅ CORRIGIDO: candidates usa company_id
-      const { data, error } = await supabase
-        .from('mod_rh_candidatos')
-        .select(`
-          *,
-          interviews:mod_rh_entrevistas(
-            id,
-            interview_type,
-            status,
-            score,
-            approved,
-            scheduled_date,
-            interviewer:core_profiles(name)
-          )
-        `)
-        .eq('company_id', companyId)
+      const { data: candidateRows, error: candidatesError } = await supabase
+        .from(RH_DATA_CONTRACT.candidatesView)
+        .select('*')
+        .eq(RH_DATA_CONTRACT.tenantColumn, companyId)
         .order('created_at', { ascending: false });
 
-      if (error) throw error;
-      return data;
+      if (candidatesError) throw candidatesError;
+
+      const candidateIds = (candidateRows || []).map(candidate => candidate.id);
+      if (candidateIds.length === 0) return [];
+
+      const { data: interviewRows, error: interviewsError } = await supabase
+        .from(RH_DATA_CONTRACT.interviewsView)
+        .select('id, candidate_id, interview_type, status, score, approved, scheduled_date')
+        .eq(RH_DATA_CONTRACT.tenantColumn, companyId)
+        .in('candidate_id', candidateIds);
+
+      if (interviewsError) throw interviewsError;
+
+      return (candidateRows || []).map(candidate => ({
+        ...candidate,
+        interviews: (interviewRows || [])
+          .filter(interview => interview.candidate_id === candidate.id)
+          .map(interview => ({
+            ...interview,
+            interviewer: { name: '' },
+          })),
+      })) as CandidateWithInterviews[];
     },
     enabled: !!companyId
   });
@@ -147,10 +156,10 @@ export const InterviewPipeline = () => {
 
       // ✅ CORRIGIDO: Usar companyId do hook
       const { error } = await supabase
-        .from('mod_rh_entrevistas')
+        .from(RH_DATA_CONTRACT.interviewsView)
         .insert({
           candidate_id: selectedCandidate.id,
-          company_id: companyId,
+          hub_company_id: companyId,
           interview_type: scheduleForm.interview_type,
           interviewer_id: scheduleForm.interviewer_id,
           scheduled_date: scheduledDateTime.toISOString(),
