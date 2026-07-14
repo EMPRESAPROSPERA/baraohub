@@ -48,6 +48,7 @@ import { MadeirasHelpActions } from "@/modules/plataforma/home/_base/components/
 import { MoveisHelpActions } from "@/modules/plataforma/home/_base/components/MoveisHelpActions";
 import { NoCompanyAccess } from "@/core/ui/components/NoCompanyAccess";
 import { MissaoGrupoCard } from "@/modules/plataforma/home/_base/components/dashboard/MissaoGrupoCard";
+import { formatKpiNumber, toFiniteNumber } from "@/modules/plataforma/home/_base/utils/dashboardValues";
 
 const Dashboard = () => {
   const { data: userProfile } = useUserProfile();
@@ -146,9 +147,9 @@ const Dashboard = () => {
       icon: TrendingUp,
       route: "/marketing",
       kpis: [
-        `ROAS: ${moduleKPIs?.marketing.roas?.toFixed(1)}x`,
-        `CAC: R$ ${moduleKPIs?.marketing.cac?.toFixed(0)}`,
-        `CTR: ${moduleKPIs?.marketing.ctr?.toFixed(1)}%`
+        `ROAS: ${formatKpiNumber(moduleKPIs?.marketing?.roas, 1)}x`,
+        `CAC: R$ ${formatKpiNumber(moduleKPIs?.marketing?.cac)}`,
+        `CTR: ${formatKpiNumber(moduleKPIs?.marketing?.ctr, 1)}%`
       ],
       active: true,
       options: [
@@ -166,9 +167,9 @@ const Dashboard = () => {
       icon: Users,
       route: "/comercial",
       kpis: [
-        `Leads: ${moduleKPIs?.comercial.leads}`,
-        `Conv: ${moduleKPIs?.comercial.conversion?.toFixed(0)}%`,
-        `NPS: ${moduleKPIs?.comercial.nps}`
+        `Leads: ${formatKpiNumber(moduleKPIs?.comercial?.leads)}`,
+        `Conv: ${formatKpiNumber(moduleKPIs?.comercial?.conversion)}%`,
+        `NPS: ${formatKpiNumber(moduleKPIs?.comercial?.nps)}`
       ],
       active: true,
       options: [
@@ -185,9 +186,9 @@ const Dashboard = () => {
       icon: Factory,
       route: "/producao",
       kpis: [
-        `Em Prod: ${moduleKPIs?.producao.inProduction}`,
-        `Entregues: ${moduleKPIs?.producao.delivered}`,
-        `Prazo: ${moduleKPIs?.producao.onTimeDelivery}%`
+        `Em Prod: ${formatKpiNumber(moduleKPIs?.producao?.inProduction)}`,
+        `Entregues: ${formatKpiNumber(moduleKPIs?.producao?.delivered)}`,
+        `Prazo: ${formatKpiNumber(moduleKPIs?.producao?.onTimeDelivery)}%`
       ],
       active: true,
       options: [
@@ -204,9 +205,9 @@ const Dashboard = () => {
       icon: Truck,
       route: "/logistica",
       kpis: [
-        `Entregas: ${moduleKPIs?.logistica.deliveries}`,
-        `No Prazo: ${moduleKPIs?.logistica.onTime?.toFixed(0)}%`,
-        `KM: ${moduleKPIs?.logistica.totalKm?.toFixed(1)}k`
+        `Entregas: ${formatKpiNumber(moduleKPIs?.logistica?.deliveries)}`,
+        `No Prazo: ${formatKpiNumber(moduleKPIs?.logistica?.onTime)}%`,
+        `KM: ${formatKpiNumber(moduleKPIs?.logistica?.totalKm, 1)}k`
       ],
       active: true,
       options: [
@@ -223,9 +224,9 @@ const Dashboard = () => {
       icon: UserCheck,
       route: "/rh",
       kpis: [
-        `Colab: ${moduleKPIs?.rh.employees}`,
-        `Presença: ${moduleKPIs?.rh.attendance}%`,
-        `H.E: ${moduleKPIs?.rh.overtime}h`
+        `Colab: ${formatKpiNumber(moduleKPIs?.rh?.employees)}`,
+        `Presença: ${formatKpiNumber(moduleKPIs?.rh?.attendance)}%`,
+        `H.E: ${formatKpiNumber(moduleKPIs?.rh?.overtime)}h`
       ],
       active: true,
       options: [
@@ -243,8 +244,15 @@ const Dashboard = () => {
       route: "/produtos/catalogo",
       kpis: [
         `Peças: ${moduleKPIs?.estoque.totalPieces || 0}`,
-        `Baixo: ${moduleKPIs?.estoque.lowStock}`,
-        `m³ Total: ${Object.values(moduleKPIs?.estoque.cubicMetersByEssence || {}).reduce((sum: number, e: unknown) => sum + e.totalM3, 0).toFixed(2)}`
+        `Baixo: ${formatKpiNumber(moduleKPIs?.estoque?.lowStock)}`,
+        `m³ Total: ${formatKpiNumber(
+          Object.values(moduleKPIs?.estoque?.cubicMetersByEssence || {}).reduce(
+            (sum: number, entry: unknown) =>
+              sum + toFiniteNumber((entry as { totalM3?: unknown })?.totalM3),
+            0,
+          ),
+          2,
+        )}`
       ],
       active: true,
       options: [
@@ -261,9 +269,9 @@ const Dashboard = () => {
       icon: Package,
       route: "/fornecedores",
       kpis: [
-        `Ativos: ${moduleKPIs?.fornecedores.activeSuppliers}`,
-        `Pedidos: ${moduleKPIs?.fornecedores.pendingOrders}`,
-        `Prazo: ${moduleKPIs?.fornecedores.onTimeDelivery}%`
+        `Ativos: ${formatKpiNumber(moduleKPIs?.fornecedores?.activeSuppliers)}`,
+        `Pedidos: ${formatKpiNumber(moduleKPIs?.fornecedores?.pendingOrders)}`,
+        `Prazo: ${formatKpiNumber(moduleKPIs?.fornecedores?.onTimeDelivery)}%`
       ],
       active: true,
       options: [
@@ -280,9 +288,9 @@ const Dashboard = () => {
       icon: DollarSign,
       route: "/financeiro",
       kpis: [
-        `Receita: R$ ${moduleKPIs?.financeiro.monthlyRevenue?.toFixed(0)}k`,
-        `Meta: ${moduleKPIs?.financeiro.targetProgress?.toFixed(0)}%`,
-        `P.E: R$ ${moduleKPIs?.financeiro.breakEven}k`
+        `Receita: R$ ${formatKpiNumber(moduleKPIs?.financeiro?.monthlyRevenue)}k`,
+        `Meta: ${formatKpiNumber(moduleKPIs?.financeiro?.targetProgress)}%`,
+        `P.E: R$ ${formatKpiNumber(moduleKPIs?.financeiro?.breakEven)}k`
       ],
       active: true,
       options: [
@@ -330,9 +338,9 @@ const Dashboard = () => {
       icon: TrendingUp,
       route: "/marketing",
       kpis: [
-        `ROAS: ${moduleKPIs?.marketing.roas?.toFixed(1)}x`,
-        `CAC: R$ ${moduleKPIs?.marketing.cac?.toFixed(0)}`,
-        `CTR: ${moduleKPIs?.marketing.ctr?.toFixed(1)}%`,
+        `ROAS: ${formatKpiNumber(moduleKPIs?.marketing?.roas, 1)}x`,
+        `CAC: R$ ${formatKpiNumber(moduleKPIs?.marketing?.cac)}`,
+        `CTR: ${formatKpiNumber(moduleKPIs?.marketing?.ctr, 1)}%`,
       ],
       active: true,
       options: [
@@ -420,7 +428,7 @@ const Dashboard = () => {
       route: "/produtos/catalogo",
       kpis: [
         `Produtos: ${moveisKPIs?.estoque.totalProducts ?? 0}`,
-        `Valor: R$ ${(moveisKPIs?.estoque.totalSellK ?? 0).toFixed(1)}k`,
+        `Valor: R$ ${formatKpiNumber(moveisKPIs?.estoque?.totalSellK, 1)}k`,
         `Críticos: ${moveisKPIs?.estoque.criticalProducts ?? 0}`,
       ],
       active: true,
@@ -437,9 +445,9 @@ const Dashboard = () => {
       icon: Package,
       route: "/fornecedores",
       kpis: [
-        `Ativos: ${moduleKPIs?.fornecedores.activeSuppliers}`,
-        `Pedidos: ${moduleKPIs?.fornecedores.pendingOrders}`,
-        `Prazo: ${moduleKPIs?.fornecedores.onTimeDelivery}%`,
+        `Ativos: ${formatKpiNumber(moduleKPIs?.fornecedores?.activeSuppliers)}`,
+        `Pedidos: ${formatKpiNumber(moduleKPIs?.fornecedores?.pendingOrders)}`,
+        `Prazo: ${formatKpiNumber(moduleKPIs?.fornecedores?.onTimeDelivery)}%`,
       ],
       active: true,
       options: [
@@ -456,9 +464,9 @@ const Dashboard = () => {
       icon: DollarSign,
       route: "/financeiro",
       kpis: [
-        `Receita: R$ ${(moveisKPIs?.financeiro.monthlyRevenueK ?? 0).toFixed(1)}k`,
+        `Receita: R$ ${formatKpiNumber(moveisKPIs?.financeiro?.monthlyRevenueK, 1)}k`,
         `Meta: ${moveisKPIs?.financeiro.targetProgress ?? 0}%`,
-        `A Receber: R$ ${(moveisKPIs?.financeiro.receivableK ?? 0).toFixed(1)}k`,
+        `A Receber: R$ ${formatKpiNumber(moveisKPIs?.financeiro?.receivableK, 1)}k`,
       ],
       active: true,
       options: [
@@ -521,11 +529,11 @@ const Dashboard = () => {
                 <div>
                   <p className="text-sm font-medium text-muted-foreground">Faturamento Hoje</p>
                   <p className="text-2xl font-bold text-green-400">
-                    R$ {((metrics?.dailyRevenue || 0) / 1000).toFixed(1)}k
+                    R$ {formatKpiNumber(toFiniteNumber(metrics?.dailyRevenue) / 1000, 1)}k
                   </p>
                   <p className="text-xs text-green-400">
                     {metrics?.dailyRevenueChange && metrics.dailyRevenueChange >= 0 ? '+' : ''}
-                    {metrics?.dailyRevenueChange?.toFixed(0)}% vs ontem
+                    {formatKpiNumber(metrics?.dailyRevenueChange)}% vs ontem
                   </p>
                 </div>
                 <Target className="w-8 h-8 text-green-400" />
@@ -538,10 +546,10 @@ const Dashboard = () => {
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-sm font-medium text-muted-foreground">Atendimentos</p>
-                  <p className="text-2xl font-bold text-primary">{metrics?.interactions || 0}</p>
+                  <p className="text-2xl font-bold text-primary">{formatKpiNumber(metrics?.interactions)}</p>
                   <p className="text-xs text-primary">
                     {metrics?.interactionsChange && metrics.interactionsChange >= 0 ? '+' : ''}
-                    {metrics?.interactionsChange?.toFixed(0)} vs ontem
+                    {formatKpiNumber(metrics?.interactionsChange)} vs ontem
                   </p>
                 </div>
                 <Users className="w-8 h-8 text-primary" />
@@ -554,10 +562,10 @@ const Dashboard = () => {
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-sm font-medium text-muted-foreground">Pedidos</p>
-                  <p className="text-2xl font-bold text-purple-400">{metrics?.orders || 0}</p>
+                  <p className="text-2xl font-bold text-purple-400">{formatKpiNumber(metrics?.orders)}</p>
                   <p className="text-xs text-purple-400">
                     {metrics?.ordersChange && metrics.ordersChange >= 0 ? '+' : ''}
-                    {metrics?.ordersChange?.toFixed(0)}% vs ontem
+                    {formatKpiNumber(metrics?.ordersChange)}% vs ontem
                   </p>
                 </div>
                 <ShoppingCart className="w-8 h-8 text-purple-400" />
@@ -571,7 +579,7 @@ const Dashboard = () => {
                 <div>
                   <p className="text-sm font-medium text-muted-foreground">Meta Mensal</p>
                   <p className="text-2xl font-bold text-primary">
-                    {metrics?.monthlyTargetProgress?.toFixed(0)}%
+                    {formatKpiNumber(metrics?.monthlyTargetProgress)}%
                   </p>
                   <p className="text-xs text-primary">
                     {(metrics?.monthlyTargetProgress || 0) >= 100 ? 'Acima da meta' : 'Abaixo da meta'}

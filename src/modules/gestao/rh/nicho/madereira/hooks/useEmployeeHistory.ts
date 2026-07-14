@@ -17,7 +17,7 @@ import { useState } from 'react';
 export interface EmployeeHistoryEntry {
   id: string;
   employee_id: string;
-  company_id: string;
+  hub_company_id: string;
   entry_type: 'advertencia' | 'atraso' | 'falta' | 'premiacao' | 'promocao' | 'ferias' | 'afastamento' | 'treinamento' | 'avaliacao' | 'observacao';
   title: string;
   description?: string;
@@ -49,7 +49,7 @@ export const useEmployeeHistory = (employeeId: string, companyId: string) => {
           .from(TABLES.RH_EMPLOYEE_HISTORY)
           .select('*')
           .eq('employee_id', employeeId)
-          .eq('company_id', companyId)
+          .eq('hub_company_id', companyId)
           .order('event_date', { ascending: false })
           .order('created_at', { ascending: false });
         if (error) throw error;
@@ -113,7 +113,7 @@ export const useAddEmployeeHistory = (employeeId: string, companyId: string) => 
           .insert({
             ...data,
             employee_id: employeeId,
-            company_id: companyId,
+            hub_company_id: companyId,
             created_by: user?.id || null,
           })
           .select()
@@ -150,7 +150,7 @@ export const useUpdateEmployeeHistory = (employeeId: string, companyId: string) 
           .update(data)
           .eq('id', id)
           .eq('employee_id', employeeId)
-          .eq('company_id', companyId)
+          .eq('hub_company_id', companyId)
           .select()
           .single();
         if (error) throw error;
@@ -184,7 +184,7 @@ export const useDeleteEmployeeHistory = (employeeId: string, companyId: string) 
           .delete()
           .eq('id', id)
           .eq('employee_id', employeeId)
-          .eq('company_id', companyId);
+          .eq('hub_company_id', companyId);
         if (error) throw error;
         return;
       }

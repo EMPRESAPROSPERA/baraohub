@@ -37,11 +37,10 @@ export const InterviewForm = ({ onSuccess, onCancel }: InterviewFormProps) => {
     queryFn: async () => {
       if (!companyId) return [];
       
-      // ✅ CORRIGIDO: candidates usa company_id
       const { data, error } = await supabase
-        .from('mod_rh_candidatos')
+        .from('vw_mod_rh_candidatos')
         .select('id, name, position_applied, classification')
-        .eq('company_id', companyId)
+        .eq('hub_company_id', companyId)
         .in('status', ['novo', 'em_processo'])
         .order('classification_score', { ascending: false });
       
@@ -95,11 +94,11 @@ export const InterviewForm = ({ onSuccess, onCancel }: InterviewFormProps) => {
       
       // ✅ CORRIGIDO: Usar companyId do hook
       const { error } = await supabase
-        .from('mod_rh_entrevistas')
+        .from('vw_mod_rh_entrevistas')
         .insert({
           candidate_id: formData.candidate_id,
           interviewer_id: formData.interviewer_id,
-          company_id: companyId,
+          hub_company_id: companyId,
           interview_type: formData.interview_type,
           scheduled_date: scheduledDateTime.toISOString(),
           duration_minutes: formData.duration_minutes,

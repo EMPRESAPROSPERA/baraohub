@@ -41,7 +41,7 @@ interface TimeRecordWithProfile {
   break_start_time: string | null;
   check_in_time: string | null;
   check_out_time: string | null;
-  company_id: string;
+  hub_company_id: string;
   created_at: string;
   date: string;
   id: string;
@@ -276,11 +276,11 @@ const RH = () => {
       
       console.log('[RH] 🔍 Buscando registros de ponto para company:', companyScope.data.companyId, 'data:', selectedDate);
       
-      // ✅ CORRIGIDO: Filtrar por company_id também!
+      // As views modulares de RH usam hub_company_id como chave de tenant.
       const { data, error } = await supabase
         .from(TABLES.RH_TIME_TRACKING)
         .select('*')
-        .eq('company_id', companyScope.data.companyId)
+        .eq('hub_company_id', companyScope.data.companyId)
         .eq('date', selectedDate)
         .order('check_in_time');
 
@@ -343,7 +343,7 @@ const RH = () => {
         .from(TABLES.RH_TIME_TRACKING)
         .insert([{
           ...data,
-          company_id: companyScope.data.companyId,
+          hub_company_id: companyScope.data.companyId,
           user_id: data.user_id, // Use the selected user_id from form
           total_hours: totalHours,
           overtime_hours: overtimeHours

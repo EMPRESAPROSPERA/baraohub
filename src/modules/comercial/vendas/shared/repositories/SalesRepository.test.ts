@@ -155,6 +155,56 @@ describe('SalesRepository item payload', () => {
     expect(fromMock).toHaveBeenCalledTimes(1);
   });
 
+  it('does not apply the furniture discount twice when creating a quote', async () => {
+    const furnitureProposal = {
+      ...proposal,
+      quote_type: 'furniture',
+      amount_total: 900,
+      amount_discount: 100,
+      amount_net: 900,
+    };
+    const proposalBuilder = builder({ data: furnitureProposal, error: null });
+    fromMock.mockReturnValueOnce(proposalBuilder);
+
+    await SupabaseSalesFallback.create({
+      customer_id: '',
+      total: 900,
+      discount_amount: 100,
+      quote_type: 'furniture',
+      items: [],
+    } as never, 'company-1');
+
+    expect(proposalBuilder.insert).toHaveBeenCalledWith(expect.objectContaining({
+      amount_total: 900,
+      amount_discount: 100,
+      amount_net: 900,
+    }));
+  });
+
+  it('does not apply the furniture discount twice when updating a quote', async () => {
+    const furnitureProposal = {
+      ...proposal,
+      quote_type: 'furniture',
+      amount_total: 900,
+      amount_discount: 100,
+      amount_net: 900,
+    };
+    const proposalBuilder = builder({ data: furnitureProposal, error: null });
+    fromMock.mockReturnValueOnce(proposalBuilder);
+
+    await SupabaseSalesFallback.update('quote-1', {
+      total: 900,
+      discount_amount: 100,
+      quote_type: 'furniture',
+    } as never, 'company-1');
+
+    expect(proposalBuilder.update).toHaveBeenCalledWith(expect.objectContaining({
+      amount_total: 900,
+      amount_discount: 100,
+      amount_net: 900,
+    }));
+  });
+
   it('returns equivalent snapshot contracts from fallback get and list', async () => {
     fromMock
       .mockReturnValueOnce(builder({ data: proposal, error: null }))
