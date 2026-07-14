@@ -7,7 +7,7 @@
 
 import { MenuItemConfig } from '@/core/systems/module-loader';
 import { ModuleAccessService } from '@/core/modules/users/services/moduleAccessService';
-import { Users, UserPlus } from 'lucide-react';
+import { PackageCheck, UserPlus, Users } from 'lucide-react';
 
 export const comercialMenuConfig: MenuItemConfig[] = [
   {
@@ -70,6 +70,25 @@ export const comercialMenuConfig: MenuItemConfig[] = [
         icon: UserPlus,
         description: 'Consulta e cadastro de clientes (Móveis)',
         show: true
+      },
+      {
+        id: 'comercial-encomendas',
+        label: 'Encomendas',
+        path: '/comercial/encomendas',
+        icon: PackageCheck,
+        description: 'Acompanhamento de encomendas e entregas de Móveis',
+        show: () => {
+          try {
+            const code = (
+              localStorage.getItem('currentCompanyCode') ||
+              localStorage.getItem('activeCompanyCode') ||
+              ''
+            ).toUpperCase();
+            return code === 'MOVEIS';
+          } catch {
+            return false;
+          }
+        }
       }
     ],
     order: 2
