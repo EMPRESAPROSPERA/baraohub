@@ -542,13 +542,6 @@ export type Database = {
             referencedRelation: "mod_erp_stock_dof_lotes"
             referencedColumns: ["id"]
           },
-          {
-            foreignKeyName: "mod_erp_stock_dof_cargas_dof_lote_id_fkey"
-            columns: ["dof_lote_id"]
-            isOneToOne: false
-            referencedRelation: "vw_mod_stock_dof_lotes"
-            referencedColumns: ["id"]
-          },
         ]
       }
       madeiras_ai_conversations: {
@@ -736,13 +729,6 @@ export type Database = {
             columns: ["dof_lote_id"]
             isOneToOne: false
             referencedRelation: "mod_erp_stock_dof_lotes"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "mod_erp_stock_dof_files_dof_lote_id_fkey"
-            columns: ["dof_lote_id"]
-            isOneToOne: false
-            referencedRelation: "vw_mod_stock_dof_lotes"
             referencedColumns: ["id"]
           },
         ]
@@ -933,13 +919,6 @@ export type Database = {
             columns: ["dof_carga_id"]
             isOneToOne: false
             referencedRelation: "vw_mod_stock_dof_cargas"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "mod_erp_stock_dof_saidas_dof_carga_id_fkey"
-            columns: ["dof_carga_id"]
-            isOneToOne: false
-            referencedRelation: "vw_mod_stock_dof_items"
             referencedColumns: ["id"]
           },
         ]
@@ -1355,13 +1334,6 @@ export type Database = {
             referencedRelation: "mod_erp_stock_dof_lotes"
             referencedColumns: ["id"]
           },
-          {
-            foreignKeyName: "mod_erp_stock_dof_cargas_dof_lote_id_fkey"
-            columns: ["dof_lote_id"]
-            isOneToOne: false
-            referencedRelation: "vw_mod_stock_dof_lotes"
-            referencedColumns: ["id"]
-          },
         ]
       }
       v_stock_by_dof: {
@@ -1380,22 +1352,7 @@ export type Database = {
           total_quantity: number | null
           total_volume_m3: number | null
         }
-        Relationships: [
-          {
-            foreignKeyName: "mod_erp_stock_dof_cargas_dof_lote_id_fkey"
-            columns: ["dof_lote_id"]
-            isOneToOne: false
-            referencedRelation: "mod_erp_stock_dof_lotes"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "mod_erp_stock_dof_cargas_dof_lote_id_fkey"
-            columns: ["dof_lote_id"]
-            isOneToOne: false
-            referencedRelation: "vw_mod_stock_dof_lotes"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: []
       }
       vw_ai_features: {
         Row: {
@@ -8173,13 +8130,6 @@ export type Database = {
             referencedRelation: "mod_erp_stock_dof_lotes"
             referencedColumns: ["id"]
           },
-          {
-            foreignKeyName: "mod_erp_stock_dof_cargas_dof_lote_id_fkey"
-            columns: ["dof_lote_id"]
-            isOneToOne: false
-            referencedRelation: "vw_mod_stock_dof_lotes"
-            referencedColumns: ["id"]
-          },
         ]
       }
       vw_mod_stock_dof_files: {
@@ -8218,13 +8168,6 @@ export type Database = {
             referencedRelation: "mod_erp_stock_dof_lotes"
             referencedColumns: ["id"]
           },
-          {
-            foreignKeyName: "mod_erp_stock_dof_files_dof_lote_id_fkey"
-            columns: ["dof_lote_id"]
-            isOneToOne: false
-            referencedRelation: "vw_mod_stock_dof_lotes"
-            referencedColumns: ["id"]
-          },
         ]
       }
       vw_mod_stock_dof_items: {
@@ -8253,16 +8196,16 @@ export type Database = {
           entry_date?: string | null
           hub_company_id?: string | null
           id?: string | null
-          length?: never
+          length?: number | null
           product_id?: string | null
           quantity?: number | null
           remaining_quantity?: number | null
-          thickness?: never
+          thickness?: number | null
           total_price?: number | null
           unit_price?: number | null
           updated_at?: string | null
           volume_m3?: number | null
-          width?: never
+          width?: number | null
         }
         Update: {
           created_at?: string | null
@@ -8271,33 +8214,18 @@ export type Database = {
           entry_date?: string | null
           hub_company_id?: string | null
           id?: string | null
-          length?: never
+          length?: number | null
           product_id?: string | null
           quantity?: number | null
           remaining_quantity?: number | null
-          thickness?: never
+          thickness?: number | null
           total_price?: number | null
           unit_price?: number | null
           updated_at?: string | null
           volume_m3?: number | null
-          width?: never
+          width?: number | null
         }
-        Relationships: [
-          {
-            foreignKeyName: "mod_erp_stock_dof_cargas_dof_lote_id_fkey"
-            columns: ["dof_lote_id"]
-            isOneToOne: false
-            referencedRelation: "mod_erp_stock_dof_lotes"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "mod_erp_stock_dof_cargas_dof_lote_id_fkey"
-            columns: ["dof_lote_id"]
-            isOneToOne: false
-            referencedRelation: "vw_mod_stock_dof_lotes"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: []
       }
       vw_mod_stock_dof_lotes: {
         Row: {
@@ -8340,9 +8268,9 @@ export type Database = {
           species_id?: string | null
           status?: string | null
           supplier_id?: string | null
-          total_price?: number | null
+          total_price?: never
           unit?: string | null
-          unit_price?: number | null
+          unit_price?: never
           updated_at?: string | null
           wood_species?: string | null
         }
@@ -8363,9 +8291,9 @@ export type Database = {
           species_id?: string | null
           status?: string | null
           supplier_id?: string | null
-          total_price?: number | null
+          total_price?: never
           unit?: string | null
-          unit_price?: number | null
+          unit_price?: never
           updated_at?: string | null
           wood_species?: string | null
         }
@@ -9144,10 +9072,6 @@ export type Database = {
         Args: { p_quote_id: string }
         Returns: Json
       }
-      finalize_moveis_quote: {
-        Args: { p_order_number?: string; p_quote_id: string }
-        Returns: Json
-      }
       create_quote_with_items: {
         Args: {
           p_company_id: string
@@ -9163,6 +9087,10 @@ export type Database = {
       delete_catalog_item: { Args: { p_id: string }; Returns: boolean }
       delete_user_full: { Args: { p_user_id: string }; Returns: Json }
       extract_phone_from_jid: { Args: { jid: string }; Returns: string }
+      finalize_moveis_quote: {
+        Args: { p_order_number?: string; p_quote_id: string }
+        Returns: Json
+      }
       find_registered_client_by_atendimento: {
         Args: { p_document?: string; p_name?: string; p_phone?: string }
         Returns: string
