@@ -6081,11 +6081,16 @@ export type Database = {
       }
       vw_mod_finance_chart_of_accounts: {
         Row: {
+          cashflow_group: string | null
           category_id: string | null
           code: string | null
           created_at: string | null
+          description: string | null
+          dre_group: string | null
           hub_company_id: string | null
           id: string | null
+          is_active: boolean | null
+          is_shared: boolean | null
           name: string | null
           parent_id: string | null
           subcategory_id: string | null
@@ -6093,11 +6098,16 @@ export type Database = {
           updated_at: string | null
         }
         Insert: {
+          cashflow_group?: string | null
           category_id?: string | null
           code?: string | null
           created_at?: string | null
+          description?: string | null
+          dre_group?: string | null
           hub_company_id?: string | null
           id?: string | null
+          is_active?: boolean | null
+          is_shared?: boolean | null
           name?: string | null
           parent_id?: string | null
           subcategory_id?: string | null
@@ -6105,11 +6115,16 @@ export type Database = {
           updated_at?: string | null
         }
         Update: {
+          cashflow_group?: string | null
           category_id?: string | null
           code?: string | null
           created_at?: string | null
+          description?: string | null
+          dre_group?: string | null
           hub_company_id?: string | null
           id?: string | null
+          is_active?: boolean | null
+          is_shared?: boolean | null
           name?: string | null
           parent_id?: string | null
           subcategory_id?: string | null
@@ -8762,6 +8777,112 @@ export type Database = {
         }
         Relationships: []
       }
+      vw_mod_supply_order_fulfillment: {
+        Row: {
+          allocation_count: number | null
+          attachments: Json | null
+          blocked_reason: string | null
+          catalog_available_quantity: number | null
+          created_at: string | null
+          customer_name: string | null
+          customer_promised_date: string | null
+          description: string | null
+          earliest_expected_date: string | null
+          hub_company_id: string | null
+          id: string | null
+          inspected_at: string | null
+          inspection_required: boolean | null
+          inspection_status: string | null
+          is_overdue: boolean | null
+          is_ready: boolean | null
+          is_without_daily_follow_up: boolean | null
+          is_without_eta: boolean | null
+          is_without_supplier: boolean | null
+          item_description: string | null
+          item_quantity: number | null
+          last_follow_up_at: string | null
+          latest_expected_date: string | null
+          next_follow_up_at: string | null
+          notes: string | null
+          order_id: string | null
+          order_is_ready: boolean | null
+          order_item_id: string | null
+          order_number: string | null
+          order_progress_percent: number | null
+          order_ready_count: number | null
+          order_requirement_count: number | null
+          partial_delivery_authorized_at: string | null
+          partial_delivery_authorized_by: string | null
+          partial_delivery_reason: string | null
+          plan_id: string | null
+          plan_status: string | null
+          product_sku: string | null
+          promised_date: string | null
+          quantity_allocated: number | null
+          quantity_ready: number | null
+          quantity_received: number | null
+          quantity_required: number | null
+          required_date: string | null
+          requirement_id: string | null
+          requirement_type: string | null
+          reservation_status: string | null
+          reserved_quantity: number | null
+          responsible_user_id: string | null
+          status: string | null
+          supplier_names: string[] | null
+          unit: string | null
+          updated_at: string | null
+        }
+        Relationships: []
+      }
+      vw_mod_supply_order_fulfillment_allocations: {
+        Row: {
+          ap_status: string | null
+          created_at: string | null
+          created_by: string | null
+          deleted_at: string | null
+          expected_date: string | null
+          financial_document: Json | null
+          financial_effective_at: string | null
+          financial_entry_id: string | null
+          hub_company_id: string | null
+          id: string | null
+          notes: string | null
+          plan_id: string | null
+          production_order_id: string | null
+          purchase_order_id: string | null
+          purchase_order_item_id: string | null
+          purchase_order_number: string | null
+          quantity_allocated: number | null
+          quantity_received: number | null
+          requirement_id: string | null
+          status: string | null
+          supplier_id: string | null
+          supplier_name: string | null
+          unit_cost: number | null
+          updated_at: string | null
+        }
+        Relationships: []
+      }
+      vw_mod_supply_order_fulfillment_events: {
+        Row: {
+          allocation_id: string | null
+          created_at: string | null
+          created_by: string | null
+          event_type: string | null
+          hub_company_id: string | null
+          id: string | null
+          metadata: Json | null
+          new_status: string | null
+          notes: string | null
+          plan_id: string | null
+          previous_status: string | null
+          production_order_id: string | null
+          requirement_description: string | null
+          requirement_id: string | null
+        }
+        Relationships: []
+      }
       vw_mod_supply_pedidos_compra: {
         Row: {
           created_at: string | null
@@ -8902,6 +9023,10 @@ export type Database = {
       }
     }
     Functions: {
+      activate_moveis_order_fulfillment: {
+        Args: { p_order_id: string; p_payment_id?: string }
+        Returns: Json
+      }
       add_moveis_order_step: {
         Args: { p_item_id: string; p_step_name: string }
         Returns: Json
@@ -8929,6 +9054,11 @@ export type Database = {
         Args: { p_order_id: string }
         Returns: Json
       }
+      authorize_moveis_partial_delivery: {
+        Args: { p_order_id: string; p_reason: string }
+        Returns: Json
+      }
+      backfill_moveis_fulfillment_from_payments: { Args: never; Returns: Json }
       can_manage_categories: { Args: never; Returns: boolean }
       can_manage_user_roles: { Args: never; Returns: boolean }
       can_view_profile: {
@@ -8968,6 +9098,10 @@ export type Database = {
             Returns: boolean
           }
       clear_my_must_change_password: { Args: never; Returns: undefined }
+      complete_moveis_internal_requirement: {
+        Args: { p_requirement_id: string }
+        Returns: Json
+      }
       complete_moveis_order_step: {
         Args: {
           p_note?: string
@@ -9375,6 +9509,16 @@ export type Database = {
         }
         Returns: boolean
       }
+      import_moveis_open_orders: { Args: { p_rows: Json }; Returns: Json }
+      inspect_moveis_fulfillment_requirement: {
+        Args: {
+          p_approved: boolean
+          p_attachments?: Json
+          p_notes?: string
+          p_requirement_id: string
+        }
+        Returns: Json
+      }
       is_admin: { Args: never; Returns: boolean }
       is_admin_user: { Args: never; Returns: boolean }
       is_admin_user_v2: { Args: never; Returns: boolean }
@@ -9424,6 +9568,19 @@ export type Database = {
         Args: { p_company_id: string; p_opened_by?: string }
         Returns: string
       }
+      record_moveis_fulfillment_event: {
+        Args: {
+          p_event_type: string
+          p_metadata?: Json
+          p_notes?: string
+          p_requirement_id: string
+        }
+        Returns: Json
+      }
+      record_moveis_fulfillment_receipt: {
+        Args: { p_allocation_id: string; p_document?: Json; p_quantity: number }
+        Returns: Json
+      }
       register_moveis_installment_payment: {
         Args: {
           p_amount: number
@@ -9471,6 +9628,10 @@ export type Database = {
             Returns: string
           }
       unaccent: { Args: { "": string }; Returns: string }
+      update_moveis_fulfillment_plan_promised_date: {
+        Args: { p_plan_id: string; p_promised_date: string }
+        Returns: Json
+      }
       update_moveis_order_step_note: {
         Args: { p_note: string; p_step_id: string }
         Returns: Json
@@ -9484,6 +9645,14 @@ export type Database = {
           p_prefix: string
         }
         Returns: undefined
+      }
+      upsert_moveis_fulfillment_allocation: {
+        Args: { p_payload: Json }
+        Returns: Json
+      }
+      upsert_moveis_fulfillment_requirement: {
+        Args: { p_payload: Json }
+        Returns: Json
       }
       user_has_access_to_company: {
         Args: { p_company_id: string }
