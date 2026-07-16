@@ -361,6 +361,7 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", statusF
   const [pendingRejectionQuoteId, setPendingRejectionQuoteId] = useState<string | null>(null);
   const [productionOrderToConfigure, setProductionOrderToConfigure] = useState<string | null>(null);
   const [receivablesQuote, setReceivablesQuote] = useState<Quotation | null>(null);
+  const [quotationPendingConversion, setQuotationPendingConversion] = useState<Quotation | null>(null);
 
   const { data: companyData, isAdmin } = useCompanyScope();
   const userCompany = companyData?.companyId;
@@ -719,6 +720,7 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", statusF
       };
     },
     onSuccess: ({ orderNumber, orderId, osCount }) => {
+      setQuotationPendingConversion(null);
       queryClient.invalidateQueries({ queryKey: ['quotations'] });
       queryClient.invalidateQueries({ queryKey: ['quotes'] });
       queryClient.invalidateQueries({ queryKey: ['sales'] });
@@ -1187,12 +1189,10 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", statusF
                     ? 'Adicione itens antes de converter em pedido'
                     : (convertToOrderMutation.isPending ? 'Convertendo...' : 'Converter em Pedido'),
                   icon: Target,
-                  disabled: blockedNoItems,
+                  disabled: blockedNoItems || convertToOrderMutation.isPending,
                   onClick: () => {
                     if (blockedNoItems) { warnNoItems(); return; }
-                    if (window.confirm('Converter este orçamento em PEDIDO? Isso gerará automaticamente ordens de serviço para produção.')) {
-                      convertToOrderMutation.mutate(quotation.id);
-                    }
+                    setQuotationPendingConversion(quotation);
                   },
                   showInBar:
                     quotation.status === 'approved'
@@ -1330,6 +1330,40 @@ const QuotationModule = ({ quotes: externalQuotes = [], searchTerm = "", statusF
           />
         </DialogContent>
       </Dialog>
+      <AlertDialog
+        open={!!quotationPendingConversion}
+        onOpenChange={(open) => {
+          if (!open && !convertToOrderMutation.isPending) {
+            setQuotationPendingConversion(null);
+          }
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Converter orçamento em pedido?</AlertDialogTitle>
+            <AlertDialogDescription>
+              O orçamento {quotationPendingConversion?.number || ''} de{' '}
+              {quotationPendingConversion?.customer_name || 'cliente não identificado'} será convertido em pedido
+              e as ordens de serviço serão geradas automaticamente.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={convertToOrderMutation.isPending}>
+              Cancelar
+            </AlertDialogCancel>
+            <AlertDialogAction
+              disabled={convertToOrderMutation.isPending}
+              onClick={(event) => {
+                event.preventDefault();
+                if (!quotationPendingConversion || convertToOrderMutation.isPending) return;
+                convertToOrderMutation.mutate(quotationPendingConversion.id);
+              }}
+            >
+              {convertToOrderMutation.isPending ? 'Convertendo...' : 'Converter em Pedido'}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
       <AlertDialog open={showHardDeleteConfirm} onOpenChange={setShowHardDeleteConfirm}>
         <AlertDialogContent className="border-red-600 border-2">
           <AlertDialogHeader>
