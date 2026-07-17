@@ -1,40 +1,49 @@
-## Contexto (dados reais confirmados no banco)
+## Causa raiz
 
-Consultei o Supabase e encontrei o padrão que casa com o sintoma:
+O erro `relation "public.user_roles" does not exist` acontece porque a tabela `public.user_roles` foi renomeada para `core.user_roles_legacy` numa migração recente (limpeza do fluxo de exclusão de usuário), **mas 6 funções SECURITY DEFINER ainda referenciam o nome antigo**:
 
-- 5 usuários vinculados à empresa MOVEIS (`franbaraosdosmoveis`, `adriano.medina.martinez`, `oluan8776`, `oliveiraandressapacheco`, `fabioporcelli`) estão com `status=approved`, `email_confirmed_at` preenchido, **mas `last_sign_in_at = NULL`** — ou seja, nunca conseguiram entrar uma única vez.
-- Todos têm `must_change_password=false`, então nunca receberam a senha temporária do fluxo `reset-password-temp`.
-- O enum `core_user_role` só aceita `superadmin/admin/manager/user` — não existe "vendedor" em `core.profiles.role`. Vendedores ficam gravados como `role='user'`, então esse não é o gate que bloqueia.
-- No `AuthContext.signIn`, se o `signInWithPassword` falhar, cai num toast "Erro no login". Se o usuário não tem senha real definida (só o hash inicial do signup sem confirmação de senha por email), o toast pode piscar e sumir rapidamente — dando a sensação de "não faz nada".
+- `public.has_role(uuid, app_role)`
+- `public.get_current_user_role()`
+- `public.is_manager_user()`
+- `public.can_view_profile(uuid, uuid)`
+- `public.can_manage_categories()`
+- `public.sync_user_role()` (trigger)
 
-## Hipótese principal
+Quando o front chama `finalize_moveis_quote` para converter orçamento em pedido, o RPC (ou uma policy RLS acionada pelo INSERT em `mod_production.orders` / `mod_finance.cash_entries`) chama uma dessas funções e explode com o erro do print.
 
-O admin aprova o cadastro pela `UserApprovalModal`, mas o fluxo **não gera nem envia senha inicial**. O usuário abre o login, digita qualquer coisa, o botão pisca e nada acontece de perceptível — porque ele nunca teve credencial válida.
+Isso não é bug do Móveis — é uma referência quebrada de infraestrutura de permissão que afeta qualquer operação que toque essas funções. Está congelado o **código** do Móveis, não o banco compartilhado.
 
-## Escopo da correção (pontual, sem tocar em nada além disso)
+## Correção (1 migração, cirúrgica)
 
-1. **Confirmar o comportamento no navegador** com Playwright: abrir `/auth/moveis`, tentar login com um dos emails acima usando senha aleatória, capturar screenshot + console para saber se é toast sumindo, botão travado em `submitting`, ou erro JS silencioso.
-2. **Ajustar o toast do `signIn`** (`src/core/systems/auth/context/AuthContext.tsx`) para ficar mais visível (duration maior) e traduzir mensagens comuns do Supabase ("Invalid login credentials" → "Email ou senha incorretos. Se é seu primeiro acesso, clique em 'Esqueci minha senha' para receber a senha temporária.").
-3. **Ligar geração automática de senha temporária na aprovação**: dentro de `UserApprovalModal` (ou hook equivalente), após aprovar com sucesso, invocar a edge `reset-password-temp` para o email do usuário. Isso já existe e já envia o email pelo Resend — só falta ser chamado no momento certo. Fica opt-in via checkbox "Enviar senha temporária por email" marcado por padrão.
-4. **Adicionar botão "Reenviar senha temporária"** na listagem de usuários aprovados (ação de linha) para os casos existentes que já foram aprovados mas nunca receberam senha (os 5 vendedores atuais do Móveis).
-5. **Validar** com Playwright: aprovar um usuário de teste (ou reenviar), confirmar que a chamada à edge retorna 200 e o `must_change_password` fica `true`.
+Recriar `public.user_roles` como **view** sobre `core.user_roles_legacy`, expondo exatamente as colunas que as 6 funções esperam (`user_id`, `role`, e as auxiliares `id`, `created_at`, `role_name`). Isso restaura todas as funções sem tocar em nenhuma delas nem em RLS de outros módulos.
 
-## Fora de escopo
+```sql
+CREATE VIEW public.user_roles
+WITH (security_invoker = on) AS
+SELECT id, user_id, role, role_name, created_at, updated_at
+FROM core.user_roles_legacy;
 
-- Não altero enum `core_user_role`, não crio role "vendedor" no banco.
-- Não mexo em RLS, `AuthContext.validateAccess`, gates de MOVEIS/MADEIRAS.
-- Não toco em nada do Barão dos Móveis fora do que for necessário para o login funcionar (fluxo é global de auth).
+GRANT SELECT ON public.user_roles TO authenticated, service_role;
+```
 
-## Detalhes técnicos
+Por que view e não recriar tabela:
+- Zero risco de dessincronizar dados (a tabela real continua em `core.user_roles_legacy`, que já é escrita pelo trigger `sync_user_role` e pelas telas de admin).
+- `security_invoker = on` mantém as RLS de `core.user_roles_legacy` respeitadas.
+- Não precisa alterar as 6 funções nem as policies existentes.
 
-- Edge function reutilizada: `supabase/functions/reset-password-temp/index.ts` (já pronta, já envia por Resend, já seta `must_change_password=true`).
-- Arquivos a editar:
-  - `src/core/systems/auth/context/AuthContext.tsx` (mensagem de erro do `signIn`).
-  - `src/core/modules/users/components/UserApprovalModal.tsx` (chamar edge após aprovar).
-  - Componente da lista de usuários (ação "Reenviar senha temporária") — localizar via `rg` antes de editar.
-- Nenhuma migration necessária.
+## Escopo — o que NÃO será alterado
 
-## Entregáveis
+- Nada em `src/modules/comercial/vendas/nicho/madereira/` (código do Móveis intacto).
+- Nada em `mod_crm`, `mod_production`, `mod_finance` (tabelas e triggers do fluxo de conversão intactos).
+- Nenhuma função existente é redefinida — só recriação da view `public.user_roles`.
+- Nenhum GRANT existente é revogado.
 
-- Screenshot Playwright antes/depois mostrando o toast legível.
-- Evidência (log da edge) de que os 5 vendedores existentes receberam a senha temporária após clicar em "Reenviar".
+## Validação após aplicar
+
+1. Você tenta converter novamente o ORC-2026-MRPCNIK0 (Rafael Oscar) → deve concluir sem erro.
+2. Confiro no banco que a OS foi criada em `mod_production.orders` e o lançamento em `mod_finance.cash_entries` para esse orçamento.
+3. Testo `SELECT public.get_current_user_role()` e `SELECT public.has_role(auth.uid(), 'admin')` para garantir que voltaram a funcionar.
+
+## Impacto colateral esperado
+
+Positivo — outras telas que dependem dessas funções (permissões de perfil, categorias de produto, gerentes) provavelmente também estavam quebradas silenciosamente e voltarão a funcionar. Se você já notou algo estranho em permissões nos últimos dias, avise que investigo junto.
