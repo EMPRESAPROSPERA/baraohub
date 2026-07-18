@@ -28,6 +28,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { NewCustomerModal } from './components/NewCustomerModal';
 import type { Customer } from '@/modules/comercial/crm/nicho/madereira/hooks/useCustomers';
 import { isMadeirasCompany, isMoveisCompanyCode } from '@/core/constants/companies';
+import {
+  resolveSalesQuotationCompanyId,
+  shouldOpenSalesQuotationDialog,
+} from './utils/salesQuotationScope';
 
 export const SalesModule = () => {
   const { data: companyScopeData, isLoading, companies: companyScopeCompanies } = useCompanyScope();
@@ -69,11 +73,31 @@ export const SalesModule = () => {
   // para outra empresa enquanto o usuário está com o nicho atual selecionado,
   // o que fazia a listagem buscar quote_type errado em hub_company_id errado.
   const resolvedCompanyId = React.useMemo(() => {
-    const byCode = companyScopeCompanies?.find(
-      (c) => (c.code || '').toUpperCase() === companyCode
-    )?.id;
-    return byCode || companyScopeData?.companyId || undefined;
+    return resolveSalesQuotationCompanyId(
+      companyCode,
+      companyScopeCompanies,
+      companyScopeData?.companyId || undefined,
+    );
   }, [companyScopeCompanies, companyCode, companyScopeData?.companyId]);
+
+  const handleOpenNewQuotation = React.useCallback(() => {
+    if (!isFurniture) {
+      open();
+      return;
+    }
+    if (!resolvedCompanyId) {
+      toast.error('Não foi possível identificar a empresa ativa. Atualize a página e tente novamente.');
+      return;
+    }
+    open();
+  }, [isFurniture, open, resolvedCompanyId]);
+
+  const quotationDialogOpen = shouldOpenSalesQuotationDialog({
+    isOpen,
+    isFurniture,
+    resolvedCompanyId,
+    scopedCompanyId: companyScopeData?.companyId || undefined,
+  });
 
   // Hooks para buscar orçamentos — condicionados ao nicho ativo
   const { data: woodQuotes = [], isLoading: woodLoading, refetch: refetchWood } = useWoodQuotes(isWood, resolvedCompanyId);
@@ -175,7 +199,7 @@ export const SalesModule = () => {
           )}
           <Button
             size="sm"
-            onClick={() => open()}
+            onClick={handleOpenNewQuotation}
             className="h-8 bg-gradient-to-r from-primary to-primary/80 hover:from-primary/90 hover:to-primary text-[11px] font-bold uppercase tracking-wider shadow-sm"
           >
             Novo Orçamento
@@ -331,33 +355,20 @@ export const SalesModule = () => {
            tabsVariant="button-group"
         />
 
-      {/* Dialog Unificado para Madeira e Móveis */}
       {/*
-        CORREÇÃO CIRÚRGICA (cross-tenant leak):
-        Antes, userCompany usava companyScopeData?.companyId direto. Em janelas de carga
-        (ou com localStorage.currentCompanyId desatualizado) companyId podia divergir do
-        companyCode ativo, fazendo o wizard "Orçamento Móveis" listar clientes Madeiras.
-        Agora resolvemos o id A PARTIR do companyCode ativo via lista de empresas do
-        useCompanyScope. Se houver mismatch detectado, não abrimos o dialog até estabilizar.
-        Escopo: SOMENTE propagação da prop; nada mais do fluxo do dialog/Móveis foi tocado.
+        O ID resolvido pelo código da empresa ativa é a fonte de verdade do wizard.
+        Divergências transitórias do ID persistido não podem transformar o clique em
+        uma ação silenciosa nem reabrir dados de outra empresa.
       */}
-      {(() => {
-          // Reusa o resolvedCompanyId derivado no topo do componente.
-          const scopeMismatch = !!companyScopeData?.companyId
-            && !!resolvedCompanyId
-            && companyScopeData.companyId !== resolvedCompanyId;
-          return (
-            <SalesQuotationDialog
-              open={isOpen && !scopeMismatch}
-              onOpenChange={(val) => val ? open() : close()}
-              userCompany={resolvedCompanyId || ''}
-              onSuccess={() => {
-                refetch();
-                close();
-              }}
-            />
-          );
-      })()}
+      <SalesQuotationDialog
+        open={quotationDialogOpen}
+        onOpenChange={(val) => val ? handleOpenNewQuotation() : close()}
+        userCompany={resolvedCompanyId || ''}
+        onSuccess={() => {
+          refetch();
+          close();
+        }}
+      />
 
 
       {/* Popup: Consulta de Clientes (Móveis) */}
