@@ -4,8 +4,6 @@ import { Skeleton } from '@/core/ui/library/skeleton';
 import { ProtectedRoute } from '@/core/systems/routing';
 import { ModularLayout } from '@/core/ui';
 import { TooltipProvider } from '@/core/ui/library/tooltip';
-import { Toaster } from '@/core/ui/library/toaster';
-import { Toaster as Sonner } from '@/core/ui/library/sonner';
 import { useDynamicRoutes } from '@/core/systems/routing/DynamicRoutes';
 import { useModulesReady } from '@/core/systems/module-loader/hooks/useModulesReady';
 import { ImpersonationControls } from '@/core/components/ImpersonationControls';
@@ -87,18 +85,8 @@ export const AppShell = () => {
 
   return (
     <TooltipProvider>
-      <Toaster />
-      <Sonner />
       <Suspense fallback={<PageLoader />}>
         <Routes>
-          {/* Rotas públicas (sem layout) */}
-          <Route path={ROUTES.HOME} element={<Pages.Index />} />
-          <Route path="/auth" element={<Pages.Auth />} />
-          <Route path="/auth/moveis" element={<Pages.Auth />} />
-          <Route path="/auth/madeiras" element={<Pages.Auth />} />
-          <Route path="/login" element={<Pages.Auth />} />
-          <Route path="/reset-password" element={<Pages.ResetPassword />} />
-
           {/* Rotas protegidas (com ModularLayout do Core) */}
           {/* Catalogo Module */}
           <Route path="/produtos" element={<Navigate to={ROUTES.CATALOGO} replace />} />
