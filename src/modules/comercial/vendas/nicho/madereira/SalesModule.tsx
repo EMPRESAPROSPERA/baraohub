@@ -73,12 +73,19 @@ export const SalesModule = () => {
   // para outra empresa enquanto o usuário está com o nicho atual selecionado,
   // o que fazia a listagem buscar quote_type errado em hub_company_id errado.
   const resolvedCompanyId = React.useMemo(() => {
+    if (!isFurniture) {
+      const companyByCode = companyScopeCompanies?.find(
+        (company) => (company.code || '').toUpperCase() === companyCode,
+      )?.id;
+      return companyByCode || companyScopeData?.companyId || undefined;
+    }
+
     return resolveSalesQuotationCompanyId(
       companyCode,
       companyScopeCompanies,
       companyScopeData?.companyId || undefined,
     );
-  }, [companyScopeCompanies, companyCode, companyScopeData?.companyId]);
+  }, [companyScopeCompanies, companyCode, companyScopeData?.companyId, isFurniture]);
 
   const handleOpenNewQuotation = React.useCallback(() => {
     if (!isFurniture) {
@@ -306,7 +313,7 @@ export const SalesModule = () => {
                          statusFilter={statusFilter}
                          isLoading={quotesLoading}
                          viewMode={listViewMode}
-                         onAdd={() => open()}
+                         onAdd={handleOpenNewQuotation}
                      />
                   ) : (
                      <WoodQuotationModule 
@@ -315,7 +322,7 @@ export const SalesModule = () => {
                          searchTerm={searchTerm} 
                          statusFilter={statusFilter}
                          isLoading={quotesLoading}
-                         onAdd={() => open()}
+                         onAdd={handleOpenNewQuotation}
                      />
                   )}
             </div>

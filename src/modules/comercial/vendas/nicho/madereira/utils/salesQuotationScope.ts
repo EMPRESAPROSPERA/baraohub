@@ -8,11 +8,13 @@ export const resolveSalesQuotationCompanyId = (
   companies: CompanyScopeOption[] | undefined,
   scopedCompanyId: string | undefined,
 ) => {
+  if (!companies) return scopedCompanyId;
+
   const companyByCode = companies?.find(
     (company) => (company.code || '').toUpperCase() === activeCompanyCode,
   );
 
-  return companyByCode?.id || scopedCompanyId;
+  return companyByCode?.id;
 };
 
 type SalesQuotationDialogScope = {

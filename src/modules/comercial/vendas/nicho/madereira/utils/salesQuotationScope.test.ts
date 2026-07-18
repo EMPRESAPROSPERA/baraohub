@@ -22,6 +22,11 @@ describe('resolveSalesQuotationCompanyId', () => {
   it('returns undefined when no company can be resolved', () => {
     expect(resolveSalesQuotationCompanyId('BARAO_MOVEIS', [], undefined)).toBeUndefined();
   });
+
+  it('does not reuse a stale scoped company after the company list is loaded', () => {
+    expect(resolveSalesQuotationCompanyId('BARAO_MOVEIS', companies, 'stale-id')).toBe('moveis-id');
+    expect(resolveSalesQuotationCompanyId('UNKNOWN_COMPANY', companies, 'stale-id')).toBeUndefined();
+  });
 });
 
 describe('shouldOpenSalesQuotationDialog', () => {
