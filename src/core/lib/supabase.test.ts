@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
-import { processLock } from '@supabase/auth-js';
-
 import {
   SUPABASE_AUTH_LOCK_TIMEOUT_MS,
+  boundedProcessLock,
   supabase,
 } from '@/core/lib/supabase';
 import {
@@ -20,12 +19,10 @@ describe('Supabase client singleton', () => {
 
   it('uses a bounded process lock instead of an unbounded browser Web Lock', () => {
     const authClient = supabase.auth as unknown as {
-      lock: typeof processLock;
-      lockAcquireTimeout: number;
+      lock: typeof boundedProcessLock;
     };
 
-    expect(authClient.lock).toBe(processLock);
-    expect(authClient.lockAcquireTimeout).toBe(SUPABASE_AUTH_LOCK_TIMEOUT_MS);
+    expect(authClient.lock).toBe(boundedProcessLock);
     expect(SUPABASE_AUTH_LOCK_TIMEOUT_MS).toBe(5_000);
   });
 });

@@ -11,6 +11,7 @@ import {
   withTimeout,
   withTransientRetry,
 } from '@/core/systems/auth/utils/authRequest';
+import { getLoginErrorMessage, signInWithDeadline } from '@/core/systems/auth/utils/loginFeedback';
 
 interface AuthContextType {
   user: User | null;
@@ -324,15 +325,29 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const signIn = async (email: string, password: string) => {
     setLoading(true);
     sessionStorage.setItem('justSignedIn', '1');
-    const result = await supabase.auth.signInWithPassword({ email, password });
+    let result;
+
+    try {
+      result = await signInWithDeadline(
+        () => supabase.auth.signInWithPassword({ email, password }),
+      );
+    } catch (error) {
+      const friendly = getLoginErrorMessage(error);
+      console.error('[AUTH] signIn request failed:', error);
+      sessionStorage.removeItem('justSignedIn');
+      toast({
+        title: 'Erro no login',
+        description: friendly,
+        variant: 'destructive',
+        duration: 8000,
+      });
+      setLoading(false);
+      return { error };
+    }
 
     if (result.error) {
-      const raw = String(result.error.message || '').toLowerCase();
-      const friendly = raw.includes('invalid login')
-        ? "Email ou senha incorretos. Se é seu primeiro acesso, clique em 'Esqueci minha senha' para receber uma senha temporária."
-        : raw.includes('email not confirmed')
-        ? "Seu email ainda não foi confirmado. Verifique sua caixa de entrada."
-        : result.error.message;
+      const friendly = getLoginErrorMessage(result.error);
+      sessionStorage.removeItem('justSignedIn');
       toast({
         title: "Erro no login",
         description: friendly,

@@ -13,6 +13,7 @@ import { supabase } from "@/core/lib/supabase";
 import baraoHubLogo from "@/assets/logo-barao-hub.png";
 import { notifyCompanyChange } from "@/core/utils/companySync";
 import { useAuth } from "@/core/systems/auth/hooks/useAuth";
+import { getLoginErrorMessage } from "@/core/systems/auth/utils/loginFeedback";
 
 
 const Auth = () => {
@@ -26,6 +27,7 @@ const Auth = () => {
   const [activeTab, setActiveTab] = useState("login");
   const [showForgotPassword, setShowForgotPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [loginError, setLoginError] = useState("");
 
   const { signIn, loading: isLoading, user, isAuthorized, currentCompany, companyReady } = useAuth();
   const navigate = useNavigate();
@@ -100,10 +102,18 @@ const Auth = () => {
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!email || !password) {
+    const formData = new FormData(e.currentTarget as HTMLFormElement);
+    const submittedEmail = String(formData.get('email') || email).trim();
+    const submittedPassword = String(formData.get('password') || password);
+
+    setLoginError("");
+
+    if (!submittedEmail || !submittedPassword) {
+      const message = "Preencha email e senha";
+      setLoginError(message);
       toast({
         title: "Campos obrigatórios",
-        description: "Preencha email e senha",
+        description: message,
         variant: "destructive"
       });
       return;
@@ -112,7 +122,18 @@ const Auth = () => {
     console.log('[LOGIN] Disparando signIn centralizado');
     setSubmitting(true);
     try {
-      await signIn(email, password);
+      const result = await signIn(submittedEmail, submittedPassword);
+      if (result?.error) {
+        setLoginError(getLoginErrorMessage(result.error));
+      }
+    } catch (error) {
+      const message = getLoginErrorMessage(error);
+      setLoginError(message);
+      toast({
+        title: "Erro no login",
+        description: message,
+        variant: "destructive",
+      });
     } finally {
       setSubmitting(false);
     }
@@ -341,7 +362,9 @@ const Auth = () => {
                     <Label htmlFor="login-email">E-mail</Label>
                     <Input
                       id="login-email"
+                      name="email"
                       type="email"
+                      autoComplete="username"
                       placeholder="seu.email@barao.com.br"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
@@ -355,7 +378,9 @@ const Auth = () => {
                     <div className="relative">
                       <Input
                         id="login-password"
+                        name="password"
                         type={showPassword ? "text" : "password"}
+                        autoComplete="current-password"
                         placeholder="Digite sua senha"
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
@@ -377,6 +402,16 @@ const Auth = () => {
                       </Button>
                     </div>
                   </div>
+
+                  {loginError ? (
+                    <div
+                      role="alert"
+                      aria-live="assertive"
+                      className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+                    >
+                      {loginError}
+                    </div>
+                  ) : null}
 
                   <div className="flex justify-end">
                     <Button

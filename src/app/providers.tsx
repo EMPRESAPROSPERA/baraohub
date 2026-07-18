@@ -11,12 +11,13 @@ import { BackendHealthPreferenceProvider } from '@/core/hooks/useBackendHealthPr
 import { ImpersonationPreferenceProvider } from '@/core/hooks/useImpersonationPreference';
 import { ThemeEngine } from '@/core/systems/theme/ThemeEngine';
 import { Skeleton } from '@/core/ui/library/skeleton';
+import { Toaster } from '@/core/ui/library/toaster';
+import { Toaster as Sonner } from '@/core/ui/library/sonner';
 import { Pages, ROUTES } from './routes';
 import { queryClient } from './queryClient';
+import { isPublicAuthPath } from './publicAuthRoutes';
 
 import { AppShell } from './AppShell';
-
-const PUBLIC_AUTH_ROUTE_PATTERN = /^\/(auth(?:\/[^/]+)?|login|reset-password)\/?$/i;
 
 const PublicRouteLoader = () => (
   <div className="min-h-screen bg-background p-6 space-y-4">
@@ -46,7 +47,7 @@ const PublicAuthShell = () => (
  */
 const RouteAwareShell = () => {
   const location = useLocation();
-  const isPublicAuthRoute = PUBLIC_AUTH_ROUTE_PATTERN.test(location.pathname);
+  const isPublicAuthRoute = isPublicAuthPath(location.pathname);
 
   if (isPublicAuthRoute) {
     return <PublicAuthShell />;
@@ -80,6 +81,8 @@ export function AppProviders() {
                           v7_relativeSplatPath: true,
                         }}
                       >
+                        <Toaster />
+                        <Sonner />
                         <RouteAwareShell />
                       </BrowserRouter>
                     </ThemeProvider>
