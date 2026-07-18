@@ -8,10 +8,11 @@
  */
 
 import { createClient } from '@supabase/supabase-js';
-import {
-  SUPABASE_PUBLISHABLE_KEY as STATIC_SUPABASE_PUBLISHABLE_KEY,
-  SUPABASE_URL as STATIC_SUPABASE_URL,
-} from '@/integrations/supabase/staticClient';
+// Credenciais públicas do projeto usadas apenas como fallback quando o host
+// de publicação não injeta as variáveis VITE_*. Manter a configuração neste
+// módulo evita que o cliente canônico dependa do adaptador legado.
+export const SUPABASE_URL = "https://soaajmlthzewgdqlcwuj.supabase.co";
+export const SUPABASE_PUBLISHABLE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNvYWFqbWx0aHpld2dkcWxjd3VqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTcxNzEwNTUsImV4cCI6MjA3Mjc0NzA1NX0.QTTgyLaTAm-qm4wZerRSN9cKEhGRw9iasLQEd8uuQT8";
 
 // Validar variáveis de ambiente
 const envSupabaseUrl = import.meta.env.VITE_SUPABASE_URL?.trim();
@@ -20,8 +21,8 @@ const envSupabaseAnonKey = (
   import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY
 )?.trim();
 
-const supabaseUrl = envSupabaseUrl || STATIC_SUPABASE_URL;
-const supabaseAnonKey = envSupabaseAnonKey || STATIC_SUPABASE_PUBLISHABLE_KEY;
+const supabaseUrl = envSupabaseUrl || SUPABASE_URL;
+const supabaseAnonKey = envSupabaseAnonKey || SUPABASE_PUBLISHABLE_KEY;
 
 if (!envSupabaseUrl || !envSupabaseAnonKey) {
   console.warn('[Core Supabase] Variáveis de ambiente ausentes no preview; usando fallback estático.');
@@ -77,4 +78,3 @@ export async function testSupabaseConnection(): Promise<{
     };
   }
 }
-
