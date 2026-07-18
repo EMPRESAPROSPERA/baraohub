@@ -1,0 +1,22 @@
+{
+  "story": "14.16",
+  "scope": "Complemento do hotfix de deadlock de autenticação",
+  "reviewedRisks": [
+    {
+      "risk": "Web Lock órfão bloqueia signIn antes da chamada de rede",
+      "mitigation": "Substituição pelo processLock oficial com timeout de 5000 ms",
+      "verification": "Teste unitário inspeciona lock e timeout configurados"
+    },
+    {
+      "risk": "Atualização do SDK exige versão de Node superior à usada no CI",
+      "mitigation": "Fixação em Supabase JS/Auth JS 2.106.2, compatível com Node >=20",
+      "verification": "Typecheck, suíte completa e build de produção executados em Node 20"
+    },
+    {
+      "risk": "Mudança de autenticação afeta regras ou dados das empresas",
+      "mitigation": "Escopo limitado ao cliente frontend e dependências; sem migrations, RLS ou módulos de negócio",
+      "verification": "Diff e file list auditados; testes comerciais existentes permanecem verdes"
+    }
+  ],
+  "decision": "PASS técnico condicionado ao smoke real de login do vendedor após publicação"
+}

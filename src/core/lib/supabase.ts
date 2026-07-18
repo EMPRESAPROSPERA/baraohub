@@ -7,12 +7,14 @@
  * @module core/lib/supabase
  */
 
+import { processLock } from '@supabase/auth-js';
 import { createClient } from '@supabase/supabase-js';
 // Credenciais públicas do projeto usadas apenas como fallback quando o host
 // de publicação não injeta as variáveis VITE_*. Manter a configuração neste
 // módulo evita que o cliente canônico dependa do adaptador legado.
 export const SUPABASE_URL = "https://soaajmlthzewgdqlcwuj.supabase.co";
 export const SUPABASE_PUBLISHABLE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNvYWFqbWx0aHpld2dkcWxjd3VqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTcxNzEwNTUsImV4cCI6MjA3Mjc0NzA1NX0.QTTgyLaTAm-qm4wZerRSN9cKEhGRw9iasLQEd8uuQT8";
+export const SUPABASE_AUTH_LOCK_TIMEOUT_MS = 5_000;
 
 // Validar variáveis de ambiente
 const envSupabaseUrl = import.meta.env.VITE_SUPABASE_URL?.trim();
@@ -39,6 +41,11 @@ export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
     autoRefreshToken: true,
     persistSession: true,
     detectSessionInUrl: true,
+    // Web Locks podem ficar órfãos após suspensão/retomada da aba e bloquear
+    // signIn antes da rede. O lock de processo mantém serialização no cliente
+    // sem depender do Navigator LockManager do navegador.
+    lock: processLock,
+    lockAcquireTimeout: SUPABASE_AUTH_LOCK_TIMEOUT_MS,
   },
 });
 
