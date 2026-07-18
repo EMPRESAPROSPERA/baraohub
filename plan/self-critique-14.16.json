@@ -1,0 +1,30 @@
+{
+  "subtaskId": "14.16",
+  "critiquedAt": "2026-07-18T16:00:00Z",
+  "step5_5": {
+    "predictedBugs": [
+      "Criar dependência circular entre core/lib/supabase e staticClient ao mover o singleton",
+      "Quebrar consumidores legados que esperam getStaticClient e staticClient",
+      "Manter duas instâncias auth se o adaptador legado continuar chamando createClient"
+    ],
+    "edgeCases": [
+      "Build sem variáveis VITE usa o mesmo fallback público existente",
+      "Build com variáveis VITE mantém a precedência do ambiente no cliente canônico",
+      "Múltiplos imports pelos caminhos core e legado compartilham a mesma instância e o mesmo auth"
+    ],
+    "errorHandling": true,
+    "securityCheck": true,
+    "passed": true
+  },
+  "step6_5": {
+    "followsPatterns": true,
+    "noHardcoded": true,
+    "testsAdded": true,
+    "docsUpdated": true,
+    "noConsoleLogs": true,
+    "passed": true
+  },
+  "overallVerdict": "PASSED",
+  "skipped": false,
+  "skipWarning": null
+}
