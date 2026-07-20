@@ -7,6 +7,12 @@ import { useToast } from "@/core/ui/hooks/useToast";
 import { useIsSuperAdmin } from "@/core/modules/users/hooks/useUserPermissions";
 import { OFFICIAL_ROLES_ARRAY, getRoleMetadata, mapLegacyRoleToOfficial } from "@/core/modules/users/types/officialRoles";
 import { mapAnyRoleToCoreRole } from "@/core/modules/users/adapters/roleAdapter";
+import {
+  buildCreatePanelUserRequest,
+  buildTemporaryPasswordRequest,
+  createInternalLoginIdentifier,
+  getUserManagementErrorMessage,
+} from "../services/adminUserAccess";
 
 import { ModularLayout } from "@/core/ui/Layout/ModularLayout";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/core/ui/library/card";
@@ -35,6 +41,7 @@ import {
   Filter,
   Grid3X3,
   History,
+  KeyRound,
   List,
   Lock,
   MoreHorizontal,
@@ -73,6 +80,21 @@ export default function GlobalUsers() {
   const [userCompanyFilter, setUserCompanyFilter] = useState("all");
   const [internalTab, setInternalTab] = useState("approved");
   const [accessInternalTab, setAccessInternalTab] = useState("levels");
+  const [createUserDialogOpen, setCreateUserDialogOpen] = useState(false);
+  const [temporaryPasswordDialogOpen, setTemporaryPasswordDialogOpen] = useState(false);
+  const [newUser, setNewUser] = useState({
+    name: "",
+    email: "",
+    password: "",
+    companyId: "",
+    role: "vendedor",
+  });
+  const [passwordTarget, setPasswordTarget] = useState<{
+    userId: string;
+    name: string;
+    email: string;
+  } | null>(null);
+  const [temporaryPassword, setTemporaryPassword] = useState("");
 
   // Fetch all users
   const { data: allUsers, isLoading: loadingUsers } = useQuery({
@@ -140,6 +162,73 @@ export default function GlobalUsers() {
     }
   });
 
+  const createUserMutation = useMutation({
+    mutationFn: async () => {
+      const body = buildCreatePanelUserRequest(newUser);
+      const { data, error } = await supabase.functions.invoke("user-management", {
+        body,
+      });
+      if (error || data?.error || !data?.success) {
+        throw new Error(await getUserManagementErrorMessage(error, data));
+      }
+      return data;
+    },
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["global-all-users"] });
+      toast({
+        title: "Acesso liberado",
+        description:
+          "O colaborador já pode entrar com o identificador e a senha temporária definidos pelo administrador.",
+      });
+      setNewUser({ name: "", email: "", password: "", companyId: "", role: "vendedor" });
+      setCreateUserDialogOpen(false);
+      setActiveTab("users");
+      setInternalTab("approved");
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Não foi possível liberar o acesso",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  const temporaryPasswordMutation = useMutation({
+    mutationFn: async () => {
+      if (!passwordTarget) throw new Error("Selecione um usuário.");
+      const body = buildTemporaryPasswordRequest(
+        passwordTarget.userId,
+        temporaryPassword,
+      );
+      const { data, error } = await supabase.functions.invoke("user-management", {
+        body,
+      });
+      if (error || data?.error || !data?.success) {
+        throw new Error(await getUserManagementErrorMessage(error, data));
+      }
+      return data;
+    },
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["global-all-users"] });
+      toast({
+        title: "Senha temporária definida",
+        description:
+          "O acesso foi liberado. O colaborador deverá trocar a senha no primeiro login.",
+      });
+      setTemporaryPassword("");
+      setPasswordTarget(null);
+      setTemporaryPasswordDialogOpen(false);
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Não foi possível redefinir a senha",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
   const handleDeleteUser = async (userId: string) => {
     if (!confirm("Tem certeza que deseja excluir este usuário permanentemente?")) return;
     
@@ -176,6 +265,38 @@ export default function GlobalUsers() {
     setEditUserDialogOpen(true);
   };
 
+  const openCreateUserDialog = () => {
+    const moveisCompany = companies?.find((company) =>
+      `${company.code ?? ""} ${company.name ?? ""}`.toLowerCase().includes("moveis"),
+    );
+    setNewUser({
+      name: "",
+      email: "",
+      password: "",
+      companyId: moveisCompany?.id || companies?.[0]?.id || "",
+      role: "vendedor",
+    });
+    setCreateUserDialogOpen(true);
+  };
+
+  const openTemporaryPasswordDialog = (user: unknown) => {
+    const typedUser = user as {
+      user_id: string;
+      first_name?: string | null;
+      last_name?: string | null;
+      email?: string | null;
+    };
+    setPasswordTarget({
+      userId: typedUser.user_id,
+      name:
+        `${typedUser.first_name ?? ""} ${typedUser.last_name ?? ""}`.trim() ||
+        "Colaborador",
+      email: typedUser.email ?? "",
+    });
+    setTemporaryPassword("");
+    setTemporaryPasswordDialogOpen(true);
+  };
+
   const handleSaveUserEdit = () => {
     if (!selectedUserId) return;
     updateUserRoleMutation.mutate({
@@ -192,6 +313,14 @@ export default function GlobalUsers() {
     pending: allUsers?.filter(u => u.status === 'pending').length || 0,
     roles: OFFICIAL_ROLES_ARRAY.length
   };
+  const canSubmitNewUser =
+    Boolean(newUser.name.trim()) &&
+    /^\S+@\S+\.\S+$/.test(newUser.email.trim()) &&
+    newUser.password.length >= 8 &&
+    Boolean(newUser.companyId) &&
+    Boolean(newUser.role);
+  const canSubmitTemporaryPassword =
+    Boolean(passwordTarget?.userId) && temporaryPassword.length >= 8;
 
   return (
     <ModularLayout>
@@ -337,14 +466,23 @@ export default function GlobalUsers() {
               </TabsContent>
 
               <TabsContent value="users" className="mt-0 space-y-6 animate-in slide-in-from-right-4 duration-500 pb-10">
-                <div className="flex items-center gap-4">
-                  <div className="h-14 w-14 rounded-2xl bg-gradient-to-br from-blue-500 to-cyan-600 flex items-center justify-center shadow-lg">
-                    <Users className="h-7 w-7 text-white" />
+                <div className="flex items-center justify-between gap-4 flex-wrap">
+                  <div className="flex items-center gap-4">
+                    <div className="h-14 w-14 rounded-2xl bg-gradient-to-br from-blue-500 to-cyan-600 flex items-center justify-center shadow-lg">
+                      <Users className="h-7 w-7 text-white" />
+                    </div>
+                    <div>
+                      <h2 className="text-3xl font-bold">Gestão de Usuários</h2>
+                      <p className="text-muted-foreground">Gerencie perfis, permissões e acessos</p>
+                    </div>
                   </div>
-                  <div>
-                    <h2 className="text-3xl font-bold">Gestão de Usuários</h2>
-                    <p className="text-muted-foreground">Gerencie perfis, permissões e acessos</p>
-                  </div>
+                  <Button
+                    onClick={openCreateUserDialog}
+                    className="bg-gradient-to-r from-blue-600 to-purple-600 font-bold rounded-xl shadow-lg"
+                  >
+                    <UserPlus className="h-4 w-4 mr-2" />
+                    Novo colaborador
+                  </Button>
                 </div>
 
                 {/* Metrics Grid */}
@@ -685,6 +823,9 @@ export default function GlobalUsers() {
                                       </Button>
                                     </DropdownMenuTrigger>
                                     <DropdownMenuContent align="end" className="p-1 min-w-[180px] rounded-xl border-border shadow-2xl">
+                                      <DropdownMenuItem onClick={() => openTemporaryPasswordDialog(user)} className="cursor-pointer gap-3 font-semibold text-sm h-10">
+                                        <KeyRound className="h-4 w-4 opacity-70" /> Definir senha temporária
+                                      </DropdownMenuItem>
                                       <DropdownMenuItem onClick={() => handleToggleUserStatus(user.user_id, user.status)} className="cursor-pointer gap-3 font-semibold text-sm h-10">
                                         <Lock className="h-4 w-4 opacity-70" /> Suspender
                                       </DropdownMenuItem>
@@ -730,6 +871,7 @@ export default function GlobalUsers() {
                                         </Button>
                                       </DropdownMenuTrigger>
                                       <DropdownMenuContent align="end" className="p-1 rounded-xl">
+                                        <DropdownMenuItem onClick={() => openTemporaryPasswordDialog(user)} className="cursor-pointer gap-2 font-medium"> <KeyRound className="h-3.5 w-3.5" /> Definir senha temporária </DropdownMenuItem>
                                         <DropdownMenuItem onClick={() => handleToggleUserStatus(user.user_id, user.status)} className="cursor-pointer gap-2 font-medium"> <Lock className="h-3.5 w-3.5" /> Suspender </DropdownMenuItem>
                                         <DropdownMenuItem onClick={() => handleDeleteUser(user.user_id)} className="text-destructive gap-2 font-medium"> <Trash2 className="h-3.5 w-3.5" /> Excluir </DropdownMenuItem>
                                       </DropdownMenuContent>
@@ -979,6 +1121,127 @@ export default function GlobalUsers() {
           </Tabs>
         </div>
       </div>
+
+      <Dialog open={createUserDialogOpen} onOpenChange={setCreateUserDialogOpen}>
+        <DialogContent className="sm:max-w-[520px]">
+          <DialogHeader>
+            <DialogTitle>Liberar novo colaborador</DialogTitle>
+            <DialogDescription>
+              O administrador define o acesso aqui. O e-mail é somente o identificador de login e não precisa receber mensagem.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="grid gap-4 py-2">
+            <div className="grid gap-2">
+              <Label htmlFor="new-user-name">Nome completo</Label>
+              <Input
+                id="new-user-name"
+                value={newUser.name}
+                onChange={(event) => setNewUser((current) => ({ ...current, name: event.target.value }))}
+                autoComplete="name"
+              />
+            </div>
+            <div className="grid gap-2">
+              <Label htmlFor="new-user-email">Identificador de acesso</Label>
+              <div className="flex gap-2">
+                <Input
+                  id="new-user-email"
+                  type="email"
+                  placeholder="nome@grupoobarao.com.br"
+                  value={newUser.email}
+                  onChange={(event) => setNewUser((current) => ({ ...current, email: event.target.value }))}
+                  autoComplete="username"
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setNewUser((current) => ({
+                    ...current,
+                    email: createInternalLoginIdentifier(current.name),
+                  }))}
+                >
+                  Gerar interno
+                </Button>
+              </div>
+              <p className="text-xs text-muted-foreground">Use um formato de e-mail; nenhuma confirmação será enviada.</p>
+            </div>
+            <div className="grid gap-2">
+              <Label htmlFor="new-user-password">Senha temporária</Label>
+              <Input
+                id="new-user-password"
+                type="password"
+                value={newUser.password}
+                onChange={(event) => setNewUser((current) => ({ ...current, password: event.target.value }))}
+                autoComplete="new-password"
+                minLength={8}
+              />
+              <p className="text-xs text-muted-foreground">Mínimo de 8 caracteres. A troca será exigida no primeiro login.</p>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="grid gap-2">
+                <Label>Empresa</Label>
+                <Select value={newUser.companyId} onValueChange={(companyId) => setNewUser((current) => ({ ...current, companyId }))}>
+                  <SelectTrigger><SelectValue placeholder="Selecione" /></SelectTrigger>
+                  <SelectContent>
+                    {companies?.map((company) => (
+                      <SelectItem key={company.id} value={company.id}>{company.name}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="grid gap-2">
+                <Label>Função</Label>
+                <Select value={newUser.role} onValueChange={(role) => setNewUser((current) => ({ ...current, role }))}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {OFFICIAL_ROLES_ARRAY.filter((role) => !["superadmin", "admin_grupo"].includes(role.key)).map((role) => (
+                      <SelectItem key={role.key} value={role.key}>{role.label}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+          </div>
+
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setCreateUserDialogOpen(false)}>Cancelar</Button>
+            <Button onClick={() => createUserMutation.mutate()} disabled={createUserMutation.isPending || !canSubmitNewUser}>
+              {createUserMutation.isPending ? "Liberando..." : "Liberar acesso"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={temporaryPasswordDialogOpen} onOpenChange={setTemporaryPasswordDialogOpen}>
+        <DialogContent className="sm:max-w-[460px]">
+          <DialogHeader>
+            <DialogTitle>Definir senha temporária</DialogTitle>
+            <DialogDescription>
+              {passwordTarget
+                ? `${passwordTarget.name} (${passwordTarget.email}) poderá entrar imediatamente com a nova senha.`
+                : "Selecione um colaborador para recuperar o acesso."}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-2 py-2">
+            <Label htmlFor="temporary-password">Nova senha temporária</Label>
+            <Input
+              id="temporary-password"
+              type="password"
+              value={temporaryPassword}
+              onChange={(event) => setTemporaryPassword(event.target.value)}
+              autoComplete="new-password"
+              minLength={8}
+            />
+            <p className="text-xs text-muted-foreground">Mínimo de 8 caracteres. Não envie a senha por e-mail; entregue-a diretamente ao colaborador.</p>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setTemporaryPasswordDialogOpen(false)}>Cancelar</Button>
+            <Button onClick={() => temporaryPasswordMutation.mutate()} disabled={temporaryPasswordMutation.isPending || !canSubmitTemporaryPassword}>
+              {temporaryPasswordMutation.isPending ? "Salvando..." : "Definir e liberar"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Edit User Dialog (Richer Styled) */}
       <Dialog open={editUserDialogOpen} onOpenChange={setEditUserDialogOpen}>

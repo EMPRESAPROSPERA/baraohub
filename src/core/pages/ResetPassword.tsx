@@ -76,19 +76,17 @@ const ResetPassword = () => {
     setIsLoading(true);
 
     try {
-      const { data: updated, error } = await supabase.auth.updateUser({
-        password: password
+      const { error } = await supabase.auth.updateUser({
+        password: password,
+        data: { must_change_password: false },
       });
 
       if (error) throw error;
 
       // Limpa a flag must_change_password no perfil via RPC segura
       // (evita loop de redirecionamento após próximo login).
-      try {
-        await supabase.rpc('clear_my_must_change_password');
-      } catch (flagErr) {
-        console.warn('[ResetPassword] falha ao limpar must_change_password:', flagErr);
-      }
+      const { error: flagError } = await supabase.rpc('clear_my_must_change_password');
+      if (flagError) throw flagError;
 
 
       toast({

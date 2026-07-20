@@ -5,10 +5,17 @@
 // Actions suportadas:
 //   - approve_user / reject_user  → atualiza status em vw_core_profiles
 //   - create / create_user        → cria usuário auth e atualiza perfil/vínculo
+//   - set_temporary_password      → redefine acesso local sem depender de e-mail
 //   - delete_user                 → chama RPC delete_user_full + auth.admin.deleteUser
 
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import {
+  canAssignCoreRole,
+  canManageTargetCoreRole,
+  isValidTemporaryPassword,
+  MIN_PASSWORD_LENGTH,
+} from "./policy.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -259,13 +266,29 @@ serve(async (req) => {
       case "create":
       case "create_user": {
         const payload = userData ?? profileData ?? {};
-        const { email, password, name, company_id, role, status = "approved" } =
-          payload;
+        const {
+          email,
+          password,
+          name,
+          company_id,
+          role,
+          status = "approved",
+          allow_existing = true,
+        } = payload;
+        const normalizedEmail =
+          typeof email === "string" ? email.trim().toLowerCase() : "";
 
-        if (!email || !company_id) {
+        if (!normalizedEmail || !company_id) {
           return json(400, {
             success: false,
             error: "Campos obrigatórios: email, company_id",
+          });
+        }
+
+        if (!isValidTemporaryPassword(password)) {
+          return json(400, {
+            success: false,
+            error: `A senha temporária deve ter ao menos ${MIN_PASSWORD_LENGTH} caracteres`,
           });
         }
 
@@ -273,17 +296,27 @@ serve(async (req) => {
           return json(403, { success: false, error: "Forbidden" });
         }
 
-        const tempPassword = password ?? `Temp${crypto.randomUUID().slice(0, 12)}!`;
         const normalizedRole = mapToCoreRole(role);
         const nameParts = splitName(name);
+
+        if (!canAssignCoreRole(caller.profile.role, normalizedRole)) {
+          return json(403, {
+            success: false,
+            error: "Somente o superadministrador pode atribuir perfil administrativo",
+          });
+        }
 
         let createdUserId: string | null = null;
         const { data: created, error: authErr } =
           await supabase.auth.admin.createUser({
-            email,
-            password: tempPassword,
+            email: normalizedEmail,
+            password,
             email_confirm: true,
-            user_metadata: { name },
+            user_metadata: {
+              name,
+              requested_role: role ?? "user",
+              must_change_password: true,
+            },
           });
 
         if (authErr) {
@@ -294,10 +327,17 @@ serve(async (req) => {
             console.error("[user-management] createUser:", authErr);
             return json(400, { success: false, error: authErr.message });
           }
+          if (allow_existing !== true) {
+            return json(409, {
+              success: false,
+              error: "Este identificador já está em uso. Abra o usuário existente para redefinir a senha.",
+            });
+          }
+
           const { data: existing } = await supabase
             .from("vw_core_profiles")
             .select("user_id")
-            .eq("email", email)
+            .eq("email", normalizedEmail)
             .maybeSingle();
           if (!existing?.user_id) {
             return json(409, {
@@ -308,6 +348,17 @@ serve(async (req) => {
           }
           createdUserId = existing.user_id;
 
+          const existingProfile = await loadProfileByUserId(
+            supabase,
+            createdUserId,
+          );
+          if (
+            !existingProfile ||
+            !canManageTargetCoreRole(caller.profile.role, existingProfile.role)
+          ) {
+            return json(403, { success: false, error: "Forbidden" });
+          }
+
           const targetCompanyIds = await loadCompanyIdsByUserId(
             supabase,
             createdUserId,
@@ -316,19 +367,22 @@ serve(async (req) => {
             return json(403, { success: false, error: "Forbidden" });
           }
 
-          if (password) {
-            const { error: passwordError } =
-              await supabase.auth.admin.updateUserById(createdUserId, {
-                password,
-                email_confirm: true,
-              });
-            if (passwordError) {
-              console.error("[user-management] update existing password:", passwordError);
-              return json(500, {
-                success: false,
-                error: `Falha ao definir senha local: ${passwordError.message}`,
-              });
-            }
+          const { error: passwordError } =
+            await supabase.auth.admin.updateUserById(createdUserId, {
+              password,
+              email_confirm: true,
+              user_metadata: {
+                name,
+                requested_role: role ?? "user",
+                must_change_password: true,
+              },
+            });
+          if (passwordError) {
+            console.error("[user-management] update existing password:", passwordError);
+            return json(500, {
+              success: false,
+              error: `Falha ao definir senha local: ${passwordError.message}`,
+            });
           }
         } else {
           createdUserId = created?.user?.id ?? null;
@@ -345,7 +399,7 @@ serve(async (req) => {
           .from("vw_core_profiles")
           .update({
             ...nameParts,
-            email,
+            email: normalizedEmail,
             hub_company_id: company_id,
             role: normalizedRole,
             status,
@@ -372,6 +426,69 @@ serve(async (req) => {
         }
 
         return json(200, { success: true, userId: createdUserId });
+      }
+
+      case "set_temporary_password": {
+        const payload = userData ?? profileData ?? {};
+        const targetUserId = userId ?? payload.user_id;
+        const password = payload.password;
+
+        if (!targetUserId) {
+          return json(400, { success: false, error: "userId é obrigatório" });
+        }
+        if (!isValidTemporaryPassword(password)) {
+          return json(400, {
+            success: false,
+            error: `A senha temporária deve ter ao menos ${MIN_PASSWORD_LENGTH} caracteres`,
+          });
+        }
+
+        const targetCompanyIds = await loadCompanyIdsByUserId(
+          supabase,
+          targetUserId,
+        );
+        if (!canAccessAllTargetCompanies(caller, targetCompanyIds)) {
+          return json(403, { success: false, error: "Forbidden" });
+        }
+
+        const targetProfile = await loadProfileByUserId(supabase, targetUserId);
+        if (
+          !targetProfile ||
+          !canManageTargetCoreRole(caller.profile.role, targetProfile.role)
+        ) {
+          return json(403, { success: false, error: "Forbidden" });
+        }
+
+        const { error: passwordError } =
+          await supabase.auth.admin.updateUserById(targetUserId, {
+            password,
+            email_confirm: true,
+            user_metadata: { must_change_password: true },
+          });
+        if (passwordError) {
+          console.error("[user-management] set temporary password:", passwordError);
+          return json(500, {
+            success: false,
+            error: `Falha ao definir senha temporária: ${passwordError.message}`,
+          });
+        }
+
+        const { error: profileError } = await supabase
+          .from("vw_core_profiles")
+          .update({
+            status: "approved",
+            is_active: true,
+          })
+          .eq("user_id", targetUserId);
+        if (profileError) {
+          console.error("[user-management] flag temporary password:", profileError);
+          return json(500, {
+            success: false,
+            error: `Senha atualizada, mas o perfil não pôde ser liberado: ${profileError.message}`,
+          });
+        }
+
+        return json(200, { success: true, userId: targetUserId });
       }
 
       case "delete_user": {
