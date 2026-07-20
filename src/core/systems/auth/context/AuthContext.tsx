@@ -12,6 +12,7 @@ import {
   withTransientRetry,
 } from '@/core/systems/auth/utils/authRequest';
 import { getLoginErrorMessage, signInWithDeadline } from '@/core/systems/auth/utils/loginFeedback';
+import { requiresPasswordChange } from '@/core/systems/auth/utils/authPasswordPolicy';
 
 interface AuthContextType {
   user: User | null;
@@ -76,7 +77,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   React.useEffect(() => { loadingRef.current = loading; }, [loading]);
 
-  const validateAccess = async (userId: string, isBackground = false) => {
+  const validateAccess = async (
+    userId: string,
+    isBackground = false,
+    authUser?: User | null,
+  ) => {
     console.log(`[AUTH] [1/3] Validating profile for ${userId} (${isBackground ? 'background' : 'foreground'})`);
     try {
       // 1. Fetch Profile via RPC security-definer (substitui vw_core_profiles que estava travando)
@@ -118,24 +123,37 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         return false;
       }
 
-      // Verifica se o usuário precisa trocar a senha (senha temporária enviada por email).
+      // Verifica se o usuário precisa trocar a senha temporária definida pelo admin
+      // ou pelo fluxo legado de recuperação por e-mail.
       // Se sim, força redirecionamento para /reset-password e não libera o app.
+      let mustChangePassword = requiresPasswordChange(authUser?.user_metadata, false);
       try {
         const mustChangeRes = await withTimeout(
           supabase.rpc('get_my_must_change_password'),
           STEP_TIMEOUT,
           '[1.5/3] get_my_must_change_password'
         );
-        if (mustChangeRes.data === true) {
-          console.warn('[AUTH] must_change_password=true, redirecting to /reset-password');
-          setLoading(false);
-          if (typeof window !== 'undefined' && window.location.pathname !== '/reset-password') {
-            window.location.replace('/reset-password?forced=1');
-          }
-          return 'password_change_required';
+        if (mustChangeRes.error) {
+          console.warn(
+            '[AUTH] must_change_password RPC failed; using auth metadata fallback:',
+            mustChangeRes.error,
+          );
+        } else {
+          mustChangePassword = requiresPasswordChange(
+            authUser?.user_metadata,
+            mustChangeRes.data,
+          );
         }
       } catch (mcpErr) {
         console.warn('[AUTH] must_change_password check failed (continuing):', mcpErr);
+      }
+      if (mustChangePassword) {
+        console.warn('[AUTH] must_change_password=true, redirecting to /reset-password');
+        setLoading(false);
+        if (typeof window !== 'undefined' && window.location.pathname !== '/reset-password') {
+          window.location.replace('/reset-password?forced=1');
+        }
+        return 'password_change_required';
       }
 
 
@@ -285,10 +303,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
               if (cachedProfile && !companyDiverges && event !== 'SIGNED_IN' && event !== 'USER_UPDATED') {
                 console.log('[AUTH] Using cached profile (loading stays true until companyReady)');
-                validateAccess(currentUser.id, false);
+                validateAccess(currentUser.id, false, currentUser);
               } else {
                 console.log('[AUTH] Fresh login or no cache, full validation start');
-                validateAccess(currentUser.id);
+                validateAccess(currentUser.id, false, currentUser);
               }
             } else {
               setLoading(false);
@@ -364,7 +382,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (signedInUser) {
       lastCheckedUserRef.current = signedInUser.id;
       try {
-        const accessResult = await validateAccess(signedInUser.id);
+        const accessResult = await validateAccess(signedInUser.id, false, signedInUser);
         if (accessResult === 'password_change_required') {
           return result;
         }
