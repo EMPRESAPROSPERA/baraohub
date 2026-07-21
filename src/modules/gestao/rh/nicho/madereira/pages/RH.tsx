@@ -14,7 +14,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { TABLES } from "@/core/utils/supabase-tables";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
-import { AlertCircle, Archive, ArrowLeft, Building2, CheckCircle, Clock, Edit, Lock, Plus, Trash2, UserCheck, Users } from "lucide-react";
+import { AlertCircle, Archive, ArrowLeft, Building2, CheckCircle, Clock, Edit, KeyRound, Lock, Plus, Trash2, UserCheck, Users } from "lucide-react";
 import { TalentPool } from "@/modules/gestao/rh/nicho/madereira/components/TalentPool";
 import { InterviewManager } from "@/modules/gestao/rh/nicho/madereira/components/InterviewManager";
 import { SelectionProcess } from "@/modules/gestao/rh/nicho/madereira/components/SelectionProcess";
@@ -267,6 +267,37 @@ const RH = () => {
       });
     },
   });
+
+  const resendCredentialsMutation = useMutation({
+    mutationFn: async ({ employeeId, userId, email }: { employeeId: string; userId?: string | null; email?: string | null }) => {
+      const { data, error } = await supabase.functions.invoke('resend-employee-credentials', {
+        body: {
+          employeeId,
+          userId: userId ?? undefined,
+          email: email ?? undefined,
+          companyId: companyScope.data.companyId ?? undefined,
+        },
+      });
+      if (error) throw error;
+      if (!data?.success) throw new Error(data?.error || 'Falha ao reenviar credenciais');
+      return data;
+    },
+    onSuccess: () => {
+      toast({
+        title: 'Credenciais reenviadas',
+        description: 'Um e-mail com o link para definir a senha foi enviado ao funcionário.',
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: 'Erro ao reenviar credenciais',
+        description: error?.message ?? 'Falha desconhecida',
+        variant: 'destructive',
+      });
+    },
+  });
+
+
 
   // Fetch time tracking records  
   const { data: timeRecords, isLoading } = useQuery<TimeRecordWithProfile[]>({
@@ -815,6 +846,22 @@ const RH = () => {
                                 Liberar Acesso
                               </Button>
                             )
+                          )}
+                          {employee.email && (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              disabled={resendCredentialsMutation.isPending}
+                              onClick={() => resendCredentialsMutation.mutate({
+                                employeeId: employee.id,
+                                userId: employee.user_id,
+                                email: employee.email,
+                              })}
+                              title="Envia e-mail com link para o funcionário definir/redefinir a senha"
+                            >
+                              <KeyRound className="h-4 w-4 mr-2" />
+                              Reenviar credenciais
+                            </Button>
                           )}
                         </div>
                         <div className="mt-3 pt-3 border-t text-xs text-muted-foreground">
