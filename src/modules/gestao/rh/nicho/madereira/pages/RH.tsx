@@ -268,6 +268,37 @@ const RH = () => {
     },
   });
 
+  const resendCredentialsMutation = useMutation({
+    mutationFn: async ({ employeeId, userId, email }: { employeeId: string; userId?: string | null; email?: string | null }) => {
+      const { data, error } = await supabase.functions.invoke('resend-employee-credentials', {
+        body: {
+          employeeId,
+          userId: userId ?? undefined,
+          email: email ?? undefined,
+          companyId: companyScope.data.companyId ?? undefined,
+        },
+      });
+      if (error) throw error;
+      if (!data?.success) throw new Error(data?.error || 'Falha ao reenviar credenciais');
+      return data;
+    },
+    onSuccess: () => {
+      toast({
+        title: 'Credenciais reenviadas',
+        description: 'Um e-mail com o link para definir a senha foi enviado ao funcionário.',
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: 'Erro ao reenviar credenciais',
+        description: error?.message ?? 'Falha desconhecida',
+        variant: 'destructive',
+      });
+    },
+  });
+
+
+
   // Fetch time tracking records  
   const { data: timeRecords, isLoading } = useQuery<TimeRecordWithProfile[]>({
     queryKey: ['time-tracking', selectedDate, companyScope.data.companyId],
