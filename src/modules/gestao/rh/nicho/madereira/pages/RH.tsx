@@ -14,7 +14,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { TABLES } from "@/core/utils/supabase-tables";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
-import { AlertCircle, Archive, ArrowLeft, Building2, CheckCircle, Clock, Edit, Lock, Plus, Trash2, UserCheck, Users } from "lucide-react";
+import { AlertCircle, Archive, ArrowLeft, Building2, CheckCircle, Clock, Edit, KeyRound, Lock, Plus, Trash2, UserCheck, Users } from "lucide-react";
 import { TalentPool } from "@/modules/gestao/rh/nicho/madereira/components/TalentPool";
 import { InterviewManager } from "@/modules/gestao/rh/nicho/madereira/components/InterviewManager";
 import { SelectionProcess } from "@/modules/gestao/rh/nicho/madereira/components/SelectionProcess";
