@@ -847,6 +847,22 @@ const RH = () => {
                               </Button>
                             )
                           )}
+                          {employee.email && (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              disabled={resendCredentialsMutation.isPending}
+                              onClick={() => resendCredentialsMutation.mutate({
+                                employeeId: employee.id,
+                                userId: employee.user_id,
+                                email: employee.email,
+                              })}
+                              title="Envia e-mail com link para o funcionário definir/redefinir a senha"
+                            >
+                              <KeyRound className="h-4 w-4 mr-2" />
+                              Reenviar credenciais
+                            </Button>
+                          )}
                         </div>
                         <div className="mt-3 pt-3 border-t text-xs text-muted-foreground">
                           {employee.user_id && employee.email
