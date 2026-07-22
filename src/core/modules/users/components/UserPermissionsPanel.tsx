@@ -16,6 +16,17 @@ import { Activity, ChevronDown, ChevronUp, DollarSign, Edit, Eye, FileText, Filt
 import type { UserRole } from '../hooks/useUserRole';
 import { supabase } from '@/core/lib/supabase';
 import { useToast } from '@/core/ui/library/use-toast';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/core/ui/library/alert-dialog";
 
 const roleLabels: Record<string, string> = {
   superadmin: '???? Super Admin',
