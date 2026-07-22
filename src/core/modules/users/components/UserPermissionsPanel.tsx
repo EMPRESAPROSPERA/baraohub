@@ -16,6 +16,17 @@ import { Activity, ChevronDown, ChevronUp, DollarSign, Edit, Eye, FileText, Filt
 import type { UserRole } from '../hooks/useUserRole';
 import { supabase } from '@/core/lib/supabase';
 import { useToast } from '@/core/ui/library/use-toast';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/core/ui/library/alert-dialog";
 
 const roleLabels: Record<string, string> = {
   superadmin: '???? Super Admin',
@@ -575,20 +586,40 @@ export const UserPermissionsPanel: React.FC = () => {
                           </>
                         )}
                       </Button>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        title="Reenviar senha temporária por email"
-                        className="h-9 w-9 p-0 hover:bg-amber-100 rounded-lg transition-colors"
-                        onClick={() => handleResendTempPassword(user)}
-                        disabled={resendingUsers.has(user.id) || !user.email}
-                      >
-                        {resendingUsers.has(user.id) ? (
-                          <Loader2 className="h-4 w-4 animate-spin text-amber-600" />
-                        ) : (
-                          <Key className="h-4 w-4 text-amber-600" />
-                        )}
-                      </Button>
+                      <AlertDialog>
+                        <AlertDialogTrigger asChild>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            title="Reenviar senha temporária por email"
+                            className="h-9 w-9 p-0 hover:bg-amber-100 rounded-lg transition-colors"
+                            disabled={resendingUsers.has(user.id) || !user.email}
+                          >
+                            {resendingUsers.has(user.id) ? (
+                              <Loader2 className="h-4 w-4 animate-spin text-amber-600" />
+                            ) : (
+                              <Key className="h-4 w-4 text-amber-600" />
+                            )}
+                          </Button>
+                        </AlertDialogTrigger>
+                        <AlertDialogContent>
+                          <AlertDialogHeader>
+                            <AlertDialogTitle>Reenviar senha temporária?</AlertDialogTitle>
+                            <AlertDialogDescription>
+                              Isso vai <strong>invalidar a senha atual</strong> de{' '}
+                              <strong>{user.email}</strong> e enviar uma nova senha temporária
+                              por email. O usuário não conseguirá mais entrar com a senha antiga
+                              até acessar o email e trocar a senha. Deseja continuar?
+                            </AlertDialogDescription>
+                          </AlertDialogHeader>
+                          <AlertDialogFooter>
+                            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                            <AlertDialogAction onClick={() => handleResendTempPassword(user)}>
+                              Sim, reenviar senha
+                            </AlertDialogAction>
+                          </AlertDialogFooter>
+                        </AlertDialogContent>
+                      </AlertDialog>
                       <Button 
                         variant="ghost" 
                         size="sm"
