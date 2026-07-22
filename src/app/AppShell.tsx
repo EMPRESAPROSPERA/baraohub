@@ -210,7 +210,7 @@ export const AppShell = () => {
             </ProtectedRoute>
           } />
           <Route path={ROUTES.CONFIGURACOES} element={
-            <ProtectedRoute allowedRoles={ADMIN_ROLES}>
+            <ProtectedRoute>
               <Pages.Configuracoes />
             </ProtectedRoute>
           } />
