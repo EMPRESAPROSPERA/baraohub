@@ -90,7 +90,9 @@ export default function MoveisDeliveryOrderPrint() {
         }
       }
 
-      const productionOrderId = extractProductionOrderId(enriched.notes);
+      // New Móveis deliveries carry the canonical relation. Keep the note
+      // parser only for historical deliveries created before this column.
+      const productionOrderId = enriched.production_order_id || extractProductionOrderId(enriched.notes);
       if (productionOrderId) {
         const { data: order } = await supabase
           .from("vw_mod_production_orders_moveis" as any)
@@ -213,3 +215,4 @@ export default function MoveisDeliveryOrderPrint() {
     </div>
   );
 }
+
