@@ -31,7 +31,7 @@ const composeAddress = (customer: any) => {
 };
 
 const extractProductionOrderId = (notes?: string | null) => (
-  notes?.match(/(?:ID OP:|da OS)\s*([a-f0-9-]{36})/i)?.[1] || null
+  notes?.match(/(?:ID OP:|da OS|\[OP:)\s*([a-f0-9-]{36})/i)?.[1] || null
 );
 
 export default function MoveisDeliveryOrderPrint() {
