@@ -6,15 +6,17 @@
 //   - approve_user / reject_user  → atualiza status em vw_core_profiles
 //   - create / create_user        → cria usuário auth e atualiza perfil/vínculo
 //   - set_temporary_password      → redefine acesso local sem depender de e-mail
+//   - update_user_access           → atualiza função e empresas pelo servidor
 //   - delete_user                 → chama RPC delete_user_full + auth.admin.deleteUser
 
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import {
+  MIN_PASSWORD_LENGTH,
   canAssignCoreRole,
   canManageTargetCoreRole,
+  isSupportedOfficialProfileType,
   isValidTemporaryPassword,
-  MIN_PASSWORD_LENGTH,
 } from "./policy.ts";
 
 const corsHeaders = {
@@ -297,6 +299,12 @@ serve(async (req) => {
         }
 
         const normalizedRole = mapToCoreRole(role);
+        if (!isSupportedOfficialProfileType(role)) {
+          return json(400, {
+            success: false,
+            error: "Função de sistema inválida",
+          });
+        }
         const nameParts = splitName(name);
 
         if (!canAssignCoreRole(caller.profile.role, normalizedRole)) {
@@ -402,6 +410,7 @@ serve(async (req) => {
             email: normalizedEmail,
             hub_company_id: company_id,
             role: normalizedRole,
+            profile_type: role,
             status,
             is_active: true,
           })
@@ -487,6 +496,59 @@ serve(async (req) => {
             error: `Senha atualizada, mas o perfil não pôde ser liberado: ${profileError.message}`,
           });
         }
+
+        return json(200, { success: true, userId: targetUserId });
+      }
+
+      case "update_user_access": {
+        const payload = userData ?? profileData ?? {};
+        const targetUserId = userId ?? payload.user_id;
+        const requestedRole = typeof payload.role === "string"
+          ? payload.role.trim().toLowerCase()
+          : "";
+        const requestedCompanyIds = Array.isArray(payload.company_ids)
+          ? [...new Set(payload.company_ids.filter((id: unknown): id is string =>
+            typeof id === "string" && id.length > 0
+          ))]
+          : [];
+
+        if (!targetUserId || !isSupportedOfficialProfileType(requestedRole)) {
+          return json(400, {
+            success: false,
+            error: "Usuário e função válida são obrigatórios",
+          });
+        }
+        if (requestedCompanyIds.length === 0) {
+          return json(400, {
+            success: false,
+            error: "Selecione ao menos uma empresa para o colaborador",
+          });
+        }
+
+        const targetProfile = await loadProfileByUserId(supabase, targetUserId);
+        const currentCompanyIds = await loadCompanyIdsByUserId(supabase, targetUserId);
+        const normalizedRole = mapToCoreRole(requestedRole);
+
+        if (
+          !targetProfile ||
+          !canManageTargetCoreRole(caller.profile.role, targetProfile.role) ||
+          !canAssignCoreRole(caller.profile.role, normalizedRole) ||
+          !canAccessAllTargetCompanies(caller, currentCompanyIds) ||
+          !canAccessAllTargetCompanies(caller, requestedCompanyIds)
+        ) {
+          return json(403, { success: false, error: "Forbidden" });
+        }
+
+        const { error: updateError } = await supabase.rpc(
+          "update_user_access_atomic",
+          {
+            p_user_id: targetUserId,
+            p_role: normalizedRole,
+            p_profile_type: requestedRole,
+            p_company_ids: requestedCompanyIds,
+          },
+        );
+        if (updateError) throw updateError;
 
         return json(200, { success: true, userId: targetUserId });
       }

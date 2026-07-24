@@ -8,6 +8,12 @@ export type CreatePanelUserInput = {
   role: string;
 };
 
+export type UpdatePanelUserAccessInput = {
+  userId: string;
+  role: string;
+  companyIds: string[];
+};
+
 export const createInternalLoginIdentifier = (
   name: string,
   uniqueToken = crypto.randomUUID().replace(/-/g, ""),
@@ -68,6 +74,26 @@ export const buildTemporaryPasswordRequest = (
     action: "set_temporary_password",
     userId,
     userData: { password },
+  } as const;
+};
+
+export const buildUpdatePanelUserAccessRequest = (
+  input: UpdatePanelUserAccessInput,
+) => {
+  const companyIds = [...new Set(input.companyIds.filter(Boolean))];
+  if (!input.userId) throw new Error("Selecione um usuário.");
+  if (!input.role) throw new Error("Selecione a função do colaborador.");
+  if (companyIds.length === 0) {
+    throw new Error("Selecione ao menos uma empresa para o colaborador.");
+  }
+
+  return {
+    action: "update_user_access",
+    userId: input.userId,
+    userData: {
+      role: input.role,
+      company_ids: companyIds,
+    },
   } as const;
 };
 
