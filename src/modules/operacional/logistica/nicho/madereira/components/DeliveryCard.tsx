@@ -45,6 +45,21 @@ const toDateTimeLocalValue = (date = new Date()) => {
   return localDate.toISOString().slice(0, 16);
 };
 
+export function getScheduleDeliveryErrorMessage(error: unknown, isMoveisDelivery: boolean): string {
+  const message = error instanceof Error
+    ? error.message
+    : typeof error === "object" && error !== null && "message" in error
+      ? String(error.message ?? "")
+      : String(error ?? "");
+  const isMoveisPlanningOrReleaseError = /plano|pagamento|sinal|libera(?:r|ç|c)|fulfillment/i.test(message);
+
+  if (isMoveisDelivery && isMoveisPlanningOrReleaseError) {
+    return "Entrega ainda não foi liberada pelo administrador. Solicite a liberação antes de agendar.";
+  }
+
+  return message || "Não foi possível agendar a entrega.";
+}
+
 export function DeliveryCard({ delivery, onDelete, triggerOnly }: DeliveryCardProps) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -184,7 +199,7 @@ export function DeliveryCard({ delivery, onDelete, triggerOnly }: DeliveryCardPr
     onError: (error: unknown) => {
       toast({
         title: "Erro ao agendar entrega",
-        description: error.message,
+        description: getScheduleDeliveryErrorMessage(error, isMoveisDelivery),
         variant: "destructive",
       });
     }
