@@ -7,12 +7,14 @@ import {
   parseItemDescription,
   shortOsNumber,
 } from "../hooks/useMoveisProductionOrders";
+import { isValidMoveisPrintDocumentId } from "../utils/printDocument";
 
 export default function MoveisWorkOrderPrint() {
   
 
 
   const { id } = useParams<{ id: string }>();
+  const isValidDocumentId = isValidMoveisPrintDocumentId(id);
 
   const { data: order } = useQuery({
     queryKey: ["moveis-os-print", id],
@@ -25,7 +27,7 @@ export default function MoveisWorkOrderPrint() {
       if (error) throw error;
       return data as unknown as MoveisProductionOrder;
     },
-    enabled: !!id,
+    enabled: isValidDocumentId,
   });
 
   const { data: items = [] } = useQuery({
@@ -39,7 +41,7 @@ export default function MoveisWorkOrderPrint() {
       if (error) throw error;
       return data as any[];
     },
-    enabled: !!id,
+    enabled: isValidDocumentId,
   });
 
   const { data: allSteps = [] } = useQuery({
@@ -53,12 +55,14 @@ export default function MoveisWorkOrderPrint() {
       if (error) throw error;
       return data as any[];
     },
-    enabled: !!id,
+    enabled: isValidDocumentId,
   });
 
   useEffect(() => {
     if (order && items.length >= 0) setTimeout(() => window.print(), 700);
   }, [order, items.length]);
+
+  if (!isValidDocumentId) return <div className="p-8">Documento inválido.</div>;
 
   if (!order) return <div className="p-8">Carregando OS…</div>;
 

@@ -21,6 +21,7 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
+import { openMoveisPrintDocument } from "../utils/printDocument";
 
 interface Props {
   open: boolean;
@@ -236,7 +237,7 @@ export function MoveisWorkOrderDialog({ open, onOpenChange, order, selectedItemI
 
         {/* Ações */}
         <div className="flex justify-end gap-2 pt-4 border-t mt-4">
-          <Button variant="outline" onClick={() => window.open(`/producao/os/${order.id}/print`, "_blank")}>
+          <Button variant="outline" onClick={() => openMoveisPrintDocument("work-order", order.id)}>
             <Printer className="h-4 w-4 mr-1.5" /> Imprimir OS
           </Button>
           {allItemsReady && !["quality_check", "finalizado", "cancelada"].includes(order.status) && (

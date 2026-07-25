@@ -22,6 +22,7 @@ import {
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { Badge } from "@/core/ui/library/badge";
+import { openMoveisPrintDocument } from "@/modules/operacional/producao/nicho/moveis/utils/printDocument";
 
 const Logistica = () => {
   const navigate = useNavigate();
@@ -409,7 +410,7 @@ const Logistica = () => {
                               size="sm"
                               onClick={(e) => {
                                 e.stopPropagation();
-                                window.open(`/logistica/entrega/${delivery.id}/print`, "_blank");
+                                openMoveisPrintDocument("delivery", delivery.id);
                               }}
                             >
                               <Printer className="h-4 w-4 mr-2" />

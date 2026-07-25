@@ -32,6 +32,7 @@ import { WorkOrderDialog } from "@/modules/operacional/producao/nicho/madereira/
 import { DofIntegrationBadge } from "@/modules/operacional/estoque/nicho/madereira/components/dof/DofIntegrationBadge";
 import { formatDateLocal } from "@/core/utils/formatters";
 import { Card, CardContent } from "@/core/ui/library/card";
+import { openMoveisPrintDocument } from "@/modules/operacional/producao/nicho/moveis/utils/printDocument";
 
 interface DeliveryCardProps {
   delivery: any;
@@ -341,7 +342,7 @@ export function DeliveryCard({ delivery, onDelete, triggerOnly }: DeliveryCardPr
 
   const handlePrintMoveisDeliveryOrder = () => {
     if (!isMoveisDelivery) return;
-    window.open(`/logistica/entrega/${delivery.id}/print`, "_blank");
+    openMoveisPrintDocument("delivery", delivery.id);
   };
   const productionProductName = isMoveisDelivery
     ? delivery.moveis_product_name || delivery.production_order?.item_principal || delivery.production_order?.product_name
