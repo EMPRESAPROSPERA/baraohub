@@ -2,11 +2,13 @@ import { describe, expect, it } from "vitest";
 import {
   buildCreatePanelUserRequest,
   buildTemporaryPasswordRequest,
+  buildUpdatePanelUserAccessRequest,
   createInternalLoginIdentifier,
 } from "./adminUserAccess";
 import {
   canAssignCoreRole,
   canManageTargetCoreRole,
+  isSupportedOfficialProfileType,
   isValidTemporaryPassword,
 } from "../../../../../../supabase/functions/user-management/policy";
 
@@ -58,6 +60,21 @@ describe("adminUserAccess", () => {
     });
   });
 
+  it("centraliza edição de função e empresas no serviço administrativo", () => {
+    expect(buildUpdatePanelUserAccessRequest({
+      userId: "user-id",
+      role: "vendedor",
+      companyIds: ["moveis-id", "moveis-id"],
+    })).toEqual({
+      action: "update_user_access",
+      userId: "user-id",
+      userData: { role: "vendedor", company_ids: ["moveis-id"] },
+    });
+    expect(() => buildUpdatePanelUserAccessRequest({
+      userId: "user-id", role: "vendedor", companyIds: [],
+    })).toThrow("ao menos uma empresa");
+  });
+
   it("gera identificador interno quando o colaborador não possui e-mail", () => {
     expect(createInternalLoginIdentifier("Thália de Vendas", "A1B2")).toBe(
       "thalia.de.vendas.a1b2@acesso.grupoobarao.com.br",
@@ -73,5 +90,7 @@ describe("adminUserAccess", () => {
     expect(canManageTargetCoreRole("admin", "superadmin")).toBe(false);
     expect(canManageTargetCoreRole("admin", "manager")).toBe(true);
     expect(canManageTargetCoreRole("superadmin", "superadmin")).toBe(true);
+    expect(isSupportedOfficialProfileType("vendedor")).toBe(true);
+    expect(isSupportedOfficialProfileType("admin")).toBe(false);
   });
 });

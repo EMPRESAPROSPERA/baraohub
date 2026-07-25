@@ -6,10 +6,10 @@ import { TABLES } from "@/core/utils/supabase-tables";
 import { useToast } from "@/core/ui/hooks/useToast";
 import { useIsSuperAdmin } from "@/core/modules/users/hooks/useUserPermissions";
 import { OFFICIAL_ROLES_ARRAY, getRoleMetadata, mapLegacyRoleToOfficial } from "@/core/modules/users/types/officialRoles";
-import { mapAnyRoleToCoreRole } from "@/core/modules/users/adapters/roleAdapter";
 import {
   buildCreatePanelUserRequest,
   buildTemporaryPasswordRequest,
+  buildUpdatePanelUserAccessRequest,
   createInternalLoginIdentifier,
   getUserManagementErrorMessage,
 } from "../services/adminUserAccess";
@@ -96,6 +96,9 @@ export default function GlobalUsers() {
   } | null>(null);
   const [temporaryPassword, setTemporaryPassword] = useState("");
 
+  const getOfficialUserRole = (user: { role?: string | null; profile_type?: string | null }) =>
+    mapLegacyRoleToOfficial(user.profile_type || user.role || "colaborador");
+
   // Fetch all users
   const { data: allUsers, isLoading: loadingUsers } = useQuery({
     queryKey: ['global-all-users'],
@@ -136,23 +139,14 @@ export default function GlobalUsers() {
   // Mutations
   const updateUserRoleMutation = useMutation({
     mutationFn: async ({ userId, role, companyIds }: { userId: string; role: unknown; companyIds?: string[] }) => {
-      const mappedRole = mapAnyRoleToCoreRole(role);
-      const { error: roleError } = await supabase.from(TABLES.PROFILES).update({ role: mappedRole }).eq('user_id', userId);
-      if (roleError) throw roleError;
-      
-      if (companyIds) {
-        // Delete old associations not in the new list
-        await supabase.from(TABLES.CORE_USER_COMPANIES).delete().eq('user_id', userId);
-        
-        if (companyIds.length > 0) {
-          const insertData = companyIds.map((cId, idx) => ({
-            user_id: userId,
-            company_id: cId,
-            is_default: idx === 0
-          }));
-          const { error: companyError } = await supabase.from(TABLES.CORE_USER_COMPANIES).insert(insertData);
-          if (companyError) throw companyError;
-        }
+      const body = buildUpdatePanelUserAccessRequest({
+        userId,
+        role: String(role),
+        companyIds: companyIds ?? [],
+      });
+      const { data, error } = await supabase.functions.invoke("user-management", { body });
+      if (error || data?.error || !data?.success) {
+        throw new Error(await getUserManagementErrorMessage(error, data));
       }
     },
     onSuccess: () => {
@@ -248,14 +242,15 @@ export default function GlobalUsers() {
 
   const handleToggleUserStatus = async (userId: string, currentStatus: string) => {
     const newStatus = currentStatus === 'approved' ? 'rejected' : 'approved';
-    const { error } = await supabase.from(TABLES.PROFILES).update({ status: newStatus }).eq('user_id', userId);
-    
-    if (error) {
-      toast({ title: "Erro ao atualizar status", variant: "destructive" });
-    } else {
-      toast({ title: newStatus === 'approved' ? "Usuário ativo" : "Usuário suspenso" });
-      queryClient.invalidateQueries({ queryKey: ['global-all-users'] });
+    const { data, error } = await supabase.functions.invoke('user-management', {
+      body: { action: newStatus === 'approved' ? 'approve_user' : 'reject_user', userId },
+    });
+    if (error || data?.error || !data?.success) {
+      toast({ title: "Erro ao atualizar status", description: await getUserManagementErrorMessage(error, data), variant: "destructive" });
+      return;
     }
+    toast({ title: newStatus === 'approved' ? "Usuário ativo" : "Usuário suspenso" });
+    queryClient.invalidateQueries({ queryKey: ['global-all-users'] });
   };
 
   const handleEditUser = (userId: string, currentRole: string, tiedCompanies: string[] = []) => {
@@ -724,7 +719,7 @@ export default function GlobalUsers() {
                                     {allUsers?.filter(u => {
                                       const uName = `${u.first_name || ''} ${u.last_name || ''}`.toLowerCase();
                                       const matchesSearch = !userSearchQuery || uName.includes(userSearchQuery.toLowerCase()) || u.email?.toLowerCase().includes(userSearchQuery.toLowerCase());
-                                      const matchesRole = userRoleFilter === "all" || mapLegacyRoleToOfficial(u.role) === userRoleFilter;
+                                      const matchesRole = userRoleFilter === "all" || getOfficialUserRole(u) === userRoleFilter;
                                       const matchesStatus = userStatusFilter === "all" || u.status === userStatusFilter;
                                       const matchesCompany = userCompanyFilter === "all" || (u.companyIds && u.companyIds.includes(userCompanyFilter));
                                       return matchesSearch && matchesRole && matchesStatus && matchesCompany && u.status === 'approved';
@@ -762,7 +757,7 @@ export default function GlobalUsers() {
                         {allUsers?.filter(u => {
                           const uName = `${u.first_name || ''} ${u.last_name || ''}`.toLowerCase();
                           const matchesSearch = !userSearchQuery || uName.includes(userSearchQuery.toLowerCase()) || u.email?.toLowerCase().includes(userSearchQuery.toLowerCase());
-                          const matchesRole = userRoleFilter === "all" || mapLegacyRoleToOfficial(u.role) === userRoleFilter;
+                          const matchesRole = userRoleFilter === "all" || getOfficialUserRole(u) === userRoleFilter;
                           const matchesStatus = userStatusFilter === "all" || u.status === userStatusFilter;
                           const matchesCompany = userCompanyFilter === "all" || (u.companyIds && u.companyIds.includes(userCompanyFilter));
                           return matchesSearch && matchesRole && matchesStatus && matchesCompany && u.status === 'approved';
@@ -776,7 +771,7 @@ export default function GlobalUsers() {
                           return 0;
                         })
                         .map((user) => {
-                          const roleMeta = getRoleMetadata(mapLegacyRoleToOfficial(user.role));
+                          const roleMeta = getRoleMetadata(getOfficialUserRole(user));
                           
                           if (userViewMode === 'grid') {
                             return (
@@ -810,7 +805,7 @@ export default function GlobalUsers() {
                                 </CardHeader>
                                 <CardContent className="px-5 pb-5 flex gap-2">
                                   <Button 
-                                    onClick={() => handleEditUser(user.user_id, user.role, user.companyIds)}
+                                    onClick={() => handleEditUser(user.user_id, getOfficialUserRole(user), user.companyIds)}
                                     className="flex-1 border-2 border-border/60 hover:border-blue-400 hover:bg-blue-50 hover:text-blue-700 dark:hover:bg-blue-900/20 dark:hover:border-blue-900/50 bg-background/50 text-xs font-bold h-9 rounded-xl transition-all"
                                     variant="outline"
                                   >
@@ -861,7 +856,7 @@ export default function GlobalUsers() {
                                     </Badge>
                                   </div>
                                   <div className="flex items-center gap-2">
-                                    <Button size="sm" variant="outline" className="h-9 rounded-xl text-xs font-bold" onClick={() => handleEditUser(user.user_id, user.role, user.companyIds)}>
+                                    <Button size="sm" variant="outline" className="h-9 rounded-xl text-xs font-bold" onClick={() => handleEditUser(user.user_id, getOfficialUserRole(user), user.companyIds)}>
                                       Editar
                                     </Button>
                                     <DropdownMenu>
@@ -967,7 +962,7 @@ export default function GlobalUsers() {
                               <p className="text-[10px] text-muted-foreground font-bold uppercase">Nível</p>
                             </div>
                             <div className="text-center p-3 rounded-xl bg-muted/30 border border-border/50">
-                              <p className="text-2xl font-bold text-foreground">{allUsers?.filter(u => mapLegacyRoleToOfficial(u.role) === role.key).length || 0}</p>
+                              <p className="text-2xl font-bold text-foreground">{allUsers?.filter(u => getOfficialUserRole(u) === role.key).length || 0}</p>
                               <p className="text-[10px] text-muted-foreground font-bold uppercase">Usuários</p>
                             </div>
                             <div className="text-center p-3 rounded-xl bg-muted/30 border border-border/50">
