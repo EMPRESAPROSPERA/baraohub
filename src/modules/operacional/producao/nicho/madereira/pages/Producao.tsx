@@ -16,7 +16,36 @@ import { TABLES } from "@/core/utils/supabase-tables";
 import { ModularLayout } from "@/core/ui/Layout/ModularLayout";
 import ProducaoMoveis from "@/modules/operacional/producao/nicho/moveis/pages/ProducaoMoveis";
 
+type CompanyScopeData = ReturnType<typeof useCompanyScope>["data"];
+
+/**
+ * Keeps company-niche routing isolated from the Madeiras production hooks.
+ * Switching the company can therefore mount a different page without changing
+ * the hook sequence of the currently mounted component.
+ */
 const Producao = () => {
+  const { data: companyData, isLoading: isCompanyScopeLoading } = useCompanyScope();
+
+  if (isCompanyScopeLoading) {
+    return <ProducaoLoading />;
+  }
+
+  if (companyData?.companyCode?.toUpperCase() === "MOVEIS") {
+    return <ProducaoMoveis />;
+  }
+
+  return <ProducaoMadeiras companyData={companyData} />;
+};
+
+const ProducaoLoading = () => (
+  <ModularLayout>
+    <div className="flex h-[calc(100vh-7rem)] items-center justify-center text-muted-foreground">
+      Carregando produção…
+    </div>
+  </ModularLayout>
+);
+
+const ProducaoMadeiras = ({ companyData }: { companyData: CompanyScopeData }) => {
   const navigate = useNavigate();
   const location = useLocation();
   const { toast } = useToast();
@@ -31,14 +60,7 @@ const Producao = () => {
     }
   }, [location.search]);
 
-  // Usar useCompanyScope para garantir consistência com resto da aplicação
-  const { data: companyData } = useCompanyScope();
   const companyId = companyData?.companyId;
-
-  // Roteamento por nicho — Móveis usa página própria operacional
-  if (companyData?.companyCode?.toUpperCase() === "MOVEIS") {
-    return <ProducaoMoveis />;
-  }
 
   // Buscar ordens de produção COM DADOS DO CLIENTE
   const { data: productionOrders, isLoading, error } = useQuery({
