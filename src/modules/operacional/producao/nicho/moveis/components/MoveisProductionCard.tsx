@@ -89,6 +89,10 @@ export function MoveisProductionCard({ order, onRefresh }: Props) {
   const [isCancelling, setIsCancelling] = useState(false);
   const [openQuality, setOpenQuality] = useState(false);
   const [isArchiving, setIsArchiving] = useState(false);
+  const [releaseMode, setReleaseMode] = useState<"all_ready" | "partial" | null>(null);
+  const [releaseNote, setReleaseNote] = useState("");
+  const [isReleasingDelivery, setIsReleasingDelivery] = useState(false);
+  const [deliveryReleased, setDeliveryReleased] = useState(false);
   const { data: items = [], isLoading: loadingItems } = useMoveisOrderItems(order.id);
 
   const st = orderStatusMap[order.status] ?? orderStatusMap.aguardando;
@@ -103,6 +107,7 @@ export function MoveisProductionCard({ order, onRefresh }: Props) {
     roleLower === "manager" ||
     roleLower.startsWith("gerente") ||
     roleLower.startsWith("admin");
+  const canReleaseDelivery = !!perms?.isAdmin || !!perms?.isSuperAdmin;
 
   const refreshAll = () => {
     qc.invalidateQueries({ queryKey: ["moveis-order-items", order.id] });
@@ -160,6 +165,53 @@ export function MoveisProductionCard({ order, onRefresh }: Props) {
       toast.error("Erro técnico ao arquivar", { description: err.message });
     } finally {
       setIsArchiving(false);
+    }
+  };
+
+  const handleDeliveryRelease = async (mode: "all_ready" | "partial") => {
+    const note = releaseNote.trim();
+    if (mode === "partial" && !note) {
+      toast.error("Informe o motivo da entrega parcial");
+      return;
+    }
+
+    setReleaseMode(mode);
+    setIsReleasingDelivery(true);
+    try {
+      const { data, error } = await supabase.rpc("request_moveis_delivery_release", {
+        p_order_id: order.id,
+        p_mode: mode,
+        p_note: note || null,
+      });
+
+      if (error) throw error;
+
+      const result = data as { success?: boolean; error?: string } | null;
+      if (result?.success === false) {
+        toast.error("Liberação não concluída", { description: result.error });
+        return;
+      }
+
+      setDeliveryReleased(true);
+      setReleaseMode(null);
+      setReleaseNote("");
+      toast.success(
+        mode === "partial" ? "Entrega parcial liberada" : "Entrega liberada para agendamento",
+      );
+      qc.invalidateQueries({ queryKey: ["moveis-production-orders"] });
+      qc.invalidateQueries({ queryKey: ["deliveries"] });
+      onRefresh();
+    } catch (err: unknown) {
+      const message = err instanceof Error
+        ? err.message
+        : typeof err === "object" && err !== null && "message" in err
+          ? String(err.message ?? "")
+          : "";
+      toast.error("Liberação não concluída", {
+        description: message || "Não foi possível liberar a entrega.",
+      });
+    } finally {
+      setIsReleasingDelivery(false);
     }
   };
 
@@ -385,6 +437,34 @@ export function MoveisProductionCard({ order, onRefresh }: Props) {
           <Button size="sm" variant="outline" onClick={() => openMoveisPrintDocument("work-order", order.id)}>
             <Printer className="h-4 w-4 mr-1.5" /> Imprimir OS
           </Button>
+          {order.status === "finalizado" && (
+            <div className="w-full rounded-md border border-sky-200 bg-sky-50 px-3 py-2 text-sm text-sky-900">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span>
+                  <b>Entrega:</b>{" "}
+                  {deliveryReleased
+                    ? "liberada para agendamento."
+                    : "aguardando liberação do administrador."}
+                </span>
+                {canReleaseDelivery && !deliveryReleased && (
+                  <div className="flex flex-wrap gap-2">
+                    <Button
+                      size="sm"
+                      className="bg-emerald-700 hover:bg-emerald-800"
+                      disabled={isReleasingDelivery}
+                      onClick={() => handleDeliveryRelease("all_ready")}
+                    >
+                      {isReleasingDelivery && releaseMode === "all_ready" ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : null}
+                      Tudo pronto
+                    </Button>
+                    <Button size="sm" variant="outline" onClick={() => setReleaseMode("partial")}>
+                      Entrega parcial
+                    </Button>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
           {order.status === "cancelada" && (
             <Button 
               size="sm" 
@@ -454,6 +534,42 @@ export function MoveisProductionCard({ order, onRefresh }: Props) {
         order={order}
         onRefresh={refreshAll}
       />
+
+      <AlertDialog
+        open={releaseMode === "partial"}
+        onOpenChange={(open) => {
+          if (!open) {
+            setReleaseMode(null);
+            setReleaseNote("");
+          }
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Liberar entrega parcial</AlertDialogTitle>
+            <AlertDialogDescription>
+              Registre um motivo curto para a entrega parcial antes de liberá-la para agendamento.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <Textarea
+            value={releaseNote}
+            onChange={(event) => setReleaseNote(event.target.value)}
+            placeholder="Ex.: cliente solicitou entrega antecipada de parte do pedido"
+            className="min-h-[88px]"
+          />
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={isReleasingDelivery}>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={!releaseNote.trim() || isReleasingDelivery}
+              onClick={() => handleDeliveryRelease("partial")}
+              className="bg-emerald-700 hover:bg-emerald-800"
+            >
+              {isReleasingDelivery ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : null}
+              Liberar parcialmente
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </>
   );
 }
