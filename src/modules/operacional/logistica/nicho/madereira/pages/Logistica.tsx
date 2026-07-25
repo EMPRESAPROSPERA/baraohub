@@ -68,6 +68,11 @@ const Logistica = () => {
         uniqueDeliveries.map(async (delivery) => {
           const enrichedDelivery: any = { ...delivery };
 
+          // A tela já está limitada à empresa selecionada. Em Móveis, toda
+          // entrega desta lista pode emitir a OE, inclusive os registros
+          // históricos que ainda não trazem o marcador da OS em observações.
+          enrichedDelivery.is_moveis_delivery = isMoveis;
+
           try {
             // Buscar dados do cliente (priorizar mod_customer_id, depois customer_id legado)
             const customerId = delivery.mod_customer_id || delivery.customer_id;
@@ -165,7 +170,6 @@ const Logistica = () => {
                   firstValidItemName ||
                   'Produto não identificado';
 
-                enrichedDelivery.is_moveis_delivery = true;
                 enrichedDelivery.moveis_product_name = productName;
                 enrichedDelivery.moveis_order_items = moveisItems || [];
                 enrichedDelivery.production_order = moveisOrder

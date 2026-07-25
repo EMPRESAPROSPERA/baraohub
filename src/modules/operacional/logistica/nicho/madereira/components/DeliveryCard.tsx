@@ -741,13 +741,15 @@ export function DeliveryCard({ delivery, onDelete, triggerOnly }: DeliveryCardPr
               <select
                 value={editStatus}
                 onChange={(e) => setEditStatus(e.target.value)}
-                className="w-full p-2 border rounded-md"
+                className={isMoveisDelivery
+                  ? "w-full rounded-md border border-input bg-background p-2 text-foreground"
+                  : "w-full p-2 border rounded-md"}
               >
-                <option value="pending">Aguardando Agendamento</option>
-                <option value="separacao">Em Separação</option>
-                <option value="carregado">Carregado</option>
-                <option value="in_transit">Em Trânsito</option>
-                <option value="delivered">Entregue</option>
+                <option className={isMoveisDelivery ? "bg-background text-foreground" : undefined} value="pending">Aguardando Agendamento</option>
+                <option className={isMoveisDelivery ? "bg-background text-foreground" : undefined} value="separacao">Em Separação</option>
+                <option className={isMoveisDelivery ? "bg-background text-foreground" : undefined} value="carregado">Carregado</option>
+                <option className={isMoveisDelivery ? "bg-background text-foreground" : undefined} value="in_transit">Em Trânsito</option>
+                <option className={isMoveisDelivery ? "bg-background text-foreground" : undefined} value="delivered">Entregue</option>
               </select>
             </div>
 
