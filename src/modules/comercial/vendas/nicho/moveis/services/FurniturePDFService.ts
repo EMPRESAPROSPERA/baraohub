@@ -86,6 +86,33 @@ export async function resolveCurrentUserSellerName(): Promise<string | null> {
   }
 }
 
+export function resolveFurnitureSellerName(...candidates: unknown[]): string | null {
+  for (const candidate of candidates) {
+    if (typeof candidate === 'string' && candidate.trim()) {
+      return candidate.trim();
+    }
+  }
+
+  return null;
+}
+
+export function getProfileSellerName(profile: unknown): string | null {
+  if (!profile || typeof profile !== 'object') return null;
+
+  const { first_name, last_name, email } = profile as {
+    first_name?: unknown;
+    last_name?: unknown;
+    email?: unknown;
+  };
+
+  return resolveFurnitureSellerName(
+    [first_name, last_name]
+      .filter((name): name is string => typeof name === 'string' && name.trim() !== '')
+      .join(' '),
+    email,
+  );
+}
+
 /**
  * Formata o endereço do cliente em uma única linha (para logística/romaneio).
  */
@@ -322,7 +349,12 @@ export async function prepareFurniturePayloadForCurrentUser(data: any) {
   const currentSellerName = await resolveCurrentUserSellerName();
   return prepareFurniturePayload({
     ...data,
-    seller_name: currentSellerName || data?.seller_name,
+    seller_name: resolveFurnitureSellerName(
+      data?.seller_name,
+      getProfileSellerName(data?.profiles),
+      data?.created_by_name,
+      currentSellerName,
+    ),
   });
 }
 
@@ -332,7 +364,7 @@ export async function prepareFurniturePayloadForCurrentUser(data: any) {
 export async function generatePayloadFromQuoteId(quoteId: string) {
   const { data: proposalRes, error: proposalError } = await supabase
       .from('vw_mod_crm_proposals')
-      .select('*, mod_crm_customers(*), profiles:vw_core_profiles!salesperson_end_user_id(first_name, last_name)')
+      .select('*, mod_crm_customers(*), profiles:vw_core_profiles!salesperson_end_user_id(first_name, last_name, email)')
       .eq('id', quoteId)
       .single();
 
@@ -345,8 +377,7 @@ export async function generatePayloadFromQuoteId(quoteId: string) {
 
   if (itemsError) throw itemsError;
   
-  const profiles = proposalRes.profiles as any;
-  const sellerName = profiles ? `${profiles.first_name || ''} ${profiles.last_name || ''}`.trim() : null;
+  const sellerName = getProfileSellerName(proposalRes.profiles);
 
   // Resolve payment terms if it's a UUID (legacy or fallback)
   let resolvedPaymentTerms = proposalRes.payment_terms;
@@ -366,7 +397,7 @@ export async function generatePayloadFromQuoteId(quoteId: string) {
     payment_terms: resolvedPaymentTerms,
     customer: proposalRes.mod_crm_customers,
     quote_items: itemsRes || [],
-    seller_name: await resolveCurrentUserSellerName() || sellerName
+    seller_name: resolveFurnitureSellerName(sellerName, await resolveCurrentUserSellerName())
   };
 
   return prepareFurniturePayload(payloadData);
@@ -378,14 +409,26 @@ export async function generatePayloadFromQuoteId(quoteId: string) {
 export async function generatePayloadFromOSId(osId: string) {
   const { data: os, error: osError } = await supabase
     .from('mod_producao_ordens_servico')
-    .select('*, customer:mod_customer_id(*), items:mod_producao_os_itens(*), profiles:vw_core_profiles!salesperson_end_user_id(first_name, last_name)')
+    .select('*, customer:mod_customer_id(*), items:mod_producao_os_itens(*), profiles:vw_core_profiles!salesperson_end_user_id(first_name, last_name, email)')
     .eq('id', osId)
     .single();
 
   if (osError) throw osError;
 
-  const profiles = (os as any).profiles as any;
-  const sellerName = profiles ? `${profiles.first_name || ''} ${profiles.last_name || ''}`.trim() : null;
+  const orderSellerName = getProfileSellerName((os as any).profiles);
+  const quoteId = (os as any).crm_quote_id ?? (os as any).mod_quote_id ?? (os as any).quote_id;
+  let quoteSellerName: string | null = null;
+
+  // Pedidos antigos podem não ter o vendedor snapshot na OS. Nesses casos,
+  // preservamos o vendedor gravado no orçamento de origem antes de usar o usuário atual.
+  if (!orderSellerName && quoteId) {
+    const { data: quote } = await supabase
+      .from('vw_mod_crm_proposals')
+      .select('profiles:vw_core_profiles!salesperson_end_user_id(first_name, last_name, email)')
+      .eq('id', quoteId)
+      .maybeSingle();
+    quoteSellerName = getProfileSellerName(quote?.profiles);
+  }
 
   // Resolve payment terms for OS too
   let resolvedPaymentTerms = os.payment_terms;
@@ -405,7 +448,11 @@ export async function generatePayloadFromOSId(osId: string) {
     payment_terms: resolvedPaymentTerms,
     customer: os.customer,
     quote_items: os.items || [],
-    seller_name: await resolveCurrentUserSellerName() || sellerName,
+    seller_name: resolveFurnitureSellerName(
+      orderSellerName,
+      quoteSellerName,
+      await resolveCurrentUserSellerName(),
+    ),
     number: os.id.slice(0, 8).toUpperCase(),
     created_at: os.created_at,
     delivery_forecast: os.expected_finish_date,
@@ -419,6 +466,8 @@ export const FurniturePDFService = {
   prepareFurniturePayload,
   prepareFurniturePayloadForCurrentUser,
   resolveCurrentUserSellerName,
+  resolveFurnitureSellerName,
+  getProfileSellerName,
   generatePayload: generatePayloadFromQuoteId,
   generateOSPayload: generatePayloadFromOSId
 };
