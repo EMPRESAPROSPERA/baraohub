@@ -38,6 +38,7 @@ import {
   AlertDialogTrigger,
 } from "@/core/ui/library/alert-dialog";
 import { useUserPermissions } from "@/core/modules/users/hooks/useUserPermissions";
+import { openMoveisPrintDocument } from "../utils/printDocument";
 import {
   MoveisProductionOrder,
   parseItemDescription,
@@ -381,7 +382,7 @@ export function MoveisProductionCard({ order, onRefresh }: Props) {
           <Button size="sm" variant="outline" onClick={openFullOS}>
             <Eye className="h-4 w-4 mr-1.5" /> Ver OS completa
           </Button>
-          <Button size="sm" variant="outline" onClick={() => window.open(`/producao/os/${order.id}/print`, "_blank")}>
+          <Button size="sm" variant="outline" onClick={() => openMoveisPrintDocument("work-order", order.id)}>
             <Printer className="h-4 w-4 mr-1.5" /> Imprimir OS
           </Button>
           {order.status === "cancelada" && (

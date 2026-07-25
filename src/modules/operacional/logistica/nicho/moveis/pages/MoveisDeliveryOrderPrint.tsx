@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { TABLES } from "@/core/utils/supabase-tables";
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
+import { isValidMoveisPrintDocumentId } from "@/modules/operacional/producao/nicho/moveis/utils/printDocument";
 
 const formatDate = (value?: string | null) => (
   value ? new Date(value).toLocaleDateString("pt-BR") : "-"
@@ -36,6 +37,7 @@ const extractProductionOrderId = (notes?: string | null) => (
 
 export default function MoveisDeliveryOrderPrint() {
   const { id } = useParams<{ id: string }>();
+  const isValidDocumentId = isValidMoveisPrintDocumentId(id);
   const { data: companyData, isLoading: isScopeLoading } = useCompanyScope();
   const companyId = companyData?.companyId;
   const isMoveis = companyData?.companyCode?.toUpperCase() === "MOVEIS";
@@ -112,12 +114,16 @@ export default function MoveisDeliveryOrderPrint() {
 
       return enriched;
     },
-    enabled: !!id && !!companyId && isMoveis,
+    enabled: isValidDocumentId && !!companyId && isMoveis,
   });
 
   useEffect(() => {
     if (data) setTimeout(() => window.print(), 700);
   }, [data]);
+
+  if (!isValidDocumentId) {
+    return <div className="p-8">Documento inválido.</div>;
+  }
 
   if (isScopeLoading || isLoading) {
     return <div className="p-8">Carregando Ordem de Entrega...</div>;
