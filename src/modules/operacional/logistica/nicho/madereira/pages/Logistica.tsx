@@ -138,21 +138,22 @@ const Logistica = () => {
               }
             }
 
-            // Extrair production_order_id das notes e buscar ordem de produção
-            // Regex melhorado para capturar "ID OP: XXX" ou "da OS XXX"
-            const osMatch = delivery.notes?.match(/(?:ID OP:|da OS)\s*([a-f0-9-]{36})/i);
-            if (osMatch) {
-              if (isMoveis) {
+            // Móveis uses the structured relation first. Legacy notes remain a
+            // compatibility fallback only for deliveries created before the FK.
+            const legacyOrderMatch = delivery.notes?.match(/(?:ID OP:|da OS)\s*([a-f0-9-]{36})/i);
+            const productionOrderId = delivery.production_order_id || legacyOrderMatch?.[1];
+
+            if (isMoveis && productionOrderId) {
                 const { data: moveisOrder } = await supabase
                   .from('vw_mod_production_orders_moveis' as any)
                   .select('*')
-                  .eq('id', osMatch[1])
+                  .eq('id', productionOrderId)
                   .maybeSingle();
 
                 const { data: moveisItems } = await supabase
                   .from('vw_mod_production_order_items_moveis' as any)
                   .select('product_name, quantity')
-                  .eq('production_order_id', osMatch[1])
+                  .eq('production_order_id', productionOrderId)
                   .order('created_at', { ascending: true });
 
                 const moveisOrderData = moveisOrder as any;
@@ -180,15 +181,14 @@ const Logistica = () => {
                       quantity: moveisOrderData.quantidade_total || firstItem?.quantity || null,
                     }
                   : null;
-              } else {
+            } else if (!isMoveis && legacyOrderMatch) {
                 const { data: productionOrder } = await supabase
                   .from(TABLES.PRODUCTION_ORDERS)
                   .select('*')
-                  .eq('id', osMatch[1])
+                  .eq('id', legacyOrderMatch[1])
                   .maybeSingle();
 
                 enrichedDelivery.production_order = productionOrder;
-              }
             }
           } catch (err) {
             console.error('[Logística] ❌ Erro ao enriquecer entrega:', delivery.id, err);
