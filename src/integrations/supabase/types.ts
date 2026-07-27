@@ -9627,6 +9627,10 @@ export type Database = {
         }
         Returns: Json
       }
+      request_moveis_delivery_release: {
+        Args: { p_mode: string; p_note?: string; p_order_id: string }
+        Returns: Json
+      }
       rpc_clear_catalog: { Args: { p_company_id: string }; Returns: undefined }
       rpc_clear_stock_history: {
         Args: { p_company_id: string }
@@ -9670,6 +9674,15 @@ export type Database = {
           p_entity_type: string
           p_padding: number
           p_prefix: string
+        }
+        Returns: undefined
+      }
+      update_user_access_atomic: {
+        Args: {
+          p_company_ids: string[]
+          p_profile_type: string
+          p_role: Database["public"]["Enums"]["core_user_role"]
+          p_user_id: string
         }
         Returns: undefined
       }
