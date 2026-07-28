@@ -8,6 +8,7 @@ import { CheckCircle, Eye, EyeOff, Shield } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useToast } from "@/core/ui/hooks/useToast";
 import { supabase } from "@/core/lib/supabase";
+import { useAuth } from "@/core/systems/auth/hooks/useAuth";
 import baraoHubLogo from "@/assets/logo-barao-hub.png";
 
 const ResetPassword = () => {
@@ -18,38 +19,33 @@ const ResetPassword = () => {
   const [isLoading, setIsLoading] = useState(false);
   const navigate = useNavigate();
   const { toast } = useToast();
+  const { user, mustChangePassword, loading: authLoading } = useAuth();
 
   useEffect(() => {
-    // Cenário 1: usuário já está logado (fluxo de senha temporária obrigatória).
-    // Nesse caso não precisa validar o hash — usa a sessão ativa para atualizar a senha.
-    (async () => {
-      const { data: sess } = await supabase.auth.getSession();
-      if (sess?.session) {
-        return; // sessão pronta, mantém o form aberto
-      }
-
-      // Cenário 2: link de recuperação clássico com tokens no fragmento (#).
-      const hashParams = new URLSearchParams(window.location.hash.substring(1));
-      const accessToken = hashParams.get('access_token');
-      const refreshToken = hashParams.get('refresh_token');
-      const type = hashParams.get('type');
-
-      if (!accessToken || !refreshToken || type !== 'recovery') {
-        toast({
-          title: "Link inválido",
-          description: "Este link de redefinição de senha é inválido ou expirou.",
-          variant: "destructive",
-        });
-        navigate("/auth");
-        return;
-      }
-
-      await supabase.auth.setSession({
-        access_token: accessToken,
-        refresh_token: refreshToken,
+    // Supabase envia tokens como fragmento de URL (#), não como query params (?)
+    const hashParams = new URLSearchParams(window.location.hash.substring(1));
+    const accessToken = hashParams.get('access_token');
+    const refreshToken = hashParams.get('refresh_token');
+    const type = hashParams.get('type');
+    
+    if (authLoading) return;
+    if (!accessToken || !refreshToken || type !== 'recovery') {
+      if (user && mustChangePassword) return;
+      toast({
+        title: "Link inválido",
+        description: "Este link de redefinição de senha é inválido ou expirou.",
+        variant: "destructive",
       });
-    })();
-  }, [navigate, toast]);
+      navigate("/auth");
+      return;
+    }
+
+    // Set the session with the tokens from the URL
+    supabase.auth.setSession({
+      access_token: accessToken,
+      refresh_token: refreshToken,
+    });
+  }, [navigate, toast, user, mustChangePassword, authLoading]);
 
 
   const handleResetPassword = async (e: React.FormEvent) => {
@@ -83,18 +79,18 @@ const ResetPassword = () => {
 
       if (error) throw error;
 
-      // Limpa a flag must_change_password no perfil via RPC segura
-      // (evita loop de redirecionamento após próximo login).
-      const { error: flagError } = await supabase.rpc('clear_my_must_change_password');
-      if (flagError) throw flagError;
-
+      if (user && mustChangePassword) {
+        const { data: completed, error: completionError } = await supabase.rpc('complete_my_password_change');
+        if (completionError || completed !== true) {
+          throw completionError ?? new Error('Não foi possível confirmar a troca obrigatória');
+        }
+      }
 
       toast({
         title: "Senha redefinida com sucesso!",
         description: "Sua senha foi alterada. Faça login com a nova senha.",
       });
       
-      // Sign out and redirect to login
       await supabase.auth.signOut();
       navigate("/auth");
     } catch (error: unknown) {

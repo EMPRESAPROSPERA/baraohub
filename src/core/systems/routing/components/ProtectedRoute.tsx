@@ -21,7 +21,7 @@ const AccessDenied = () => (
 );
 
 export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children, allowedRoles }) => {
-  const { user, isAuthorized, loading, companyReady, currentCompany, profile } = useAuth();
+  const { user, isAuthorized, loading, companyReady, currentCompany, profile, mustChangePassword } = useAuth();
   const location = useLocation();
 
   // Aguardar contexto de empresa resolvido antes de qualquer decisão.
@@ -50,6 +50,10 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children, allowe
     else if (path.includes('madeiras')) redirectPath = '/auth/madeiras';
 
     return <Navigate to={redirectPath} state={{ from: location }} replace />;
+  }
+
+  if (mustChangePassword && location.pathname !== '/reset-password') {
+    return <Navigate to="/reset-password" replace state={{ forced: true, from: location }} />;
   }
 
   if (allowedRoles?.length) {

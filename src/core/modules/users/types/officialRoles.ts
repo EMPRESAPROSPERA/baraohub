@@ -180,14 +180,14 @@ export const OFFICIAL_ROLES: Record<OfficialRoleType, RoleMetadata> = {
   vendedor: {
     key: 'vendedor',
     label: 'Vendedor',
-    description: 'Perfil de vendedor — módulos definidos manualmente pelo administrador na aprovação',
-    accessLevel: 6,
+    description: 'Acesso comercial para criar e acompanhar seus próprios pedidos',
+    accessLevel: 8,
     permissions: {
       canAccessAllCompanies: false,
       canManageUsers: false,
       canAccessFinancial: false,
       canAccessReports: false,
-      canManageModules: [] // vazio de propósito: admin escolhe módulos via ModuleAccessConfigModal
+      canManageModules: ['comercial', 'crm', 'propostas', 'clientes']
     }
   },
   colaborador: {
@@ -258,7 +258,7 @@ export function mapOfficialRoleToCoreRole(officialRole: OfficialRoleType): CoreR
     'gerente_rh': 'manager',
     'gerente_producao': 'manager',
     'gerente_logistica': 'manager',
-    'vendedor': 'user',                 // Vendedor mapeia para 'user' — permissões vêm do ModuleAccessConfigModal
+    'vendedor': 'user',
     'colaborador': 'user'
   };
   
@@ -289,7 +289,7 @@ export function mapLegacyRoleToOfficial(legacyRole: string): OfficialRoleType {
     // Core roles antigas -> oficiais
     'admin': 'admin_grupo',
     'supervisor': 'gerente_geral',
-    'vendedor': 'vendedor', // agora vendedor tem role própria
+    'vendedor': 'vendedor',
     'marketing': 'gerente_marketing',
     'parceiro': 'colaborador',
     'indicador': 'colaborador',
