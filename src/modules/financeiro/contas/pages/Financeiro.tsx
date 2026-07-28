@@ -197,7 +197,7 @@ export function Financeiro() {
 
 
         {/* Horizontal Tabs Navigation */}
-        <Tabs defaultValue="dashboard" className="flex-1 flex flex-col min-h-0">
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="flex-1 flex flex-col min-h-0">
           <div className="px-6 border-b border-border/40 overflow-x-auto">
             <TabsList className="bg-transparent h-auto p-0 gap-0 w-full justify-start">
               <TabsTrigger value="dashboard" className="rounded-t-xl rounded-b-none border-b-2 border-transparent px-4 py-3 font-medium text-muted-foreground data-[state=active]:border-primary data-[state=active]:bg-muted/30 data-[state=active]:text-foreground data-[state=active]:shadow-none">
