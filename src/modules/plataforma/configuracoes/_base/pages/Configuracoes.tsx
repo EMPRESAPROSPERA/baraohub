@@ -1288,7 +1288,7 @@ const Configuracoes = () => {
                                               </>
                                             )}
                                              <DropdownMenuItem 
-                                               onClick={() => handleEditUser(user.user_id, user.role, currentCompanyId, user)}
+                                               onClick={() => handleEditUser(user.user_id, user.profile_type || user.role, currentCompanyId, user)}
                                                className="cursor-pointer focus:bg-muted"
                                              >
                                               <Edit className="mr-2 h-4 w-4" />
