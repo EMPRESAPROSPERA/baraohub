@@ -1461,7 +1461,7 @@ const Configuracoes = () => {
                                <div className="flex-1">
                                  <h4 className="font-medium">{getProfileDisplayName(user) || 'Sem nome'}</h4>
                                  <p className="text-sm text-muted-foreground">{user.email}</p>
-                                 <p className="text-xs text-muted-foreground">Função: {user.role}</p>
+                                 <p className="text-xs text-muted-foreground">Função: {user.profile_type || user.role}</p>
                                </div>
                                <div className="flex items-center gap-2">
                                  <Dialog>
