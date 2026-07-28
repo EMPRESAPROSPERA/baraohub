@@ -73,6 +73,10 @@ interface FinanceiroCashFlowProps {
   onSettle: (id: string) => void;
   onClearFilters: () => void;
   isSettling: boolean;
+  /** Resumo de parcelas por orçamento (Móveis): quote_id -> parcelas/recebido */
+  installmentSummary?: Record<string, { count: number; total: number; received: number }>;
+  /** Abre a aba Recebimentos a partir de um título de venda */
+  onOpenReceivables?: () => void;
 }
 
 export function FinanceiroCashFlow({
