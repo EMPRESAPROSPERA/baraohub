@@ -375,7 +375,17 @@ export function ModuleDataTable<T extends { id: string | number }>({
                            // Add extra padding to the last row to ensure it's fully visible above footer if needed
                            index === data.length - 1 && "border-b-0"
                        )}
-                      onClick={() => onRowClick?.(item)}
+                      onClick={(event) => {
+                        // Row navigation must not swallow actions rendered inside the row.
+                        // This is a defensive guard in addition to each action's own
+                        // stopPropagation so buttons keep their intended behavior even
+                        // when a custom button/portal does not forward the event cleanly.
+                        const target = event.target as HTMLElement | null;
+                        if (target?.closest('button, a, input, textarea, select, [role="button"]')) {
+                          return;
+                        }
+                        onRowClick?.(item);
+                      }}
                       >
                       {/* Checkbox de Seleção */}
                       {selection && (
