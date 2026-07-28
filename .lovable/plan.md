@@ -1,42 +1,69 @@
-## O que a verificação no banco mostrou
+## O que o usuário sente
 
-Antes de apagar qualquer coisa, investiguei os 101 "excedentes" de despesas. Eles **não são duplicatas de importação**:
+Uma única venda aparece "várias vezes" no Financeiro. Isso é real, e a checagem no banco confirma três gravações distintas por orçamento ganho da Barão dos Móveis:
 
-- A trava de idempotência **já existe**: índice `ux_cash_entries_company_source_ref` em `mod_finance.cash_entries (hub_company_id, source_ref)`. Consultei duplicidade por essa chave: **0 grupos, 0 excedentes**. Reimportar o mesmo extrato não duplica nada hoje.
-- A edge function `finance-import-batch` já faz checagem prévia + `upsert(onConflict, ignoreDuplicates)`, e `useBatchImport` ainda filtra localmente antes de enviar.
-- Os 39 grupos "iguais" se dividem em:
-  - **16 grupos na mesma empresa** com `source_ref` distintos (sufixo sequencial `-1`, `-2`, …): são linhas realmente repetidas no extrato. Ex.: 25/03 "FOLHA CHEQUE" R$ 1,00 × 50 (tarifa por folha de talão), 11/06 idem × 10, "CHEQUE DEVOLVIDO" R$ 30 × 3. Apagar isso **quebraria a conciliação bancária**.
-  - **23 grupos em empresas diferentes** (Madeiras `ca5a72d0…` e Móveis `f7e8d9c0…`), cada uma na **sua própria conta Sicredi** (`3b3ae590…` vs `3a601ad3…`), importadas em datas diferentes. Só 24 `source_ref` coincidem entre as duas empresas, e são descrições genéricas ("ADIANT. DEPOSITANTE", "FOLHA CHEQUE", "EXCLUSAO CCF") que cada empresa paga separadamente.
+| Onde grava | Quem grava | Aparece na UI? | Volume atual |
+|---|---|---|---|
+| `mod_finance.cash_entries` — "Venda - Orçamento #X" | conversão do orçamento | Sim, aba **Lançamentos** | 48 lançamentos ainda "pendente", R$ 196.719 |
+| `mod_finance.installments` — parcelas | RPC `create_moveis_installments_from_quote` | Sim, aba **Recebimentos** | 65 parcelas / 64 orçamentos |
+| `mod_finance.transactions` — "sombra" | trigger `fn_create_finance_from_quote` | **Não** (nenhuma view pública lê) | 112 linhas |
 
-**Conclusão:** não há 101 despesas a excluir. Uma limpeza em massa aqui apagaria lançamentos legítimos e desbalancearia o caixa das duas empresas.
+## Os dois defeitos confirmados (não são só percepção)
 
-## O que ainda é um risco real
+**1. Receita contada em dobro em Lançamentos.**
+Ao registrar o recebimento de uma parcela, a RPC `register_moveis_installment_payment` cria um **novo** lançamento de receita ("Recebimento parcela 1 do orçamento X", status pago) e atualiza o status apenas em `mod_finance.transactions` (tabela invisível). O lançamento original "Venda - Orçamento #X" continua **pendente para sempre**.
+Exemplo real — ORC-2026-MQJVQLX7:
+```text
+Lançamentos:
+  19/06  Venda - Orçamento #ORC-2026-MQJVQLX7   R$ 24.860,00   pendente
+  15/07  Recebimento parcela 1 ORC-2026-MQJVQLX7 R$ 27.970,00   pago
+```
+Duas receitas para a mesma venda. Hoje já existem 11 recebimentos assim (R$ 51.430) somados por cima dos lançamentos de venda.
 
-A chave `BRAD-<data>-<valor>-<seq>-<hash(descricao+documento)>` (em `bradescoParser.ts`) **não inclui o saldo nem o número da linha do arquivo**. Consequência: se o cliente importar dois arquivos com períodos sobrepostos (ex.: extrato de março e depois um extrato março+abril), as linhas de março repetidas geram a mesma chave e são corretamente ignoradas — ok. Mas se o arquivo vier com ordem diferente ou com uma linha a mais no meio, o contador `seq` desloca e a mesma transação pode entrar de novo com `seq` diferente. Esse é o único cenário em que duplicata real pode aparecer.
+**2. Valores divergentes entre a venda e as parcelas.**
+O lançamento de venda e as parcelas são gerados por caminhos diferentes e não se reconciliam. Casos confirmados: 25.300 × 31.800; 24.860 × 27.970; 3.810 × 5.000; 2.540 × 4.000; 234 × 312; 4.565 × 4.855. Há também orçamento com lançamento de venda e **nenhuma** parcela.
 
-## Plano proposto
+## Modelo alvo (uma venda = um título + suas parcelas)
 
-### 1. Endurecer a chave de importação (previne o cenário de deslocamento)
-Arquivo: `src/modules/financeiro/contas/utils/bradescoParser.ts`
-- Incluir no hash o **saldo da linha** (quando presente no extrato) além de descrição + documento.
-- Manter o contador `seq` apenas como desempate final, contado por `(data, valor, descricao, documento, saldo)` em vez de por `(data, valor)` — isso torna o `seq` estável mesmo com linhas novas no meio do arquivo.
-- Chaves antigas continuam válidas (não altero registros existentes); apenas importações futuras usam a chave mais forte.
+```text
+Venda (orçamento ganho)
+  └── Título a receber  (1 lançamento, valor do pedido)
+        ├── Parcela 1 → recebimento baixa a parcela E o título
+        └── Parcela 2 → ...
+```
+Regra: **o recebimento nunca cria receita nova**; ele baixa a parcela e atualiza o título original (pendente → parcial → pago). Nenhum valor entra duas vezes no caixa.
 
-### 2. Tela de revisão pré-importação (decisão fica com o usuário, não automática)
-Arquivo: `src/modules/financeiro/contas/components/ImportadorExtratoBancario.tsx`
-- Antes de gravar, exibir um bloco "Possíveis duplicatas" listando linhas do arquivo que batem com lançamentos já existentes por **data + valor + descrição** (não só por `source_ref`), com checkbox por linha (importar / ignorar).
-- Mostrar contadores no resumo: importadas, ignoradas por chave idêntica, marcadas como suspeitas.
+## Plano
 
-### 3. Painel de auditoria de duplicatas na aba Manutenção
-Arquivo novo: `src/modules/financeiro/contas/components/DuplicateEntriesReview.tsx`, plugado em `Financeiro.tsx` (aba **Manutenção**, junto de `ClassificationReviewQueue`)
-- Lista grupos de lançamentos com mesma data + valor + descrição **dentro da empresa ativa**, mostrando `source_ref`, conta bancária e origem.
-- Permite excluir individualmente os que o usuário confirmar como duplicata — nada em massa, nada automático.
-- Filtra pela empresa ativa via `effectiveCompanyId`, respeitando o isolamento multi-tenant.
+### Etapa 1 — Diagnóstico visível (sem risco)
+Painel "Conciliação de Vendas" na aba Manutenção do Financeiro, listando por orçamento: valor do pedido, valor do lançamento de venda, soma das parcelas, soma dos recebimentos e um selo de status (OK / valor divergente / sem parcelas / receita duplicada). Serve para o cliente enxergar exatamente os 48 casos antes de qualquer correção.
 
-### Escopo e limites
-- **Nenhum DELETE em massa** será executado. Se depois de ver o painel você quiser remover um conjunto específico, faço com base na sua confirmação.
-- Nenhuma mudança de schema é necessária (o índice único já existe).
-- Nada é tocado em Barão dos Móveis além de leitura na tela compartilhada de Financeiro — o painel é somente-leitura + exclusão manual disparada pelo usuário, sem alterar fluxos do nicho congelado.
-- Cores seguem o padrão da empresa ativa (verde Madeiras / azul Móveis) via tokens já existentes.
+### Etapa 2 — Corrigir a origem da duplicidade
+Ajustar `register_moveis_installment_payment` para, em vez de criar um lançamento novo:
+- baixar a parcela (como hoje);
+- atualizar o **lançamento de venda original** em `cash_entries` (`status` pendente/parcial/pago, `payment_date`, valor recebido acumulado);
+- manter o vínculo do recebimento em `installment_payments` (histórico preservado, sem virar receita nova).
 
-Se preferir, posso rodar antes um relatório exportável (CSV) com os 39 grupos para você validar com o extrato físico do banco, e só depois construir os itens 2 e 3.
+### Etapa 3 — Alinhar valor da venda com as parcelas
+Na geração das parcelas, o total das parcelas passa a ser a fonte do valor do título; se divergir do lançamento de venda, o lançamento é ajustado (e registrado no histórico). Orçamento ganho sem parcelas passa a gerar a parcela única automaticamente.
+
+### Etapa 4 — Limpeza dos dados existentes
+Script de correção pontual, aplicado somente após aprovação da lista da Etapa 1:
+- os 11 lançamentos "Recebimento parcela..." viram baixa do título de venda correspondente (deixam de contar como receita extra);
+- lançamentos de venda com valor divergente são acertados pelo valor real das parcelas;
+- nada é apagado sem constar no relatório de conciliação.
+
+### Etapa 5 — UI
+Na aba **Lançamentos**, o título de venda ganha indicação "3/5 parcelas recebidas" com link para a aba **Recebimentos**, deixando claro que são a mesma venda vista de dois ângulos (título × cronograma), não dois valores.
+
+### Fora de escopo
+- Tabela sombra `mod_finance.transactions`: só será tratada depois, em etapa separada — hoje ela não alimenta nenhuma tela.
+- Nada de Madeiras é alterado (os lançamentos `quote_id:` de Madeiras não possuem parcelas e seguem o fluxo atual).
+
+## Detalhes técnicos
+
+- Funções tocadas: `public.register_moveis_installment_payment`, `public.create_moveis_installments_from_quote`.
+- Tabelas tocadas: `mod_finance.cash_entries` (status/valor), `mod_finance.installments`, `mod_finance.installment_payments` (sem mudança estrutural além de eventual coluna de vínculo do título).
+- Views: `vw_mod_finance_transactions` (lê `cash_entries`) e `vw_mod_finance_installments` seguem como estão.
+- Frontend: `src/modules/financeiro/contas/pages/Financeiro.tsx`, `MoveisReceivablesPanel.tsx` e um novo componente de conciliação.
+- Toda alteração restrita à `hub_company_id` da Barão dos Móveis.
