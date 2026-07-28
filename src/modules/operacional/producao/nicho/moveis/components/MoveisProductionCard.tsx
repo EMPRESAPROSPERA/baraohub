@@ -86,7 +86,25 @@ export function MoveisProductionCard({ order, onRefresh }: Props) {
   const [releaseMode, setReleaseMode] = useState<"all_ready" | "partial" | null>(null);
   const [releaseNote, setReleaseNote] = useState("");
   const [isReleasingDelivery, setIsReleasingDelivery] = useState(false);
-  const [deliveryReleased, setDeliveryReleased] = useState(false);
+  const [deliveryReleasedLocal, setDeliveryReleasedLocal] = useState(false);
+  const { data: planStatus } = useQuery({
+    queryKey: ["moveis-fulfillment-plan-status", order.id],
+    enabled: order.status === "finalizado",
+    staleTime: 30_000,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("vw_mod_supply_order_fulfillment" as never)
+        .select("plan_status")
+        .eq("order_id", order.id)
+        .limit(1)
+        .maybeSingle();
+      if (error) throw error;
+      return ((data as { plan_status?: string } | null)?.plan_status ?? null) as string | null;
+    },
+  });
+  const deliveryReleased =
+    deliveryReleasedLocal ||
+    ["ready", "released", "partially_released"].includes(String(planStatus ?? ""));
   const [openItemMenuId, setOpenItemMenuId] = useState<string | null>(null);
   const { data: items = [], isLoading: loadingItems } = useMoveisOrderItems(order.id);
 
