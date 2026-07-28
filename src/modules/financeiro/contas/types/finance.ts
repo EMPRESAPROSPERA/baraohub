@@ -40,6 +40,7 @@ export interface CashEntry {
   payment_method_id: string;
   amount: number;
   description: string;
+  account?: string | null;
   date: string;
   payment_date?: string;
   status: 'pendente' | 'pago' | 'cancelado';
