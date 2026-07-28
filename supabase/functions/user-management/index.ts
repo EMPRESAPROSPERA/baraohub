@@ -100,9 +100,11 @@ function splitName(name: string | undefined | null) {
   };
 }
 
+const DEFAULT_TEMPORARY_PASSWORD = "12345678";
+
 function generateTemporaryPassword() {
-  // Returned once to the authorized admin; never persisted or logged.
-  return `Bar4o-${crypto.randomUUID().replaceAll("-", "").slice(0, 18)}!`;
+  // Senha provisória padrão do sistema. O usuário é obrigado a trocar no 1º acesso.
+  return DEFAULT_TEMPORARY_PASSWORD;
 }
 
 function profileTypeForRole(role: string | undefined | null) {
