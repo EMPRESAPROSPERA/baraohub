@@ -42,7 +42,7 @@ import {
 import { MoveisWorkOrderDialog } from "./MoveisWorkOrderDialog";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { QualityChecklistDialog } from "./QualityChecklistDialog";
 
 interface Props {
@@ -205,7 +205,7 @@ export function MoveisProductionCard({ order, onRefresh }: Props) {
         return;
       }
 
-      setDeliveryReleased(true);
+      setDeliveryReleasedLocal(true);
       setReleaseMode(null);
       setReleaseNote("");
       toast.success(
@@ -213,6 +213,7 @@ export function MoveisProductionCard({ order, onRefresh }: Props) {
       );
       qc.invalidateQueries({ queryKey: ["moveis-production-orders"] });
       qc.invalidateQueries({ queryKey: ["deliveries"] });
+      qc.invalidateQueries({ queryKey: ["moveis-fulfillment-plan-status", order.id] });
       onRefresh();
     } catch (err: unknown) {
       const message = err instanceof Error
