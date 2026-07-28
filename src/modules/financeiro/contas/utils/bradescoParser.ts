@@ -64,7 +64,7 @@ export function parseBradescoXls(buffer: ArrayBuffer): ParsedBankRow[] {
 
   // Procurar cabeçalho
   let headerRow = -1;
-  let dataIdx = -1, descIdx = -1, docIdx = -1, valorIdx = -1, creditIdx = -1, debitIdx = -1;
+  let dataIdx = -1, descIdx = -1, docIdx = -1, valorIdx = -1, creditIdx = -1, debitIdx = -1, saldoIdx = -1;
 
   for (let i = 0; i < Math.min(20, jsonData.length); i++) {
     const row = jsonData[i];
@@ -77,6 +77,7 @@ export function parseBradescoXls(buffer: ArrayBuffer): ParsedBankRow[] {
     const val = headers.findIndex((h) => (h === 'valor' || h.includes('valor (r$)')) && !h.includes('saldo'));
     const cred = headers.findIndex((h) => h.includes('crédito') || h.includes('credito') || h.includes('entrada'));
     const deb = headers.findIndex((h) => h.includes('débito') || h.includes('debito') || h.includes('saída') || h.includes('saida'));
+    const sal = headers.findIndex((h) => h.includes('saldo'));
 
     if (dIdx !== -1 && desc !== -1 && (val !== -1 || (cred !== -1 && deb !== -1))) {
       headerRow = i;
@@ -86,6 +87,7 @@ export function parseBradescoXls(buffer: ArrayBuffer): ParsedBankRow[] {
       valorIdx = val;
       creditIdx = cred;
       debitIdx = deb;
+      saldoIdx = sal;
       break;
     }
   }
