@@ -1497,7 +1497,7 @@ const Configuracoes = () => {
                                              </div>
                                              <div>
                                                <Label className="text-xs text-muted-foreground">Função</Label>
-                                               <p className="text-sm font-medium">{user.role || 'N/A'}</p>
+                                               <p className="text-sm font-medium">{user.profile_type || user.role || 'N/A'}</p>
                                              </div>
                                              <div>
                                                <Label className="text-xs text-muted-foreground">Status</Label>
