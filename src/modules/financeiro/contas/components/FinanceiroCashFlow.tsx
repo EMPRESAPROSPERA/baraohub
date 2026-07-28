@@ -247,6 +247,10 @@ export function FinanceiroCashFlow({
               const reconciliationClass = isReconciled
                 ? 'border-l-green-500 bg-green-50/40 dark:bg-green-950/10'
                 : 'border-l-red-500 bg-red-50/40 dark:bg-red-950/10';
+              const quoteId = entry.source_ref?.startsWith('quote_id:')
+                ? entry.source_ref.slice('quote_id:'.length)
+                : null;
+              const installments = quoteId ? installmentSummary?.[quoteId] : undefined;
               return (
                 <Card
                   key={entry.id}
