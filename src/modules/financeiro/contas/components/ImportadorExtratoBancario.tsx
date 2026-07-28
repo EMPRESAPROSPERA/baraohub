@@ -51,11 +51,25 @@ interface UnifiedRow {
   selected: boolean;
   status: 'pendente' | 'sucesso' | 'erro' | 'duplicado';
   erro?: string;
+  /** Já existe um lançamento com mesma data + valor + descrição (pode ser legítimo) */
+  suspeito?: boolean;
   // Campos extras só usados para PagBank
   taxa?: number;
   valorBruto?: number;
   valorLiquido?: number;
 }
+
+/** Normaliza descrição para comparação (acentos, espaços e caixa) */
+const normalizeDesc = (s: string) =>
+  (s || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase();
+
+const matchKey = (date: string, amount: number, description: string) =>
+  `${String(date).slice(0, 10)}|${Number(amount).toFixed(2)}|${normalizeDesc(description)}`;
 
 interface ImportadorExtratoBancarioProps {
   companyId: string;
@@ -131,6 +145,48 @@ export const ImportadorExtratoBancario = ({ companyId }: ImportadorExtratoBancar
   });
 
   // ─────────────────────────────────────────────────────────────────────────────
+  // Detecção de duplicatas ANTES de importar
+  // Consulta os lançamentos já existentes da empresa no período do arquivo e marca:
+  //  - status 'duplicado'  → mesma chave de idempotência (source_ref/document_number)
+  //  - suspeito            → mesma data + valor + descrição (pode ser legítimo)
+  // ─────────────────────────────────────────────────────────────────────────────
+  const flagExistingEntries = async (list: UnifiedRow[]): Promise<UnifiedRow[]> => {
+    if (!companyId || list.length === 0) return list;
+    try {
+      const dates = list.map((r) => r.data).sort();
+      const { data, error } = await supabase
+        .from('vw_mod_finance_transactions')
+        .select('date, amount, description, source_ref, document_number')
+        .eq('hub_company_id', companyId)
+        .gte('date', dates[0])
+        .lte('date', dates[dates.length - 1])
+        .limit(5000);
+      if (error) throw error;
+
+      const refs = new Set<string>();
+      const keys = new Set<string>();
+      (data || []).forEach((t: any) => {
+        if (t.source_ref) refs.add(String(t.source_ref));
+        if (t.document_number) refs.add(String(t.document_number));
+        keys.add(matchKey(t.date, Math.abs(Number(t.amount) || 0), t.description || ''));
+      });
+
+      return list.map((r) => {
+        if (refs.has(r.externalRef)) {
+          return { ...r, status: 'duplicado' as const, selected: false, suspeito: true };
+        }
+        if (keys.has(matchKey(r.data, r.valor, r.descricao))) {
+          return { ...r, suspeito: true, selected: false };
+        }
+        return r;
+      });
+    } catch (err) {
+      console.error('[Importador] Falha ao checar duplicatas:', err);
+      return list;
+    }
+  };
+
+  // ─────────────────────────────────────────────────────────────────────────────
   // Upload (extrato bancário)
   // ─────────────────────────────────────────────────────────────────────────────
   const handleExtratoUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -153,12 +209,16 @@ export const ImportadorExtratoBancario = ({ companyId }: ImportadorExtratoBancar
         selected: true,
         status: 'pendente',
       }));
-      setRows(unified);
+      const checked = await flagExistingEntries(unified);
+      setRows(checked);
       setPage(0);
-      setSelectAll(true);
+      setSelectAll(false);
+      const suspeitas = checked.filter((r) => r.suspeito).length;
       toast({
         title: 'Extrato carregado',
-        description: `${unified.length} transações identificadas (${unified.filter((r) => r.tipo === 'entrada').length} entradas, ${unified.filter((r) => r.tipo === 'saida').length} saídas)`,
+        description:
+          `${checked.length} transações identificadas (${checked.filter((r) => r.tipo === 'entrada').length} entradas, ${checked.filter((r) => r.tipo === 'saida').length} saídas)` +
+          (suspeitas > 0 ? ` · ${suspeitas} possível(is) duplicata(s) desmarcada(s)` : ''),
       });
     } catch (err: any) {
       console.error('[Importador] Erro extrato:', err);
@@ -391,6 +451,7 @@ export const ImportadorExtratoBancario = ({ companyId }: ImportadorExtratoBancar
       sucesso: rows.filter((r) => r.status === 'sucesso').length,
       erro: rows.filter((r) => r.status === 'erro').length,
       duplicado: rows.filter((r) => r.status === 'duplicado').length,
+      suspeitas: rows.filter((r) => r.suspeito && r.status === 'pendente').length,
     }),
     [rows]
   );
@@ -425,6 +486,14 @@ export const ImportadorExtratoBancario = ({ companyId }: ImportadorExtratoBancar
           </Badge>
         );
       default:
+        if (row.suspeito) {
+          return (
+            <Badge variant="outline" className="text-amber-600 border-amber-600">
+              <AlertCircle className="h-3 w-3 mr-1" />
+              Possível duplicata
+            </Badge>
+          );
+        }
         return row.tipo === 'entrada' ? (
           <Badge variant="outline" className="text-green-600 border-green-600">
             <ArrowUpCircle className="h-3 w-3 mr-1" />
@@ -650,6 +719,37 @@ export const ImportadorExtratoBancario = ({ companyId }: ImportadorExtratoBancar
                   <AlertCircle className="h-4 w-4 mr-1" /> Ver detalhes ({lastErrors.length})
                 </Button>
               )}
+            </div>
+          )}
+
+          {/* Aviso de possíveis duplicatas */}
+          {(stats.suspeitas > 0 || stats.duplicado > 0) && (
+            <div className="flex flex-col gap-2 p-3 border rounded-lg border-amber-500/40 bg-amber-500/10 md:flex-row md:items-center md:justify-between">
+              <p className="text-sm">
+                <strong>{stats.suspeitas + stats.duplicado}</strong> lançamento(s) já parecem existir no período
+                {stats.duplicado > 0 && <> ({stats.duplicado} com chave idêntica, bloqueado(s))</>}. As linhas suspeitas
+                foram <strong>desmarcadas</strong> — revise antes de importar.
+              </p>
+              <div className="flex gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() =>
+                    setRows((prev) =>
+                      prev.map((r) => (r.suspeito && r.status === 'pendente' ? { ...r, selected: true } : r))
+                    )
+                  }
+                >
+                  Importar mesmo assim
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setRows((prev) => prev.filter((r) => !r.suspeito))}
+                >
+                  <Trash2 className="h-4 w-4 mr-1" /> Remover suspeitas
+                </Button>
+              </div>
             </div>
           )}
 

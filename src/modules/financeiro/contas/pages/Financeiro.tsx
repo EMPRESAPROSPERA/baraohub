@@ -34,6 +34,7 @@ import { PlanejamentoFinanceiro } from '@/modules/financeiro/contas/components/P
 import { ImportadorFinanceiroCompleto } from '@/modules/financeiro/contas/components/ImportadorFinanceiroCompleto';
 import { ConfiguracoesFinanceiras } from '@/modules/financeiro/contas/components/ConfiguracoesFinanceiras';
 import { BatchReclassificationManager } from '@/modules/financeiro/contas/comum/components/financial/BatchReclassificationManager';
+import { DuplicateEntriesReview } from '@/modules/financeiro/contas/components/DuplicateEntriesReview';
 
 import { ClassificationReviewQueue } from '@/modules/financeiro/contas/comum/components/financial/ClassificationReviewQueue';
 import { MoveisReceivablesPanel } from '@/modules/financeiro/contas/components/MoveisReceivablesPanel';
@@ -324,6 +325,7 @@ export function Financeiro() {
             <TabsContent value="manutencao" className="mt-0 space-y-6">
               <ClassificationReviewQueue />
               <BatchReclassificationManager />
+              <DuplicateEntriesReview companyId={effectiveCompanyId || ''} />
             </TabsContent>
 
             <TabsContent value="configuracoes" className="mt-0 space-y-4">

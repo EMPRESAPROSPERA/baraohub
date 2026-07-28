@@ -11,6 +11,8 @@ export interface ParsedBankRow {
   documento: string;
   valor: number; // sempre positivo
   tipo: 'entrada' | 'saida';
+  /** Saldo da linha no extrato (quando a coluna existir) — usado na chave de idempotência */
+  saldo?: number;
   externalRef: string;
 }
 
@@ -62,7 +64,7 @@ export function parseBradescoXls(buffer: ArrayBuffer): ParsedBankRow[] {
 
   // Procurar cabeçalho
   let headerRow = -1;
-  let dataIdx = -1, descIdx = -1, docIdx = -1, valorIdx = -1, creditIdx = -1, debitIdx = -1;
+  let dataIdx = -1, descIdx = -1, docIdx = -1, valorIdx = -1, creditIdx = -1, debitIdx = -1, saldoIdx = -1;
 
   for (let i = 0; i < Math.min(20, jsonData.length); i++) {
     const row = jsonData[i];
@@ -75,6 +77,7 @@ export function parseBradescoXls(buffer: ArrayBuffer): ParsedBankRow[] {
     const val = headers.findIndex((h) => (h === 'valor' || h.includes('valor (r$)')) && !h.includes('saldo'));
     const cred = headers.findIndex((h) => h.includes('crédito') || h.includes('credito') || h.includes('entrada'));
     const deb = headers.findIndex((h) => h.includes('débito') || h.includes('debito') || h.includes('saída') || h.includes('saida'));
+    const sal = headers.findIndex((h) => h.includes('saldo'));
 
     if (dIdx !== -1 && desc !== -1 && (val !== -1 || (cred !== -1 && deb !== -1))) {
       headerRow = i;
@@ -84,6 +87,7 @@ export function parseBradescoXls(buffer: ArrayBuffer): ParsedBankRow[] {
       valorIdx = val;
       creditIdx = cred;
       debitIdx = deb;
+      saldoIdx = sal;
       break;
     }
   }
@@ -135,10 +139,23 @@ export function parseBradescoXls(buffer: ArrayBuffer): ParsedBankRow[] {
     if (!dataIso) continue;
 
     const valorAbs = Math.abs(valor);
-    const dedupeKey = `${dataIso}|${valorAbs.toFixed(2)}|${descricao}`;
-    const seq = (seqCounters.get(dedupeKey) ?? 0) + 1;
-    seqCounters.set(dedupeKey, seq);
-    const externalRef = `BRAD-${dataIso}-${valorAbs.toFixed(2)}-${seq}-${hashStr(descricao + documento)}`;
+
+    // Saldo da linha (quando o extrato traz a coluna) — entra na chave de idempotência
+    // porque é o único campo que diferencia duas linhas realmente distintas com
+    // mesma data/valor/histórico, e é estável mesmo se o arquivo vier reordenado
+    // ou com linhas novas inseridas no meio.
+    const saldoRaw = saldoIdx !== -1 ? parseValor(row[saldoIdx]) : NaN;
+    const saldo = Number.isFinite(saldoRaw) && saldoIdx !== -1 ? saldoRaw : undefined;
+    const saldoKey = saldo !== undefined ? saldo.toFixed(2) : '';
+
+    // Assinatura estável da transação: só cai no contador `seq` quando duas linhas
+    // são idênticas em TODOS os campos disponíveis (aí são de fato indistinguíveis).
+    const signature = `${dataIso}|${valorAbs.toFixed(2)}|${descricao}|${documento}|${saldoKey}`;
+    const seq = (seqCounters.get(signature) ?? 0) + 1;
+    seqCounters.set(signature, seq);
+    const externalRef = `BRAD-${dataIso}-${valorAbs.toFixed(2)}-${seq}-${hashStr(
+      `${descricao}|${documento}|${saldoKey}`
+    )}`;
 
     out.push({
       id: `brad-${i}-${Date.now()}`,
@@ -147,6 +164,7 @@ export function parseBradescoXls(buffer: ArrayBuffer): ParsedBankRow[] {
       documento,
       valor: valorAbs,
       tipo,
+      saldo,
       externalRef,
     });
   }
