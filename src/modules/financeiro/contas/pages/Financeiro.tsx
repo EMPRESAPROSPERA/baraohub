@@ -35,6 +35,8 @@ import { ImportadorFinanceiroCompleto } from '@/modules/financeiro/contas/compon
 import { ConfiguracoesFinanceiras } from '@/modules/financeiro/contas/components/ConfiguracoesFinanceiras';
 import { BatchReclassificationManager } from '@/modules/financeiro/contas/comum/components/financial/BatchReclassificationManager';
 import { DuplicateEntriesReview } from '@/modules/financeiro/contas/components/DuplicateEntriesReview';
+import { SalesReconciliationPanel } from '@/modules/financeiro/contas/components/SalesReconciliationPanel';
+import { useMoveisInstallmentSummary } from '@/modules/financeiro/contas/hooks/useMoveisSalesReconciliation';
 
 import { ClassificationReviewQueue } from '@/modules/financeiro/contas/comum/components/financial/ClassificationReviewQueue';
 import { MoveisReceivablesPanel } from '@/modules/financeiro/contas/components/MoveisReceivablesPanel';
@@ -43,6 +45,10 @@ export function Financeiro() {
   // ========== INITIALIZATION ==========
   const { data: companyData, isAdmin, companies, setCompanyId } = useCompanyScope();
   const effectiveCompanyId = companyData?.companyId ?? null;
+  const [activeTab, setActiveTab] = useState('dashboard');
+  const installmentSummary = useMoveisInstallmentSummary(effectiveCompanyId);
+
+
 
   // Form and local state
   const state = useFinanceState();
@@ -191,7 +197,7 @@ export function Financeiro() {
 
 
         {/* Horizontal Tabs Navigation */}
-        <Tabs defaultValue="dashboard" className="flex-1 flex flex-col min-h-0">
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="flex-1 flex flex-col min-h-0">
           <div className="px-6 border-b border-border/40 overflow-x-auto">
             <TabsList className="bg-transparent h-auto p-0 gap-0 w-full justify-start">
               <TabsTrigger value="dashboard" className="rounded-t-xl rounded-b-none border-b-2 border-transparent px-4 py-3 font-medium text-muted-foreground data-[state=active]:border-primary data-[state=active]:bg-muted/30 data-[state=active]:text-foreground data-[state=active]:shadow-none">
@@ -302,6 +308,8 @@ export function Financeiro() {
                 onSettle={handleSettleClick}
                 onClearFilters={state.resetFilters}
                 isSettling={mutations.settleCashEntryMutation.isPending}
+                installmentSummary={installmentSummary}
+                onOpenReceivables={() => setActiveTab('recebimentos')}
               />
             </TabsContent>
 
@@ -323,6 +331,7 @@ export function Financeiro() {
             </TabsContent>
 
             <TabsContent value="manutencao" className="mt-0 space-y-6">
+              <SalesReconciliationPanel companyId={effectiveCompanyId || ''} />
               <ClassificationReviewQueue />
               <BatchReclassificationManager />
               <DuplicateEntriesReview companyId={effectiveCompanyId || ''} />

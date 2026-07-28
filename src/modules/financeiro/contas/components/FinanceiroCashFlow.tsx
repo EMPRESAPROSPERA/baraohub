@@ -73,6 +73,10 @@ interface FinanceiroCashFlowProps {
   onSettle: (id: string) => void;
   onClearFilters: () => void;
   isSettling: boolean;
+  /** Resumo de parcelas por orçamento (Móveis): quote_id -> parcelas/recebido */
+  installmentSummary?: Record<string, { count: number; total: number; received: number }>;
+  /** Abre a aba Recebimentos a partir de um título de venda */
+  onOpenReceivables?: () => void;
 }
 
 export function FinanceiroCashFlow({
@@ -100,7 +104,9 @@ export function FinanceiroCashFlow({
   onDelete,
   onSettle,
   onClearFilters,
-  isSettling
+  isSettling,
+  installmentSummary,
+  onOpenReceivables
 }: FinanceiroCashFlowProps) {
   const hasFilters =
     searchQuery ||
@@ -241,6 +247,10 @@ export function FinanceiroCashFlow({
               const reconciliationClass = isReconciled
                 ? 'border-l-green-500 bg-green-50/40 dark:bg-green-950/10'
                 : 'border-l-red-500 bg-red-50/40 dark:bg-red-950/10';
+              const quoteId = entry.source_ref?.startsWith('quote_id:')
+                ? entry.source_ref.slice('quote_id:'.length)
+                : null;
+              const installments = quoteId ? installmentSummary?.[quoteId] : undefined;
               return (
                 <Card
                   key={entry.id}
@@ -276,6 +286,21 @@ export function FinanceiroCashFlow({
                         {getTransactionTypeEmoji(entry.type)}{formatCurrency(entry.amount)}
                       </div>
                     </div>
+                    {installments && (
+                      <div className="mt-2" onClick={(e) => e.stopPropagation()}>
+                        <button
+                          type="button"
+                          onClick={() => onOpenReceivables?.()}
+                          className="inline-flex items-center gap-1.5 rounded-md border border-blue-200 bg-blue-50/60 px-2 py-1 text-[11px] text-blue-700 hover:bg-blue-100 dark:border-blue-900 dark:bg-blue-950/30 dark:text-blue-300"
+                        >
+                          <CreditCard className="h-3 w-3" />
+                          {formatCurrency(installments.received)} de {formatCurrency(installments.total)} recebido
+                          {' · '}
+                          {installments.count} parcela{installments.count > 1 ? 's' : ''}
+                          {onOpenReceivables ? ' — ver Recebimentos' : ''}
+                        </button>
+                      </div>
+                    )}
                     <div className="mt-2" onClick={(e) => e.stopPropagation()}>
                       <Tooltip>
                         <TooltipTrigger asChild>

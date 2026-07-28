@@ -45,6 +45,7 @@ export interface CashEntry {
   status: 'pendente' | 'pago' | 'cancelado';
   document_number?: string;
   customer_supplier_id?: string;
+  source_ref?: string | null;
 }
 
 export interface ChartOfAccount {
