@@ -88,7 +88,6 @@ export default function GlobalUsers() {
     name: string;
     email: string;
   } | null>(null);
-  const [temporaryPassword, setTemporaryPassword] = useState("");
 
   const getOfficialUserRole = (user: { role?: string | null; profile_type?: string | null }) =>
     mapLegacyRoleToOfficial(user.profile_type || user.role || "colaborador");
