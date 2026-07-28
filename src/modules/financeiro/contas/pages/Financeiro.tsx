@@ -34,6 +34,7 @@ import { PlanejamentoFinanceiro } from '@/modules/financeiro/contas/components/P
 import { ImportadorFinanceiroCompleto } from '@/modules/financeiro/contas/components/ImportadorFinanceiroCompleto';
 import { ConfiguracoesFinanceiras } from '@/modules/financeiro/contas/components/ConfiguracoesFinanceiras';
 import { BatchReclassificationManager } from '@/modules/financeiro/contas/comum/components/financial/BatchReclassificationManager';
+import { DuplicateEntriesReview } from '@/modules/financeiro/contas/components/DuplicateEntriesReview';
 
 import { ClassificationReviewQueue } from '@/modules/financeiro/contas/comum/components/financial/ClassificationReviewQueue';
 import { MoveisReceivablesPanel } from '@/modules/financeiro/contas/components/MoveisReceivablesPanel';
