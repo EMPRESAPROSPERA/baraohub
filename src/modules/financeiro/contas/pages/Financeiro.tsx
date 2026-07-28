@@ -308,6 +308,8 @@ export function Financeiro() {
                 onSettle={handleSettleClick}
                 onClearFilters={state.resetFilters}
                 isSettling={mutations.settleCashEntryMutation.isPending}
+                installmentSummary={installmentSummary}
+                onOpenReceivables={() => setActiveTab('recebimentos')}
               />
             </TabsContent>
 
