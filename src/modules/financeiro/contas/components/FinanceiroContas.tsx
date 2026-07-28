@@ -19,6 +19,20 @@ interface FinanceiroContasProps {
   isSettling: boolean;
 }
 
+/** Título principal: prioriza o "account" (ex.: "Venda - Orçamento #ORC-...") */
+function entryTitle(entry: CashEntry) {
+  const account = (entry.account ?? '').trim();
+  const description = (entry.description ?? '').trim();
+  return account || description || 'Lançamento sem descrição';
+}
+
+/** Linha secundária: mostra a descrição quando ela é diferente do título */
+function entrySubtitle(entry: CashEntry) {
+  const title = entryTitle(entry);
+  const description = (entry.description ?? '').trim();
+  return description && description !== title ? description : null;
+}
+
 export function FinanceiroContas({
   cashEntries,
   companyName,
