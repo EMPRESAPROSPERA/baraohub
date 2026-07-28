@@ -104,7 +104,9 @@ export function FinanceiroCashFlow({
   onDelete,
   onSettle,
   onClearFilters,
-  isSettling
+  isSettling,
+  installmentSummary,
+  onOpenReceivables
 }: FinanceiroCashFlowProps) {
   const hasFilters =
     searchQuery ||
