@@ -9129,7 +9129,12 @@ export type Database = {
         Returns: {
           role: string
           status: string
+          must_change_password: boolean
         }[]
+      }
+      complete_my_password_change: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
       }
       get_next_sequence_value: {
         Args: { p_company_id: string; p_entity_type: string }

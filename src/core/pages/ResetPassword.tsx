@@ -8,6 +8,7 @@ import { CheckCircle, Eye, EyeOff, Shield } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useToast } from "@/core/ui/hooks/useToast";
 import { supabase } from "@/core/lib/supabase";
+import { useAuth } from "@/core/systems/auth/hooks/useAuth";
 import baraoHubLogo from "@/assets/logo-barao-hub.png";
 
 const ResetPassword = () => {
@@ -18,6 +19,7 @@ const ResetPassword = () => {
   const [isLoading, setIsLoading] = useState(false);
   const navigate = useNavigate();
   const { toast } = useToast();
+  const { user, mustChangePassword, loading: authLoading } = useAuth();
 
   useEffect(() => {
     // Supabase envia tokens como fragmento de URL (#), não como query params (?)
@@ -26,7 +28,9 @@ const ResetPassword = () => {
     const refreshToken = hashParams.get('refresh_token');
     const type = hashParams.get('type');
     
+    if (authLoading) return;
     if (!accessToken || !refreshToken || type !== 'recovery') {
+      if (user && mustChangePassword) return;
       toast({
         title: "Link inválido",
         description: "Este link de redefinição de senha é inválido ou expirou.",
@@ -41,7 +45,7 @@ const ResetPassword = () => {
       access_token: accessToken,
       refresh_token: refreshToken,
     });
-  }, [navigate, toast]);
+  }, [navigate, toast, user, mustChangePassword, authLoading]);
 
   const handleResetPassword = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -73,12 +77,18 @@ const ResetPassword = () => {
 
       if (error) throw error;
 
+      if (user && mustChangePassword) {
+        const { data: completed, error: completionError } = await supabase.rpc('complete_my_password_change');
+        if (completionError || completed !== true) {
+          throw completionError ?? new Error('Não foi possível confirmar a troca obrigatória');
+        }
+      }
+
       toast({
         title: "Senha redefinida com sucesso!",
         description: "Sua senha foi alterada. Faça login com a nova senha.",
       });
       
-      // Sign out and redirect to login
       await supabase.auth.signOut();
       navigate("/auth");
     } catch (error: unknown) {

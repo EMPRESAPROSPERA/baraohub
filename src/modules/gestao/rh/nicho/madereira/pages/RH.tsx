@@ -14,7 +14,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { TABLES } from "@/core/utils/supabase-tables";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
-import { AlertCircle, Archive, ArrowLeft, Building2, CheckCircle, Clock, Edit, Lock, Plus, Trash2, UserCheck, Users } from "lucide-react";
+import { AlertCircle, Archive, ArrowLeft, Building2, CheckCircle, Clock, Edit, Plus, Trash2, UserCheck, Users } from "lucide-react";
 import { TalentPool } from "@/modules/gestao/rh/nicho/madereira/components/TalentPool";
 import { InterviewManager } from "@/modules/gestao/rh/nicho/madereira/components/InterviewManager";
 import { SelectionProcess } from "@/modules/gestao/rh/nicho/madereira/components/SelectionProcess";
@@ -222,38 +222,6 @@ const RH = () => {
       deleteEmployeeMutation.mutate(employeeId);
     }
   };
-
-  const accessMutation = useMutation({
-    mutationFn: async ({ userId, action }: { userId: string; action: 'approve_user' | 'reject_user' }) => {
-      const { data, error } = await supabase.functions.invoke('user-management', {
-        body: {
-          action,
-          userId,
-          profileData: action === 'reject_user'
-            ? { rejection_reason: 'Acesso bloqueado localmente pelo RH/Admin' }
-            : undefined,
-        },
-      });
-
-      if (error) throw error;
-      if (!data?.success) throw new Error(data?.error || 'Falha ao atualizar acesso');
-      return data;
-    },
-    onSuccess: (_, variables) => {
-      toast({
-        title: variables.action === 'approve_user' ? 'Acesso liberado' : 'Acesso bloqueado',
-        description: 'A alteração foi aplicada localmente no sistema.',
-      });
-      queryClient.invalidateQueries({ queryKey: ['mod_rh_funcionarios', companyScope.data.companyId] });
-    },
-    onError: (error) => {
-      toast({
-        title: 'Erro ao atualizar acesso',
-        description: error.message,
-        variant: 'destructive',
-      });
-    },
-  });
 
   // Fetch time tracking records  
   const { data: timeRecords, isLoading } = useQuery<TimeRecordWithProfile[]>({
@@ -778,34 +746,11 @@ const RH = () => {
                             <Trash2 className="h-4 w-4 mr-2" />
                             Excluir
                           </Button>
-                          {employee.user_id && (
-                            employee.profile_status === 'approved' ? (
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                disabled={accessMutation.isPending}
-                                onClick={() => accessMutation.mutate({ userId: employee.user_id, action: 'reject_user' })}
-                              >
-                                <Lock className="h-4 w-4 mr-2" />
-                                Bloquear Acesso
-                              </Button>
-                            ) : (
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                disabled={accessMutation.isPending}
-                                onClick={() => accessMutation.mutate({ userId: employee.user_id, action: 'approve_user' })}
-                              >
-                                <UserCheck className="h-4 w-4 mr-2" />
-                                Liberar Acesso
-                              </Button>
-                            )
-                          )}
                         </div>
                         <div className="mt-3 pt-3 border-t text-xs text-muted-foreground">
                           {employee.user_id && employee.email
-                            ? 'Acesso local: use Liberar/Bloquear. A senha é definida no cadastro do funcionário.'
-                            : 'Sem acesso ao sistema: cadastre um e-mail e senha temporária para liberar login.'}
+                            ? 'Acesso: a aprovação, empresa, perfil e senha provisória são definidos em Configurações > Usuários.'
+                            : 'Sem acesso ao sistema: cadastre o e-mail no RH e conclua a liberação em Configurações > Usuários.'}
                         </div>
                       </CardContent>
                     </Card>
