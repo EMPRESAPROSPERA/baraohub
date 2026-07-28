@@ -7,25 +7,19 @@ import { Progress } from "@/core/ui/library/progress";
 import { Textarea } from "@/core/ui/library/textarea";
 import {
   AlertCircle,
+  Archive,
   CheckCircle2,
   Clock,
   Eye,
   Loader2,
+  MoreVertical,
+  Package,
   Play,
   Printer,
   ShieldCheck,
-  Package,
   Trash2,
-  Archive,
-  MoreVertical,
   XCircle,
 } from "lucide-react";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/core/ui/library/dropdown-menu";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -93,6 +87,7 @@ export function MoveisProductionCard({ order, onRefresh }: Props) {
   const [releaseNote, setReleaseNote] = useState("");
   const [isReleasingDelivery, setIsReleasingDelivery] = useState(false);
   const [deliveryReleased, setDeliveryReleased] = useState(false);
+  const [openItemMenuId, setOpenItemMenuId] = useState<string | null>(null);
   const { data: items = [], isLoading: loadingItems } = useMoveisOrderItems(order.id);
 
   const st = orderStatusMap[order.status] ?? orderStatusMap.aguardando;
@@ -357,26 +352,41 @@ export function MoveisProductionCard({ order, onRefresh }: Props) {
                       </div>
 
                       {canDelete && (
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" size="icon" className="h-7 w-7 -mt-1 -mr-1">
-                              <MoreVertical className="h-4 w-4 text-slate-400" />
-                            </Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end">
-                            <DropdownMenuItem
-                              className="text-destructive focus:text-destructive focus:bg-destructive/10"
-                              onClick={() => {
-                                if (confirm(`Deseja remover "${it.product_name}" desta OS?`)) {
-                                  handleDeleteItem(it.id);
-                                }
-                              }}
+                        <div className="relative">
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-7 w-7 -mt-1 -mr-1"
+                            aria-label="Ações do produto"
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              setOpenItemMenuId((current) => current === it.id ? null : it.id);
+                            }}
+                          >
+                            <MoreVertical className="h-4 w-4 text-slate-400" />
+                          </Button>
+                          {openItemMenuId === it.id && (
+                            <div
+                              role="menu"
+                              className="absolute right-0 top-8 z-50 min-w-40 rounded-md border border-slate-200 bg-white p-1 shadow-lg"
                             >
-                              <Trash2 className="h-4 w-4 mr-2" />
-                              Remover produto
-                            </DropdownMenuItem>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
+                              <button
+                                type="button"
+                                role="menuitem"
+                                className="flex w-full items-center rounded-sm px-2 py-1.5 text-left text-sm text-destructive hover:bg-destructive/10"
+                                onClick={() => {
+                                  setOpenItemMenuId(null);
+                                  if (confirm(`Deseja remover "${it.product_name}" desta OS?`)) {
+                                    void handleDeleteItem(it.id);
+                                  }
+                                }}
+                              >
+                                <Trash2 className="h-4 w-4 mr-2" />
+                                Remover produto
+                              </button>
+                            </div>
+                          )}
+                        </div>
                       )}
                     </div>
 
