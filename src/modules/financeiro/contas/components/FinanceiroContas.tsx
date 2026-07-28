@@ -187,8 +187,13 @@ export function FinanceiroContas({
                     key={entry.id}
                     className="flex justify-between items-center p-3 border rounded-lg hover:bg-muted/50 transition-colors"
                   >
-                    <div>
-                      <p className="font-medium">{entry.description}</p>
+                    <div className="min-w-0">
+                      <p className="font-medium truncate">{entryTitle(entry)}</p>
+                      {entrySubtitle(entry) && (
+                        <p className="text-xs text-muted-foreground truncate">
+                          {entrySubtitle(entry)}
+                        </p>
+                      )}
                       <p className="text-sm text-muted-foreground">
                         Pago em:{' '}
                         {entry.payment_date
