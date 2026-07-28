@@ -11,6 +11,8 @@ export interface ParsedBankRow {
   documento: string;
   valor: number; // sempre positivo
   tipo: 'entrada' | 'saida';
+  /** Saldo da linha no extrato (quando a coluna existir) — usado na chave de idempotência */
+  saldo?: number;
   externalRef: string;
 }
 
