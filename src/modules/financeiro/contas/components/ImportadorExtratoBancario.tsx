@@ -51,11 +51,25 @@ interface UnifiedRow {
   selected: boolean;
   status: 'pendente' | 'sucesso' | 'erro' | 'duplicado';
   erro?: string;
+  /** Já existe um lançamento com mesma data + valor + descrição (pode ser legítimo) */
+  suspeito?: boolean;
   // Campos extras só usados para PagBank
   taxa?: number;
   valorBruto?: number;
   valorLiquido?: number;
 }
+
+/** Normaliza descrição para comparação (acentos, espaços e caixa) */
+const normalizeDesc = (s: string) =>
+  (s || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase();
+
+const matchKey = (date: string, amount: number, description: string) =>
+  `${String(date).slice(0, 10)}|${Number(amount).toFixed(2)}|${normalizeDesc(description)}`;
 
 interface ImportadorExtratoBancarioProps {
   companyId: string;
