@@ -6,7 +6,6 @@
  */
 
 import React from 'react';
-import { Button } from "@/core/ui/library/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/core/ui/library/select";
 import { Factory, Store } from 'lucide-react';
 import { useRouteScope } from '@/core/hooks/useRouteScope';
@@ -63,6 +62,28 @@ export function CompanySelector({
   const paddingClass = isSidebarVisible ? 'px-3 xl:px-6' : 'px-4 md:px-6';
   const fontSizeClass = isSidebarVisible ? 'text-xs xl:text-sm' : 'text-xs md:text-sm';
 
+  const currentCompany = companies.find((company) => company.id === currentCompanyId);
+  const isMoveisSelected = currentCompany?.code === 'MOVEIS';
+
+  if (isMoveisSelected) {
+    return (
+      <div className="min-w-[140px] md:min-w-[180px]">
+        <select
+          aria-label="Selecionar empresa"
+          value={currentCompanyId ?? ""}
+          onChange={(event) => onCompanyChange(event.target.value)}
+          className={`h-8 w-full rounded-md border bg-background px-3 text-xs font-medium md:h-9 md:text-sm ${
+            "border-blue-500/30 bg-blue-500/5 text-blue-700 dark:text-blue-400"
+          }`}
+        >
+          {companies.map((company) => (
+            <option key={company.id} value={company.id}>{company.name}</option>
+          ))}
+        </select>
+      </div>
+    );
+  }
+
   return (
     <div className="min-w-[140px] md:min-w-[180px]">
       <Select value={currentCompanyId} onValueChange={onCompanyChange}>
@@ -106,7 +127,6 @@ export function CompanySelector({
     </div>
   );
 }
-
 
 
 

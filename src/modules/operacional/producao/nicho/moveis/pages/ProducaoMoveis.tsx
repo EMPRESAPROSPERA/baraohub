@@ -4,7 +4,6 @@ import { useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Factory, Loader2 } from "lucide-react";
 import { Button } from "@/core/ui/library/button";
 import { Card, CardContent } from "@/core/ui/library/card";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/core/ui/library/select";
 import { Label } from "@/core/ui/library/label";
 import { ModularLayout } from "@/core/ui/Layout/ModularLayout";
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
@@ -41,19 +40,19 @@ export default function ProducaoMoveis() {
         <div className="flex-1 overflow-y-auto p-4 md:p-6 space-y-4">
           <div className="flex items-center gap-3">
             <Label>Status:</Label>
-            <Select value={statusFilter} onValueChange={setStatusFilter}>
-              <SelectTrigger className="w-56 bg-white">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">Todos</SelectItem>
-                <SelectItem value="aguardando">Aguardando</SelectItem>
-                <SelectItem value="pending">Pendente</SelectItem>
-                <SelectItem value="produzindo">Em Produção</SelectItem>
-                <SelectItem value="quality_check">Aguardando Qualidade</SelectItem>
-                <SelectItem value="finalizado">Finalizado</SelectItem>
-              </SelectContent>
-            </Select>
+            <select
+              aria-label="Filtrar status da produção"
+              value={statusFilter}
+              onChange={(event) => setStatusFilter(event.target.value)}
+              className="w-56 rounded-md border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+            >
+              <option value="all">Todos</option>
+              <option value="aguardando">Aguardando</option>
+              <option value="pending">Pendente</option>
+              <option value="produzindo">Em Produção</option>
+              <option value="quality_check">Aguardando Qualidade</option>
+              <option value="finalizado">Finalizado</option>
+            </select>
           </div>
 
           {isLoading ? (
