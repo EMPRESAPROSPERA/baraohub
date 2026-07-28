@@ -1248,7 +1248,7 @@ const Configuracoes = () => {
                                       <TableCell className="text-muted-foreground">{user.email}</TableCell>
                                       <TableCell>
                                         <Badge variant="outline" className="border-border bg-background text-foreground">
-                                          {getRoleMetadata(mapLegacyRoleToOfficial(user.role))?.label || user.role}
+                                          {getRoleMetadata(mapLegacyRoleToOfficial(user.profile_type || user.role))?.label || user.profile_type || user.role}
                                         </Badge>
                                       </TableCell>
                                       <TableCell>
@@ -1288,7 +1288,7 @@ const Configuracoes = () => {
                                               </>
                                             )}
                                              <DropdownMenuItem 
-                                               onClick={() => handleEditUser(user.user_id, user.role, currentCompanyId, user)}
+                                               onClick={() => handleEditUser(user.user_id, user.profile_type || user.role, currentCompanyId, user)}
                                                className="cursor-pointer focus:bg-muted"
                                              >
                                               <Edit className="mr-2 h-4 w-4" />
@@ -1461,7 +1461,7 @@ const Configuracoes = () => {
                                <div className="flex-1">
                                  <h4 className="font-medium">{getProfileDisplayName(user) || 'Sem nome'}</h4>
                                  <p className="text-sm text-muted-foreground">{user.email}</p>
-                                 <p className="text-xs text-muted-foreground">Função: {user.role}</p>
+                                 <p className="text-xs text-muted-foreground">Função: {user.profile_type || user.role}</p>
                                </div>
                                <div className="flex items-center gap-2">
                                  <Dialog>
@@ -1497,7 +1497,7 @@ const Configuracoes = () => {
                                              </div>
                                              <div>
                                                <Label className="text-xs text-muted-foreground">Função</Label>
-                                               <p className="text-sm font-medium">{user.role || 'N/A'}</p>
+                                               <p className="text-sm font-medium">{user.profile_type || user.role || 'N/A'}</p>
                                              </div>
                                              <div>
                                                <Label className="text-xs text-muted-foreground">Status</Label>

@@ -100,9 +100,11 @@ function splitName(name: string | undefined | null) {
   };
 }
 
+const DEFAULT_TEMPORARY_PASSWORD = "12345678";
+
 function generateTemporaryPassword() {
-  // Returned once to the authorized admin; never persisted or logged.
-  return `Bar4o-${crypto.randomUUID().replaceAll("-", "").slice(0, 18)}!`;
+  // Senha provisória padrão do sistema. O usuário é obrigado a trocar no 1º acesso.
+  return DEFAULT_TEMPORARY_PASSWORD;
 }
 
 function profileTypeForRole(role: string | undefined | null) {
@@ -464,7 +466,7 @@ serve(async (req) => {
           return json(403, { success: false, error: "Forbidden" });
         }
 
-        const tempPassword = password ?? `Temp${crypto.randomUUID().slice(0, 12)}!`;
+        const tempPassword = password ?? DEFAULT_TEMPORARY_PASSWORD;
         const normalizedRole = mapToCoreRole(role);
         const nameParts = splitName(name);
 
@@ -472,7 +474,7 @@ serve(async (req) => {
         const { data: created, error: authErr } =
           await supabase.auth.admin.createUser({
             email: normalizedEmail,
-            password,
+            password: tempPassword,
             email_confirm: true,
             user_metadata: {
               name,
@@ -531,7 +533,7 @@ serve(async (req) => {
 
           const { error: passwordError } =
             await supabase.auth.admin.updateUserById(createdUserId, {
-              password,
+              password: tempPassword,
               email_confirm: true,
               user_metadata: {
                 name,
