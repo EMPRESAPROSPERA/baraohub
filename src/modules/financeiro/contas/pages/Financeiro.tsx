@@ -45,6 +45,10 @@ export function Financeiro() {
   // ========== INITIALIZATION ==========
   const { data: companyData, isAdmin, companies, setCompanyId } = useCompanyScope();
   const effectiveCompanyId = companyData?.companyId ?? null;
+  const [activeTab, setActiveTab] = useState('dashboard');
+  const installmentSummary = useMoveisInstallmentSummary(effectiveCompanyId);
+
+
 
   // Form and local state
   const state = useFinanceState();
