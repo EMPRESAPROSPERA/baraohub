@@ -6364,6 +6364,26 @@ export type Database = {
         }
         Relationships: []
       }
+      vw_mod_finance_moveis_reconciliation: {
+        Row: {
+          cash_entry_id: string | null
+          duplicated_amount: number | null
+          duplicated_entries: number | null
+          entry_amount: number | null
+          entry_date: string | null
+          entry_status: string | null
+          hub_company_id: string | null
+          installments_count: number | null
+          installments_total: number | null
+          quote_amount: number | null
+          quote_id: string | null
+          quote_number: string | null
+          quote_status: string | null
+          received_total: number | null
+          reconciliation_status: string | null
+        }
+        Relationships: []
+      }
       vw_mod_finance_payment_configurations: {
         Row: {
           anticipation_rate: number | null
