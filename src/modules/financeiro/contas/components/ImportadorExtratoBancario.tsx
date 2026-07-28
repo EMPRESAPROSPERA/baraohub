@@ -722,6 +722,37 @@ export const ImportadorExtratoBancario = ({ companyId }: ImportadorExtratoBancar
             </div>
           )}
 
+          {/* Aviso de possíveis duplicatas */}
+          {(stats.suspeitas > 0 || stats.duplicado > 0) && (
+            <div className="flex flex-col gap-2 p-3 border rounded-lg border-amber-500/40 bg-amber-500/10 md:flex-row md:items-center md:justify-between">
+              <p className="text-sm">
+                <strong>{stats.suspeitas + stats.duplicado}</strong> lançamento(s) já parecem existir no período
+                {stats.duplicado > 0 && <> ({stats.duplicado} com chave idêntica, bloqueado(s))</>}. As linhas suspeitas
+                foram <strong>desmarcadas</strong> — revise antes de importar.
+              </p>
+              <div className="flex gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() =>
+                    setRows((prev) =>
+                      prev.map((r) => (r.suspeito && r.status === 'pendente' ? { ...r, selected: true } : r))
+                    )
+                  }
+                >
+                  Importar mesmo assim
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setRows((prev) => prev.filter((r) => !r.suspeito))}
+                >
+                  <Trash2 className="h-4 w-4 mr-1" /> Remover suspeitas
+                </Button>
+              </div>
+            </div>
+          )}
+
           {/* Botão importar */}
           {rows.length > 0 && (
             <div className="flex justify-end">
