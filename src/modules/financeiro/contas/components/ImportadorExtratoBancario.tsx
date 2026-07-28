@@ -451,6 +451,7 @@ export const ImportadorExtratoBancario = ({ companyId }: ImportadorExtratoBancar
       sucesso: rows.filter((r) => r.status === 'sucesso').length,
       erro: rows.filter((r) => r.status === 'erro').length,
       duplicado: rows.filter((r) => r.status === 'duplicado').length,
+      suspeitas: rows.filter((r) => r.suspeito && r.status === 'pendente').length,
     }),
     [rows]
   );
