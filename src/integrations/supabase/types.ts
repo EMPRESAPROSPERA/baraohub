@@ -2364,6 +2364,7 @@ export type Database = {
           hub_company_id: string | null
           is_active: boolean | null
           last_name: string | null
+          must_change_password: boolean | null
           profile_type: string | null
           rejection_reason: string | null
           role: Database["public"]["Enums"]["core_user_role"] | null
@@ -2394,6 +2395,7 @@ export type Database = {
           hub_company_id?: string | null
           is_active?: boolean | null
           last_name?: string | null
+          must_change_password?: boolean | null
           profile_type?: string | null
           rejection_reason?: string | null
           role?: Database["public"]["Enums"]["core_user_role"] | null
@@ -2424,6 +2426,7 @@ export type Database = {
           hub_company_id?: string | null
           is_active?: boolean | null
           last_name?: string | null
+          must_change_password?: boolean | null
           profile_type?: string | null
           rejection_reason?: string | null
           role?: Database["public"]["Enums"]["core_user_role"] | null
@@ -9157,6 +9160,7 @@ export type Database = {
         }
         Returns: Json
       }
+      complete_my_password_change: { Args: never; Returns: boolean }
       convert_atendimento_client_to_registered: {
         Args: {
           p_atendimento_client_id: string
@@ -9480,14 +9484,10 @@ export type Database = {
       get_my_profile_status: {
         Args: never
         Returns: {
+          must_change_password: boolean
           role: string
           status: string
-          must_change_password: boolean
         }[]
-      }
-      complete_my_password_change: {
-        Args: Record<PropertyKey, never>
-        Returns: boolean
       }
       get_next_sequence_value: {
         Args: { p_company_id: string; p_entity_type: string }
