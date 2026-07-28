@@ -474,7 +474,7 @@ serve(async (req) => {
         const { data: created, error: authErr } =
           await supabase.auth.admin.createUser({
             email: normalizedEmail,
-            password,
+            password: tempPassword,
             email_confirm: true,
             user_metadata: {
               name,
@@ -533,7 +533,7 @@ serve(async (req) => {
 
           const { error: passwordError } =
             await supabase.auth.admin.updateUserById(createdUserId, {
-              password,
+              password: tempPassword,
               email_confirm: true,
               user_metadata: {
                 name,
