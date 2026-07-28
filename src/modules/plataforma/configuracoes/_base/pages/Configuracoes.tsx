@@ -285,73 +285,23 @@ const Configuracoes = () => {
   // Update user role mutation
   const updateUserRoleMutation = useMutation({
     mutationFn: async ({ userId, role, companyIds, firstName, lastName }: { userId: string; role: unknown; companyIds?: string[]; firstName?: string; lastName?: string }) => {
-      const mappedRole = mapAnyRoleToCoreRole(role);
-      
-      console.log('[UpdateRole] Mapeando role:', { original: role, mapped: mappedRole });
-      
-      const profileUpdate: Record<string, unknown> = { role: mappedRole };
-      if (typeof firstName === 'string') profileUpdate.first_name = firstName.trim() || null;
-      if (typeof lastName === 'string') profileUpdate.last_name = lastName.trim() || null;
-
-      const { error: roleError } = await supabase
-        .from(TABLES.PROFILES)
-        .update(profileUpdate)
-        .eq('user_id', userId);
-
-      if (roleError) {
-        console.error('[UpdateRole] Erro ao atualizar role/nome:', roleError);
-        throw roleError;
-      }
-      
-      console.log('[UpdateRole] Role/nome atualizado com sucesso');
-
-      if (companyIds && companyIds.length > 0) {
-        // Exclui os relacionamentos atuais que não estão na nova lista
-        await supabase
-          .from(TABLES.CORE_USER_COMPANIES)
-          .delete()
-          .eq('user_id', userId)
-          .not('company_id', 'in', `(${companyIds.join(',')})`);
-          
-        // Verifica relacionamentos que já existem
-        const { data: existingAssoc } = await supabase
-          .from(TABLES.CORE_USER_COMPANIES)
-          .select('company_id')
-          .eq('user_id', userId);
-          
-        const existingIds = existingAssoc?.map(a => a.company_id) || [];
-        
-        // Separa os novos IDs que precisam ser criados
-        const newIds = companyIds.filter(id => !existingIds.includes(id));
-        
-        if (newIds.length > 0) {
-          const insertData = newIds.map(cId => ({
-            user_id: userId,
-            company_id: cId,
-            is_default: existingIds.length === 0 && cId === newIds[0] // Defina como padrão apenas se não havia nenhum
-          }));
-          
-          const { error: companyError } = await supabase
-            .from(TABLES.CORE_USER_COMPANIES)
-            .insert(insertData);
-
-          if (companyError) throw companyError;
-        }
-      } else {
-         // Se array estiver limpo, removemos todos
-         await supabase
-          .from(TABLES.CORE_USER_COMPANIES)
-          .delete()
-          .eq('user_id', userId);
-      }
+      const { data, error } = await supabase.functions.invoke('user-management', {
+        body: { action: 'release_access', userId, profileData: { role, company_ids: companyIds } },
+      });
+      if (error) throw error;
+      if (!data?.success) throw new Error(data?.error || 'Falha ao atualizar acesso');
+      return data;
     },
-    onSuccess: async () => {
+    onSuccess: async (data) => {
       console.log('[UpdateRole] Invalidando queries e fechando dialog');
       await queryClient.invalidateQueries({ queryKey: ['all-users'] });
       await refetchUsers();
       toast({
         title: "Perfil atualizado",
-        description: "O perfil do usuário foi atualizado com sucesso.",
+        description: data?.temporaryPassword
+          ? `Senha provisória (anote agora): ${data.temporaryPassword}`
+          : "O perfil do usuário foi atualizado com sucesso.",
+        duration: 12000,
       });
       setEditUserDialogOpen(false);
     },
@@ -413,12 +363,12 @@ const Configuracoes = () => {
   // Freeze/Unfreeze user mutation
   const toggleUserStatusMutation = useMutation({
     mutationFn: async ({ userId, status }: { userId: string; status: 'approved' | 'rejected' }) => {
-      const { error } = await supabase
-        .from(TABLES.PROFILES)
-        .update({ status })
-        .eq('user_id', userId);
-
+      const { data, error } = await supabase.functions.invoke('user-management', {
+        body: { action: status === 'approved' ? 'approve_user' : 'reject_user', userId },
+      });
       if (error) throw error;
+      if (!data?.success) throw new Error(data?.error || 'Falha ao alterar status');
+      return data;
     },
     onSuccess: (_, { status }) => {
       toast({
@@ -474,44 +424,20 @@ const Configuracoes = () => {
   // Approval mutation
   const approveUserMutation = useMutation({
     mutationFn: async ({ userId, companyId }: { userId: string; companyId: string }) => {
-      const { data: user } = await supabase.auth.getUser();
-
-      // 1) Aprova o perfil e fixa a empresa hub do usuário
-      const { error: profileError } = await supabase
-        .from(TABLES.PROFILES)
-        .update({
-          status: 'approved',
-          approved_at: new Date().toISOString(),
-          approved_by: user.user?.id,
-          hub_company_id: companyId,
-        })
-        .eq('user_id', userId);
-
-      if (profileError) throw profileError;
-
-      // 2) Garante exclusividade: remove vínculos anteriores
-      const { error: deleteError } = await supabase
-        .from(TABLES.CORE_USER_COMPANIES)
-        .delete()
-        .eq('user_id', userId);
-
-      if (deleteError) throw deleteError;
-
-      // 3) Cria o vínculo único com a empresa selecionada pelo admin
-      const { error: companyError } = await supabase
-        .from(TABLES.CORE_USER_COMPANIES)
-        .insert({
-          user_id: userId,
-          company_id: companyId,
-          is_default: true,
-        });
-
-      if (companyError) throw companyError;
+      const { data, error } = await supabase.functions.invoke('user-management', {
+        body: { action: 'release_access', userId, profileData: { company_ids: [companyId] } },
+      });
+      if (error) throw error;
+      if (!data?.success) throw new Error(data?.error || 'Falha na aprovação');
+      return data;
     },
-    onSuccess: () => {
+    onSuccess: (data) => {
       toast({
         title: "Cadastro aprovado",
-        description: "Usuário aprovado com sucesso e pode fazer login.",
+        description: data?.temporaryPassword
+          ? `Senha provisória (anote agora): ${data.temporaryPassword}`
+          : "Usuário aprovado com sucesso.",
+        duration: 12000,
       });
       setApprovalDialogOpen(false);
       setSelectedCompany("");
@@ -531,22 +457,20 @@ const Configuracoes = () => {
   // Approve specific user mutation
   const approveSpecificUserMutation = useMutation({
     mutationFn: async (userId: string) => {
-      const { data: user } = await supabase.auth.getUser();
-      const { error } = await supabase
-        .from(TABLES.PROFILES)
-        .update({
-          status: 'approved',
-          approved_at: new Date().toISOString(),
-          approved_by: user.user?.id
-        })
-        .eq('user_id', userId);
-
+      const { data, error } = await supabase.functions.invoke('user-management', {
+        body: { action: 'approve_user', userId },
+      });
       if (error) throw error;
+      if (!data?.success) throw new Error(data?.error || 'Falha na aprovação');
+      return data;
     },
-    onSuccess: () => {
+    onSuccess: (data) => {
       toast({
         title: "Usuário aprovado",
-        description: "O usuário foi aprovado com sucesso.",
+        description: data?.temporaryPassword
+          ? `Senha provisória (anote agora): ${data.temporaryPassword}`
+          : "O usuário foi aprovado com sucesso.",
+        duration: 12000,
       });
       queryClient.invalidateQueries({ queryKey: ['all-users'] });
     },

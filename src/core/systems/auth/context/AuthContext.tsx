@@ -20,6 +20,7 @@ interface AuthContextType {
   loading: boolean;
   companyReady: boolean;
   isAuthorized: boolean;
+  mustChangePassword: boolean;
   profile: any | null;
   accessibleCompanies: any[];
   currentCompany: any | null;
@@ -71,6 +72,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [loading, setLoading] = useState(true);
   const loadingRef = React.useRef(loading);
   const [companyReady, setCompanyReady] = useState(false);
+  const [mustChangePassword, setMustChangePassword] = useState(false);
   const [accessibleCompanies, setAccessibleCompanies] = useState<any[]>([]);
   const [currentCompany, setCurrentCompany] = useState<any | null>(null);
   const { toast } = useToast();
@@ -86,7 +88,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     try {
       // 1. Fetch Profile via RPC security-definer (substitui vw_core_profiles que estava travando)
       const t1 = performance.now();
-      let profileData: { status: string; role: string } | null = null;
+      let profileData: { status: string; role: string; must_change_password?: boolean } | null = null;
       let profileError: any = null;
       try {
         const res = await withRpcRetry(
@@ -105,6 +107,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         console.error('[AUTH] Profile fetch failed:', profileError);
         if (!isBackground) {
           setProfile(null);
+          setMustChangePassword(false);
           setIsAuthorized(false);
           setLoading(false);
         }
@@ -112,6 +115,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
 
       setProfile(profileData);
+      setMustChangePassword(profileData.must_change_password === true);
       const authorized = profileData.role === 'superadmin' || profileData.status === 'approved';
       setIsAuthorized(authorized);
       localStorage.setItem('auth_profile_cache', JSON.stringify(profileData));
@@ -314,6 +318,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           } else {
             lastCheckedUser.current = '';
             setProfile(null);
+            setMustChangePassword(false);
             setIsAuthorized(false);
             setAccessibleCompanies([]);
             setCurrentCompany(null);
@@ -453,6 +458,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setCurrentCompany(null);
     setAccessibleCompanies([]);
     setCompanyReady(false);
+    setMustChangePassword(false);
     await supabase.auth.signOut();
     setLoading(false);
   };
@@ -464,6 +470,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     isAuthorized,
     loading,
     companyReady,
+    mustChangePassword,
     accessibleCompanies,
     currentCompany,
     signIn,

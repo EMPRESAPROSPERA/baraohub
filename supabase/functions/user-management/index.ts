@@ -46,6 +46,20 @@ type AuthorizedCaller = {
 
 const ADMIN_ROLES = new Set(["superadmin", "admin", "admin_grupo"]);
 
+const PROFILE_TYPES_BY_ROLE: Record<string, string> = {
+  vendedor: "vendedor",
+  colaborador: "colaborador",
+  gerente_comercial: "gerente_comercial",
+  gerente_financeiro: "gerente_financeiro",
+  gerente_rh: "gerente_rh",
+  gerente_producao: "gerente_producao",
+  gerente_logistica: "gerente_logistica",
+  gerente_marketing: "gerente_marketing",
+  gerente_geral: "gerente_geral",
+  admin_grupo: "admin_grupo",
+  superadmin: "superadmin",
+};
+
 function mapToCoreRole(role: string | undefined | null): string {
   const r = (role ?? "").toLowerCase().trim();
   if (!r) return "user";
@@ -83,6 +97,48 @@ function splitName(name: string | undefined | null) {
   return {
     first_name: firstName || null,
     last_name: lastNameParts.join(" ") || null,
+  };
+}
+
+function generateTemporaryPassword() {
+  // Returned once to the authorized admin; never persisted or logged.
+  return `Bar4o-${crypto.randomUUID().replaceAll("-", "").slice(0, 18)}!`;
+}
+
+function profileTypeForRole(role: string | undefined | null) {
+  const normalized = (role ?? "colaborador").toLowerCase().trim();
+  return PROFILE_TYPES_BY_ROLE[normalized] ?? normalized;
+}
+
+function permissionsForRole(role: string | undefined | null) {
+  const normalized = (role ?? "colaborador").toLowerCase().trim();
+  if (normalized === "vendedor" || normalized === "colaborador") {
+    return {
+      can_access_crm: true,
+      can_access_proposals: true,
+      can_see_all_deals: false,
+      can_see_financial: false,
+      can_import_leads: false,
+      can_see_reports: false,
+    };
+  }
+  if (normalized === "admin_grupo" || normalized === "superadmin") {
+    return {
+      can_access_crm: true,
+      can_access_proposals: true,
+      can_see_all_deals: true,
+      can_see_financial: true,
+      can_import_leads: true,
+      can_see_reports: true,
+    };
+  }
+  return {
+    can_access_crm: normalized.includes("comercial") || normalized.includes("gerente_geral"),
+    can_access_proposals: normalized.includes("comercial") || normalized.includes("gerente_geral"),
+    can_see_all_deals: normalized === "gerente_geral",
+    can_see_financial: normalized.includes("financeiro") || normalized === "gerente_geral",
+    can_import_leads: normalized.includes("comercial"),
+    can_see_reports: normalized.startsWith("gerente_") || normalized === "admin_grupo" || normalized === "superadmin",
   };
 }
 
@@ -230,16 +286,34 @@ serve(async (req) => {
           return json(403, { success: false, error: "Forbidden" });
         }
 
+        const targetProfile = await loadProfileByUserId(supabase, userId);
+        if (!targetProfile) return json(404, { success: false, error: "Colaborador não encontrado" });
+        const temporaryPassword = generateTemporaryPassword();
+        const { error: authError } = await supabase.auth.admin.updateUserById(userId, {
+          password: temporaryPassword,
+          email_confirm: true,
+        });
+        if (authError) return json(400, { success: false, error: "Não foi possível emitir a senha provisória" });
+
         const { error } = await supabase
           .from("vw_core_profiles")
           .update({
             status: "approved",
+            is_active: true,
+            must_change_password: true,
             approved_by: callerId,
             approved_at: new Date().toISOString(),
           })
           .eq("user_id", userId);
         if (error) throw error;
-        return json(200, { success: true });
+        await supabase.schema("core").from("audit_logs").insert({
+          user_id: callerId,
+          action: "approve_user",
+          resource_type: "profile",
+          resource_id: userId,
+          details: { result: "issued", first_access_change_required: true },
+        });
+        return json(200, { success: true, status: "issued", temporaryPassword, mustChangePassword: true });
       }
 
       case "reject_user": {
@@ -256,6 +330,7 @@ serve(async (req) => {
           .from("vw_core_profiles")
           .update({
             status: "rejected",
+            is_active: false,
             approved_by: callerId,
             approved_at: new Date().toISOString(),
             rejection_reason: profileData?.rejection_reason ?? null,
@@ -265,22 +340,106 @@ serve(async (req) => {
         return json(200, { success: true });
       }
 
+      case "release_access": {
+        if (!userId) {
+          return json(400, { success: false, error: "userId é obrigatório" });
+        }
+
+        const targetCompanyIds = await loadCompanyIdsByUserId(supabase, userId);
+        const requestedCompanyIds = Array.isArray(profileData?.company_ids)
+          ? profileData.company_ids.filter((value: unknown): value is string => typeof value === "string")
+          : targetCompanyIds;
+        if (requestedCompanyIds.length === 0 || !canAccessAllTargetCompanies(caller, requestedCompanyIds)) {
+          return json(403, { success: false, error: "Empresa fora do escopo do administrador" });
+        }
+
+        const targetProfile = await loadProfileByUserId(supabase, userId);
+        if (!targetProfile) {
+          return json(404, { success: false, error: "Colaborador não encontrado" });
+        }
+
+        const requestedRole = String(profileData?.role ?? "colaborador").toLowerCase().trim();
+        const normalizedRole = mapToCoreRole(requestedRole);
+        if (normalizedRole === "superadmin" && caller.profile.role !== "superadmin") {
+          return json(403, { success: false, error: "Perfil não autorizado" });
+        }
+
+        const temporaryPassword = String(profileData?.temporary_password ?? "").trim() || generateTemporaryPassword();
+        if (temporaryPassword.length < 8) {
+          return json(400, { success: false, error: "A senha provisória deve ter pelo menos 8 caracteres" });
+        }
+
+        const { error: authError } = await supabase.auth.admin.updateUserById(userId, {
+          password: temporaryPassword,
+          email_confirm: true,
+        });
+        if (authError) {
+          return json(400, { success: false, error: "Não foi possível emitir a senha provisória" });
+        }
+
+        const { error: profileError } = await supabase
+          .from("vw_core_profiles")
+          .update({
+            role: normalizedRole,
+            profile_type: profileTypeForRole(requestedRole),
+            status: "approved",
+            is_active: true,
+            hub_company_id: requestedCompanyIds[0],
+            must_change_password: true,
+            approved_by: callerId,
+            approved_at: new Date().toISOString(),
+            ...permissionsForRole(requestedRole),
+          })
+          .eq("user_id", userId);
+        if (profileError) {
+          return json(500, { success: false, error: "Não foi possível atualizar o acesso" });
+        }
+
+        const core = supabase.schema("core");
+        const { error: deleteLinksError } = await core.from("core_user_companies").delete().eq("user_id", userId);
+        if (deleteLinksError) {
+          return json(500, { success: false, error: "Não foi possível atualizar o vínculo empresarial" });
+        }
+        const { error: linkError } = await core.from("core_user_companies").insert(
+          requestedCompanyIds.map((companyId: string, index: number) => ({
+            user_id: userId,
+            company_id: companyId,
+            is_default: index === 0,
+          })),
+        );
+        if (linkError) {
+          return json(500, { success: false, error: "Não foi possível atualizar o vínculo empresarial" });
+        }
+
+        await core.from("audit_logs").insert({
+          user_id: callerId,
+          action: "release_access",
+          resource_type: "profile",
+          resource_id: userId,
+          details: {
+            result: "issued",
+            target_company_id: requestedCompanyIds[0],
+            role: requestedRole,
+            first_access_change_required: true,
+          },
+        });
+
+        return json(200, {
+          success: true,
+          status: "issued",
+          userId,
+          temporaryPassword,
+          mustChangePassword: true,
+        });
+      }
+
       case "create":
       case "create_user": {
         const payload = userData ?? profileData ?? {};
-        const {
-          email,
-          password,
-          name,
-          company_id,
-          role,
-          status = "approved",
-          allow_existing = true,
-        } = payload;
-        const normalizedEmail =
-          typeof email === "string" ? email.trim().toLowerCase() : "";
+        const { email, password, name, company_id, role } =
+          payload;
 
-        if (!normalizedEmail || !company_id) {
+        if (!email || !company_id) {
           return json(400, {
             success: false,
             error: "Campos obrigatórios: email, company_id",
@@ -298,21 +457,9 @@ serve(async (req) => {
           return json(403, { success: false, error: "Forbidden" });
         }
 
+        const tempPassword = password ?? `Temp${crypto.randomUUID().slice(0, 12)}!`;
         const normalizedRole = mapToCoreRole(role);
-        if (!isSupportedOfficialProfileType(role)) {
-          return json(400, {
-            success: false,
-            error: "Função de sistema inválida",
-          });
-        }
         const nameParts = splitName(name);
-
-        if (!canAssignCoreRole(caller.profile.role, normalizedRole)) {
-          return json(403, {
-            success: false,
-            error: "Somente o superadministrador pode atribuir perfil administrativo",
-          });
-        }
 
         let createdUserId: string | null = null;
         const { data: created, error: authErr } =
@@ -407,12 +554,13 @@ serve(async (req) => {
           .from("vw_core_profiles")
           .update({
             ...nameParts,
-            email: normalizedEmail,
+            email,
             hub_company_id: company_id,
             role: normalizedRole,
-            profile_type: role,
-            status,
+            profile_type: profileTypeForRole(role),
+            status: "pending",
             is_active: true,
+            must_change_password: true,
           })
           .eq("user_id", createdUserId);
         if (profErr) {

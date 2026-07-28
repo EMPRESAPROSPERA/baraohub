@@ -6,13 +6,6 @@ import { TABLES } from "@/core/utils/supabase-tables";
 import { useToast } from "@/core/ui/hooks/useToast";
 import { useIsSuperAdmin } from "@/core/modules/users/hooks/useUserPermissions";
 import { OFFICIAL_ROLES_ARRAY, getRoleMetadata, mapLegacyRoleToOfficial } from "@/core/modules/users/types/officialRoles";
-import {
-  buildCreatePanelUserRequest,
-  buildTemporaryPasswordRequest,
-  buildUpdatePanelUserAccessRequest,
-  createInternalLoginIdentifier,
-  getUserManagementErrorMessage,
-} from "../services/adminUserAccess";
 
 import { ModularLayout } from "@/core/ui/Layout/ModularLayout";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/core/ui/library/card";
@@ -70,6 +63,7 @@ export default function GlobalUsers() {
   const [selectedUserId, setSelectedUserId] = useState("");
   const [selectedUserRole, setSelectedUserRole] = useState("");
   const [selectedUserCompanies, setSelectedUserCompanies] = useState<string[]>([]);
+  const [temporaryPassword, setTemporaryPassword] = useState("");
   
   // New States for Users Tab
   const [userSearchQuery, setUserSearchQuery] = useState("");
@@ -138,20 +132,32 @@ export default function GlobalUsers() {
 
   // Mutations
   const updateUserRoleMutation = useMutation({
-    mutationFn: async ({ userId, role, companyIds }: { userId: string; role: unknown; companyIds?: string[] }) => {
-      const body = buildUpdatePanelUserAccessRequest({
-        userId,
-        role: String(role),
-        companyIds: companyIds ?? [],
+    mutationFn: async ({ userId, role, companyIds, temporaryPassword }: { userId: string; role: unknown; companyIds?: string[]; temporaryPassword?: string }) => {
+      const { data, error } = await supabase.functions.invoke('user-management', {
+        body: {
+          action: 'release_access',
+          userId,
+          profileData: {
+            role,
+            company_ids: companyIds,
+            temporary_password: temporaryPassword || undefined,
+          },
+        },
       });
-      const { data, error } = await supabase.functions.invoke("user-management", { body });
-      if (error || data?.error || !data?.success) {
-        throw new Error(await getUserManagementErrorMessage(error, data));
-      }
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+      return data;
     },
-    onSuccess: () => {
+    onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ['global-all-users'] });
-      toast({ title: "Perfil atualizado", description: "O perfil e as permissões foram atualizados." });
+      setTemporaryPassword("");
+      toast({
+        title: "Acesso liberado",
+        description: data?.temporaryPassword
+          ? `Senha provisória (anote agora): ${data.temporaryPassword}`
+          : "O perfil e os vínculos foram atualizados.",
+        duration: 12000,
+      });
       setEditUserDialogOpen(false);
     }
   });
@@ -245,9 +251,18 @@ export default function GlobalUsers() {
     const { data, error } = await supabase.functions.invoke('user-management', {
       body: { action: newStatus === 'approved' ? 'approve_user' : 'reject_user', userId },
     });
-    if (error || data?.error || !data?.success) {
-      toast({ title: "Erro ao atualizar status", description: await getUserManagementErrorMessage(error, data), variant: "destructive" });
-      return;
+
+    if (error || data?.error) {
+      toast({ title: "Erro ao atualizar status", variant: "destructive" });
+    } else {
+      toast({
+        title: newStatus === 'approved' ? "Acesso liberado" : "Usuário suspenso",
+        description: data?.temporaryPassword
+          ? `Senha provisória (anote agora): ${data.temporaryPassword}`
+          : undefined,
+        duration: 12000,
+      });
+      queryClient.invalidateQueries({ queryKey: ['global-all-users'] });
     }
     toast({ title: newStatus === 'approved' ? "Usuário ativo" : "Usuário suspenso" });
     queryClient.invalidateQueries({ queryKey: ['global-all-users'] });
@@ -257,6 +272,7 @@ export default function GlobalUsers() {
     setSelectedUserId(userId);
     setSelectedUserRole(mapLegacyRoleToOfficial(currentRole));
     setSelectedUserCompanies(tiedCompanies);
+    setTemporaryPassword("");
     setEditUserDialogOpen(true);
   };
 
@@ -297,7 +313,8 @@ export default function GlobalUsers() {
     updateUserRoleMutation.mutate({
       userId: selectedUserId,
       role: selectedUserRole,
-      companyIds: selectedUserCompanies
+      companyIds: selectedUserCompanies,
+      temporaryPassword,
     });
   };
 
@@ -1290,6 +1307,20 @@ export default function GlobalUsers() {
                 ))}
               </div>
               <p className="text-[10px] text-muted-foreground font-medium uppercase tracking-tight text-center mt-2 italic">O usuário terá acesso simultâneo a todas as unidades marcadas.</p>
+            </div>
+
+            <div className="space-y-3">
+              <Label htmlFor="temporary-password" className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Senha provisória (opcional)</Label>
+              <Input
+                id="temporary-password"
+                type="password"
+                value={temporaryPassword}
+                onChange={(event) => setTemporaryPassword(event.target.value)}
+                placeholder="Deixe vazio para gerar automaticamente"
+                minLength={8}
+                className="h-12 bg-muted/50 border-border/60 rounded-xl"
+              />
+              <p className="text-[10px] text-muted-foreground text-center italic">A senha é exibida uma única vez e a troca será obrigatória no primeiro acesso.</p>
             </div>
           </div>
 

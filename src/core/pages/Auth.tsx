@@ -29,7 +29,7 @@ const Auth = () => {
   const [submitting, setSubmitting] = useState(false);
   const [loginError, setLoginError] = useState("");
 
-  const { signIn, loading: isLoading, user, isAuthorized, currentCompany, companyReady } = useAuth();
+  const { signIn, loading: isLoading, user, isAuthorized, currentCompany, companyReady, mustChangePassword } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const { toast } = useToast();
@@ -94,11 +94,15 @@ const Auth = () => {
   // Redirecionar somente quando usuário autorizado E empresa resolvida.
   // Evita race condition: cache antigo liberava /home antes de currentCompany existir.
   useEffect(() => {
+    if (user && isAuthorized && !isLoading && mustChangePassword) {
+      navigate('/reset-password', { replace: true });
+      return;
+    }
     if (user && isAuthorized && !isLoading && (companyReady || currentCompany)) {
       console.log('✅ [Auth] Usuário autorizado + empresa pronta, redirecionando para /home');
       navigate('/home');
     }
-  }, [user, isAuthorized, isLoading, companyReady, currentCompany, navigate]);
+  }, [user, isAuthorized, isLoading, companyReady, currentCompany, mustChangePassword, navigate]);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
