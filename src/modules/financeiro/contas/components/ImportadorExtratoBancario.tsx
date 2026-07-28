@@ -486,6 +486,14 @@ export const ImportadorExtratoBancario = ({ companyId }: ImportadorExtratoBancar
           </Badge>
         );
       default:
+        if (row.suspeito) {
+          return (
+            <Badge variant="outline" className="text-amber-600 border-amber-600">
+              <AlertCircle className="h-3 w-3 mr-1" />
+              Possível duplicata
+            </Badge>
+          );
+        }
         return row.tipo === 'entrada' ? (
           <Badge variant="outline" className="text-green-600 border-green-600">
             <ArrowUpCircle className="h-3 w-3 mr-1" />
