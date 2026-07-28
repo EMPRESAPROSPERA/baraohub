@@ -1248,7 +1248,7 @@ const Configuracoes = () => {
                                       <TableCell className="text-muted-foreground">{user.email}</TableCell>
                                       <TableCell>
                                         <Badge variant="outline" className="border-border bg-background text-foreground">
-                                          {getRoleMetadata(mapLegacyRoleToOfficial(user.role))?.label || user.role}
+                                          {getRoleMetadata(mapLegacyRoleToOfficial(user.profile_type || user.role))?.label || user.profile_type || user.role}
                                         </Badge>
                                       </TableCell>
                                       <TableCell>
