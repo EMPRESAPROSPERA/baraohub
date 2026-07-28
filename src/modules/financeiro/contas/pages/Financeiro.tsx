@@ -331,6 +331,7 @@ export function Financeiro() {
             </TabsContent>
 
             <TabsContent value="manutencao" className="mt-0 space-y-6">
+              <SalesReconciliationPanel companyId={effectiveCompanyId || ''} />
               <ClassificationReviewQueue />
               <BatchReclassificationManager />
               <DuplicateEntriesReview companyId={effectiveCompanyId || ''} />
