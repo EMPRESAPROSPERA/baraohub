@@ -145,6 +145,48 @@ export const ImportadorExtratoBancario = ({ companyId }: ImportadorExtratoBancar
   });
 
   // ─────────────────────────────────────────────────────────────────────────────
+  // Detecção de duplicatas ANTES de importar
+  // Consulta os lançamentos já existentes da empresa no período do arquivo e marca:
+  //  - status 'duplicado'  → mesma chave de idempotência (source_ref/document_number)
+  //  - suspeito            → mesma data + valor + descrição (pode ser legítimo)
+  // ─────────────────────────────────────────────────────────────────────────────
+  const flagExistingEntries = async (list: UnifiedRow[]): Promise<UnifiedRow[]> => {
+    if (!companyId || list.length === 0) return list;
+    try {
+      const dates = list.map((r) => r.data).sort();
+      const { data, error } = await supabase
+        .from('vw_mod_finance_transactions')
+        .select('date, amount, description, source_ref, document_number')
+        .eq('hub_company_id', companyId)
+        .gte('date', dates[0])
+        .lte('date', dates[dates.length - 1])
+        .limit(5000);
+      if (error) throw error;
+
+      const refs = new Set<string>();
+      const keys = new Set<string>();
+      (data || []).forEach((t: any) => {
+        if (t.source_ref) refs.add(String(t.source_ref));
+        if (t.document_number) refs.add(String(t.document_number));
+        keys.add(matchKey(t.date, Math.abs(Number(t.amount) || 0), t.description || ''));
+      });
+
+      return list.map((r) => {
+        if (refs.has(r.externalRef)) {
+          return { ...r, status: 'duplicado' as const, selected: false, suspeito: true };
+        }
+        if (keys.has(matchKey(r.data, r.valor, r.descricao))) {
+          return { ...r, suspeito: true, selected: false };
+        }
+        return r;
+      });
+    } catch (err) {
+      console.error('[Importador] Falha ao checar duplicatas:', err);
+      return list;
+    }
+  };
+
+  // ─────────────────────────────────────────────────────────────────────────────
   // Upload (extrato bancário)
   // ─────────────────────────────────────────────────────────────────────────────
   const handleExtratoUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -167,12 +209,16 @@ export const ImportadorExtratoBancario = ({ companyId }: ImportadorExtratoBancar
         selected: true,
         status: 'pendente',
       }));
-      setRows(unified);
+      const checked = await flagExistingEntries(unified);
+      setRows(checked);
       setPage(0);
-      setSelectAll(true);
+      setSelectAll(false);
+      const suspeitas = checked.filter((r) => r.suspeito).length;
       toast({
         title: 'Extrato carregado',
-        description: `${unified.length} transações identificadas (${unified.filter((r) => r.tipo === 'entrada').length} entradas, ${unified.filter((r) => r.tipo === 'saida').length} saídas)`,
+        description:
+          `${checked.length} transações identificadas (${checked.filter((r) => r.tipo === 'entrada').length} entradas, ${checked.filter((r) => r.tipo === 'saida').length} saídas)` +
+          (suspeitas > 0 ? ` · ${suspeitas} possível(is) duplicata(s) desmarcada(s)` : ''),
       });
     } catch (err: any) {
       console.error('[Importador] Erro extrato:', err);
