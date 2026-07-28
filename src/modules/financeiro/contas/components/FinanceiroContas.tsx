@@ -73,10 +73,18 @@ export function FinanceiroContas({
                   key={entry.id}
                   className="flex justify-between items-center p-3 border rounded-lg hover:bg-muted/50 transition-colors"
                 >
-                  <div className="flex-1">
-                    <p className="font-medium">{entry.description}</p>
+                  <div className="flex-1 min-w-0">
+                    <p className="font-medium truncate">{entryTitle(entry)}</p>
+                    {entrySubtitle(entry) && (
+                      <p className="text-xs text-muted-foreground truncate">
+                        {entrySubtitle(entry)}
+                      </p>
+                    )}
                     <p className="text-sm text-muted-foreground">
-                      Venc: {entry.payment_date ? formatISODate(entry.payment_date) : 'N/A'}
+                      {entry.payment_date
+                        ? `Venc: ${formatISODate(entry.payment_date)}`
+                        : `Lançado em: ${formatISODate(entry.date)}`}
+                      {entry.document_number ? ` · Doc: ${entry.document_number}` : ''}
                     </p>
                   </div>
                   <div className="flex items-center gap-3">
