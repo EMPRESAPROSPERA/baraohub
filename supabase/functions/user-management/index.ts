@@ -396,11 +396,16 @@ serve(async (req) => {
         }
 
         const core = supabase.schema("core");
-        const { error: deleteLinksError } = await core.from("core_user_companies").delete().eq("user_id", userId);
+        // O schema `core` não está exposto no PostgREST: usar a view pública.
+        const { error: deleteLinksError } = await supabase
+          .from("vw_core_user_companies")
+          .delete()
+          .eq("user_id", userId);
         if (deleteLinksError) {
-          return json(500, { success: false, error: "Não foi possível atualizar o vínculo empresarial" });
+          console.error("delete vw_core_user_companies:", deleteLinksError.message);
+          return json(500, { success: false, error: `Não foi possível atualizar o vínculo empresarial: ${deleteLinksError.message}` });
         }
-        const { error: linkError } = await core.from("core_user_companies").insert(
+        const { error: linkError } = await supabase.from("vw_core_user_companies").insert(
           requestedCompanyIds.map((companyId: string, index: number) => ({
             user_id: userId,
             company_id: companyId,
@@ -408,8 +413,10 @@ serve(async (req) => {
           })),
         );
         if (linkError) {
-          return json(500, { success: false, error: "Não foi possível atualizar o vínculo empresarial" });
+          console.error("insert vw_core_user_companies:", linkError.message);
+          return json(500, { success: false, error: `Não foi possível atualizar o vínculo empresarial: ${linkError.message}` });
         }
+
 
         await core.from("audit_logs").insert({
           user_id: callerId,
