@@ -466,7 +466,7 @@ serve(async (req) => {
           return json(403, { success: false, error: "Forbidden" });
         }
 
-        const tempPassword = password ?? `Temp${crypto.randomUUID().slice(0, 12)}!`;
+        const tempPassword = password ?? DEFAULT_TEMPORARY_PASSWORD;
         const normalizedRole = mapToCoreRole(role);
         const nameParts = splitName(name);
 
