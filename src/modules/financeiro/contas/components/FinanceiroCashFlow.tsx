@@ -286,6 +286,21 @@ export function FinanceiroCashFlow({
                         {getTransactionTypeEmoji(entry.type)}{formatCurrency(entry.amount)}
                       </div>
                     </div>
+                    {installments && (
+                      <div className="mt-2" onClick={(e) => e.stopPropagation()}>
+                        <button
+                          type="button"
+                          onClick={() => onOpenReceivables?.()}
+                          className="inline-flex items-center gap-1.5 rounded-md border border-blue-200 bg-blue-50/60 px-2 py-1 text-[11px] text-blue-700 hover:bg-blue-100 dark:border-blue-900 dark:bg-blue-950/30 dark:text-blue-300"
+                        >
+                          <CreditCard className="h-3 w-3" />
+                          {formatCurrency(installments.received)} de {formatCurrency(installments.total)} recebido
+                          {' · '}
+                          {installments.count} parcela{installments.count > 1 ? 's' : ''}
+                          {onOpenReceivables ? ' — ver Recebimentos' : ''}
+                        </button>
+                      </div>
+                    )}
                     <div className="mt-2" onClick={(e) => e.stopPropagation()}>
                       <Tooltip>
                         <TooltipTrigger asChild>
