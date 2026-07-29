@@ -1,9 +1,13 @@
+Exit code: 0
+Wall time: 0.9 seconds
+Output:
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { TABLES } from "@/core/utils/supabase-tables";
 
 export interface DofBalanceInfo {
   total_remaining: number; // Soma do volume m3 disponível de todos os lotes ativos
+  total_remaining_pieces: number; // Saldo físico que autoriza a venda/baixa
   lote_count: number;      // Quantidade de lotes com estoque
 }
 
@@ -34,6 +38,7 @@ export const useDofBalance = (productId: string | undefined, companyId: string |
         if (!data || data.length === 0) {
           return {
             total_remaining: 0,
+            total_remaining_pieces: 0,
             lote_count: 0
           };
         }
@@ -47,9 +52,14 @@ export const useDofBalance = (productId: string | undefined, companyId: string |
             : totalVolume;
           return sum + availableVolume;
         }, 0);
+        const total_remaining_pieces = data.reduce(
+          (sum, item) => sum + Math.max(0, Number(item.remaining_quantity) || 0),
+          0,
+        );
 
         return {
           total_remaining,
+          total_remaining_pieces,
           lote_count: data.length
         } as DofBalanceInfo;
       } catch (err) {
@@ -61,3 +71,4 @@ export const useDofBalance = (productId: string | undefined, companyId: string |
     staleTime: 30000, // Cache por 30 segundos (dados críticos)
   });
 };
+
