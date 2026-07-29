@@ -445,8 +445,9 @@ serve(async (req) => {
       case "create":
       case "create_user": {
         const payload = userData ?? profileData ?? {};
-        const { email, password, name, company_id, role } =
+        const { email, password, name, company_id, role, allow_existing } =
           payload;
+        const normalizedEmail = String(email ?? "").trim().toLowerCase();
 
         if (!email || !company_id) {
           return json(400, {
