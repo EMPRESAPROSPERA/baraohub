@@ -155,8 +155,8 @@ export function WoodItemSelectionStep({ onItemsChange, currentItems, config }: I
   const stockByLength = stockByLengthRaw || [];
 
   const { data: dofBalance } = useDofBalance(currentItem.productId, userCompany);
-  const { data: dofVolumeByProduct = new Map<string, number>() } = useQuery({
-    queryKey: ['quote-dof-volume-by-product', userCompany],
+  const { data: dofAvailabilityByProduct = new Map<string, { volume: number; pieces: number }>() } = useQuery({
+    queryKey: ['quote-dof-availability-by-product', userCompany],
     queryFn: async () => {
       const { data, error } = await supabase
         .from(TABLES.DOF_CARGAS_ERP)
@@ -174,9 +174,13 @@ export function WoodItemSelectionStep({ onItemsChange, currentItems, config }: I
         const availableVolume = totalPieces > 0
           ? totalVolume * (remainingPieces / totalPieces)
           : totalVolume;
-        acc.set(item.product_id, (acc.get(item.product_id) || 0) + availableVolume);
+        const previous = acc.get(item.product_id) || { volume: 0, pieces: 0 };
+        acc.set(item.product_id, {
+          volume: previous.volume + availableVolume,
+          pieces: previous.pieces + remainingPieces,
+        });
         return acc;
-      }, new Map<string, number>());
+      }, new Map<string, { volume: number; pieces: number }>());
     },
     enabled: !!userCompany,
     staleTime: 30000,
@@ -282,7 +286,13 @@ export function WoodItemSelectionStep({ onItemsChange, currentItems, config }: I
         const allocationCaliber = allocationWidth && allocationThickness
           ? `${allocationWidth} x ${allocationThickness} cm`
           : currentItem.caliber;
-        const total = allocatedVolumeM3 * price;
+        // O saldo físico da carga é controlado em peças. Uma carga legada pode
+        // ainda não ter volume_m3 preenchido; isso não pode impedir a venda de
+        // peças que o próprio lote declara disponíveis.
+        const priceIsPerCubicMeter = ['m3', 'm³'].includes(String(currentItem.unit || '').toLowerCase());
+        const total = priceIsPerCubicMeter
+          ? allocatedVolumeM3 * price
+          : allocatedPieces * price;
         return {
         ...currentItem,
         productName: name,
@@ -315,7 +325,7 @@ export function WoodItemSelectionStep({ onItemsChange, currentItems, config }: I
         height: allocationThickness ?? currentItem.height,
         volume_m3: allocatedVolumeM3,
       };
-      }).filter((item) => item.quantity > 0 && (item.volume_m3 || 0) > 0);
+      }).filter((item) => item.quantity > 0);
 
       if (enrichedItems.length === 0) return;
 
@@ -489,9 +499,12 @@ export function WoodItemSelectionStep({ onItemsChange, currentItems, config }: I
                           const heightNum = product.height != null ? Number(product.height) : undefined;
                           const priceNum = Number(product.sale_price ?? product.sellPrice ?? 0);
                           const catalogStockQty = Number(product.stock_quantity ?? product.effective_stock_quantity ?? 0);
-                          const dofStockQty = product.dof_required ? Number(dofVolumeByProduct.get(product.id) || 0) : 0;
+                          const dofStockQty = product.dof_required
+                            ? Number(dofAvailabilityByProduct.get(product.id)?.pieces || 0)
+                            : 0;
                           const stockQty = product.dof_required ? dofStockQty : catalogStockQty;
                           const unit = product.uom ?? product.uom_code ?? '';
+                          const stockUnit = product.dof_required ? 'pc' : unit;
                           return (
                             <div key={product.id}
                                  className="group flex items-stretch border rounded-[4px] cursor-pointer transition-all hover:shadow-sm relative overflow-hidden bg-background border-border/60 hover:border-primary/40 hover:bg-muted/30"
@@ -514,7 +527,7 @@ export function WoodItemSelectionStep({ onItemsChange, currentItems, config }: I
                                           {stockQty > 0 ? (
                                               <span className="flex items-center">
                                                   {stockQty}
-                                                  <span className="ml-1 text-[9px] uppercase">{unit}</span>
+                                                  <span className="ml-1 text-[9px] uppercase">{stockUnit}</span>
                                               </span>
                                           ) : (
                                               <span className="text-[9px]">Sem Estoque</span>
@@ -806,11 +819,13 @@ export function WoodItemSelectionStep({ onItemsChange, currentItems, config }: I
                                             </div>
                                             <div className="bg-background rounded-md border p-2 space-y-1.5 h-full flex flex-col justify-center">
                                                 <div className="text-[9px] text-muted-foreground">
-                                                    <span className="font-medium">Disponível:</span> {(dofBalance?.total_remaining || 0).toFixed(3)} m³
+                                                    <span className="font-medium">Disponível:</span>{' '}
+                                                    {dofBalance?.total_remaining_pieces || 0} peça(s)
+                                                    {(dofBalance?.total_remaining || 0) > 0 && ` / ${dofBalance.total_remaining.toFixed(3)} m³`}
                                                 </div>
                                                 {dofBalance && (
                                                   <div className="flex items-center gap-1">
-                                                    {dofBalance.total_remaining > 0 ? (
+                                                    {dofBalance.total_remaining_pieces > 0 ? (
                                                       <Badge variant="outline" className="h-5 text-[8px] bg-green-50 text-green-700 border-green-200">
                                                         <Check className="h-2.5 w-2.5 mr-0.5" /> DOF OK
                                                       </Badge>
