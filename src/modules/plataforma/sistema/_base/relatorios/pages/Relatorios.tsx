@@ -1,9 +1,8 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/core/ui/library/card";
 import { Button } from "@/core/ui/library/button";
 import { Input } from "@/core/ui/library/input";
 import { Label } from "@/core/ui/library/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/core/ui/library/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/core/ui/library/tabs";
 import { Badge } from "@/core/ui/library/badge";
 import { useQuery } from "@tanstack/react-query";
@@ -24,11 +23,16 @@ import {
   Package,
   TrendingUp,
   Truck,
-  Users
 } from "lucide-react";
+import { useCompanyScope } from '@/core/hooks/useCompanyScope';
+import { useUserPermissions } from '@/core/modules/users/hooks/useUserPermissions';
+import { GroupControlDashboard } from '../components/GroupControlDashboard';
 
 const Relatorios = () => {
   const navigate = useNavigate();
+  const { data: companyScope, companies } = useCompanyScope();
+  const { data: permissions } = useUserPermissions();
+  const [selectedReport, setSelectedReport] = useState<string | null>(null);
   const [dateRange, setDateRange] = useState({
     start: new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString().split('T')[0],
     end: new Date().toISOString().split('T')[0]
@@ -36,52 +40,64 @@ const Relatorios = () => {
 
   // Fetch comprehensive analytics data
   const { data: analytics, isLoading } = useQuery({
-    queryKey: ['analytics', dateRange],
+    queryKey: ['analytics', dateRange, companyScope?.companyId, companyScope?.role, companies.map(company => company.id).join(','), permissions?.role, permissions?.isSuperAdmin],
     queryFn: async () => {
       const startDate = dateRange.start;
       const endDate = dateRange.end;
+      const companyIds = companies.map(company => company.id);
+      const canSeeGroupData = permissions?.isSuperAdmin || permissions?.role === 'admin_grupo' || companyScope?.role === 'admin_grupo';
+      const scopedCompanyIds = canSeeGroupData
+        ? companyIds
+        : (companyScope?.companyId ? [companyScope.companyId] : []);
+      if (scopedCompanyIds.length === 0) return { sales: [], orders: [], leads: [], campaigns: [], cashEntries: [], deliveries: [], production: [] };
 
       // Sales data
       const { data: sales } = await supabase
         .from(TABLES.SALES)
         .select('*')
         .gte('sale_date', startDate)
-        .lte('sale_date', endDate);
+        .lte('sale_date', endDate)
+        .in('hub_company_id', scopedCompanyIds);
 
       // Orders data (Produção)
       const { data: orders } = await supabase
         .from(TABLES.PRODUCTION_ORDERS)
         .select('*')
         .gte('created_at', startDate)
-        .lte('created_at', endDate);
+        .lte('created_at', endDate)
+        .in('hub_company_id', scopedCompanyIds);
 
       // Leads data
       const { data: leads } = await supabase
         .from(TABLES.LEADS)
         .select('*')
         .gte('created_at', startDate)
-        .lte('created_at', endDate);
+        .lte('created_at', endDate)
+        .in('hub_company_id', scopedCompanyIds);
 
       // Marketing campaigns
       const { data: campaigns } = await supabase
         .from(TABLES.CAMPAIGNS)
         .select('*')
         .gte('created_at', startDate)
-        .lte('created_at', endDate);
+        .lte('created_at', endDate)
+        .in('hub_company_id', scopedCompanyIds);
 
       // Cash entries
       const { data: cashEntries } = await supabase
         .from(TABLES.FINANCIAL_TRANSACTIONS)
         .select('*')
         .gte('date', startDate)
-        .lte('date', endDate);
+        .lte('date', endDate)
+        .in('hub_company_id', scopedCompanyIds);
 
       // Deliveries
       const { data: deliveries } = await supabase
         .from(TABLES.DELIVERIES)
         .select('*')
         .gte('created_at', startDate)
-        .lte('created_at', endDate);
+        .lte('created_at', endDate)
+        .in('hub_company_id', scopedCompanyIds);
 
       // Production orders (Redundante com 'orders' acima, mas mantendo estrutura original do retorno)
       // O código original buscava 'orders' duas vezes? 
@@ -96,7 +112,8 @@ const Relatorios = () => {
         .from(TABLES.PRODUCTION_ORDERS)
         .select('*')
         .gte('created_at', startDate)
-        .lte('created_at', endDate);
+        .lte('created_at', endDate)
+        .in('hub_company_id', scopedCompanyIds);
 
       return {
         sales: sales || [],
@@ -114,7 +131,8 @@ const Relatorios = () => {
   const calculateKPIs = () => {
     if (!analytics) return null;
 
-    const totalRevenue = analytics.sales.reduce((acc, sale) => acc + Number(sale.amount), 0);
+    const totalRevenue = analytics.sales.reduce((acc, sale) => acc + Number(sale.amount || 0), 0);
+    const averageTicket = analytics.sales.length > 0 ? totalRevenue / analytics.sales.length : 0;
     const totalOrders = analytics.orders.length;
     const totalLeads = analytics.leads.length;
     const convertedLeads = analytics.leads.filter(lead => lead.status === 'won').length;
@@ -141,6 +159,7 @@ const Relatorios = () => {
 
     return {
       totalRevenue,
+      averageTicket,
       totalOrders,
       totalLeads,
       conversionRate,
@@ -154,6 +173,33 @@ const Relatorios = () => {
   };
 
   const kpis = calculateKPIs();
+
+  const exportCsv = (reportId: string) => {
+    if (!analytics) return;
+    const rows = reportId === 'sales' ? analytics.sales : reportId === 'marketing' ? analytics.campaigns : reportId === 'logistics' ? analytics.deliveries : analytics.orders;
+    const headers = rows.length ? Object.keys(rows[0] as Record<string, unknown>) : ['periodo', 'empresa'];
+    const escape = (value: unknown) => `"${String(value ?? '').replace(/"/g, '""')}"`;
+    const csv = [headers.map(escape).join(','), ...rows.map(row => headers.map(header => escape((row as Record<string, unknown>)[header])).join(','))].join('\n');
+    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `relatorio-${reportId}-${dateRange.start}-${dateRange.end}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const reportPreview = useMemo(() => {
+    if (!selectedReport || !kpis) return null;
+    const labels: Record<string, string> = { executive: 'Executivo', sales: 'Vendas', marketing: 'Marketing', logistics: 'Logística' };
+    const rows = selectedReport === 'sales'
+      ? [['Receita total', `R$ ${kpis.totalRevenue.toFixed(2)}`], ['Ticket médio', `R$ ${kpis.averageTicket.toFixed(2)}`], ['Pedidos', String(kpis.totalOrders)]]
+      : selectedReport === 'marketing'
+        ? [['Investimento', `R$ ${kpis.totalSpent.toFixed(2)}`], ['Cliques', String(kpis.totalClicks)], ['ROAS', `${kpis.roas.toFixed(1)}x`]]
+        : selectedReport === 'logistics'
+          ? [['Entregas no prazo', `${kpis.deliveryRate.toFixed(1)}%`], ['Eficiência da produção', `${kpis.productionEfficiency.toFixed(1)}%`]]
+          : [['Receita total', `R$ ${kpis.totalRevenue.toFixed(2)}`], ['Fluxo de caixa', `R$ ${kpis.cashFlow.toFixed(2)}`], ['Conversão', `${kpis.conversionRate.toFixed(1)}%`]];
+    return { title: `Prévia do relatório ${labels[selectedReport] || selectedReport}`, rows };
+  }, [kpis, selectedReport]);
 
   // AI Insights Generator
   const generateInsights = () => {
@@ -262,6 +308,7 @@ const Relatorios = () => {
       </div>
 
       {/* Date Filter */}
+      <GroupControlDashboard />
       <Card className="mb-6">
         <CardContent className="p-4">
           <div className="flex items-center space-x-4">
@@ -300,7 +347,7 @@ const Relatorios = () => {
 
         <TabsContent value="overview" className="space-y-6">
           {/* Key Metrics */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6">
             <Card>
               <CardContent className="p-6">
                 <div className="flex items-center justify-between">
@@ -311,6 +358,20 @@ const Relatorios = () => {
                     </p>
                   </div>
                   <DollarSign className="w-8 h-8 text-green-400" />
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardContent className="p-6">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-sm font-medium text-muted-foreground">Ticket Médio</p>
+                    <p className="text-2xl font-bold text-cyan-400">
+                      R$ {kpis?.averageTicket?.toFixed(2) || '0.00'}
+                    </p>
+                  </div>
+                  <DollarSign className="w-8 h-8 text-cyan-400" />
                 </div>
               </CardContent>
             </Card>
@@ -469,6 +530,24 @@ const Relatorios = () => {
         </TabsContent>
 
         <TabsContent value="reports" className="space-y-6">
+          {reportPreview && (
+            <Card className="border-primary/30">
+              <CardHeader>
+                <CardTitle>{reportPreview.title}</CardTitle>
+                <CardDescription>Período selecionado: {dateRange.start} a {dateRange.end}</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="grid gap-3 md:grid-cols-3">
+                  {reportPreview.rows.map(([label, value]) => (
+                    <div key={label} className="rounded-md border p-3">
+                      <p className="text-xs text-muted-foreground">{label}</p>
+                      <p className="font-semibold">{value}</p>
+                    </div>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+          )}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {reportTypes.map((report) => (
               <Card key={report.id} className="cursor-pointer hover:shadow-lg transition-shadow">
@@ -482,11 +561,11 @@ const Relatorios = () => {
                       <p className="text-sm text-muted-foreground">{report.description}</p>
                     </div>
                     <div className="flex space-x-2">
-                      <Button size="sm" variant="outline">
+                      <Button size="sm" variant="outline" onClick={() => setSelectedReport(report.id)}>
                         <Eye className="w-4 h-4 mr-2" />
                         Ver
                       </Button>
-                      <Button size="sm">
+                      <Button size="sm" onClick={() => exportCsv(report.id)} disabled={!analytics}>
                         <Download className="w-4 h-4 mr-2" />
                         Baixar
                       </Button>
