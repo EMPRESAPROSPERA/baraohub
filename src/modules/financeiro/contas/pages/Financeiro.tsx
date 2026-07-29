@@ -342,6 +342,11 @@ export function Financeiro() {
               <DuplicateEntriesReview companyId={effectiveCompanyId || ''} />
             </TabsContent>
 
+            <TabsContent value="relatorios" className="mt-0 space-y-4">
+              <FinanceiroRelatorios companyId={effectiveCompanyId} />
+            </TabsContent>
+
+
             <TabsContent value="configuracoes" className="mt-0 space-y-4">
               <ConfiguracoesFinanceiras
                 companyId={effectiveCompanyId || ''}
