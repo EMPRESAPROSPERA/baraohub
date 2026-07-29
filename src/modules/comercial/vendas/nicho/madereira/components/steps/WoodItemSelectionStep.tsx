@@ -1,3 +1,7 @@
+Exit code: 0
+Wall time: 1.1 seconds
+Total output lines: 1052
+Output:
 
 import React, { useState } from 'react';
 import { useQuery } from "@tanstack/react-query";
@@ -155,8 +159,8 @@ export function WoodItemSelectionStep({ onItemsChange, currentItems, config }: I
   const stockByLength = stockByLengthRaw || [];
 
   const { data: dofBalance } = useDofBalance(currentItem.productId, userCompany);
-  const { data: dofVolumeByProduct = new Map<string, number>() } = useQuery({
-    queryKey: ['quote-dof-volume-by-product', userCompany],
+  const { data: dofAvailabilityByProduct = new Map<string, { volume: number; pieces: number }>() } = useQuery({
+    queryKey: ['quote-dof-availability-by-product', userCompany],
     queryFn: async () => {
       const { data, error } = await supabase
         .from(TABLES.DOF_CARGAS_ERP)
@@ -174,9 +178,13 @@ export function WoodItemSelectionStep({ onItemsChange, currentItems, config }: I
         const availableVolume = totalPieces > 0
           ? totalVolume * (remainingPieces / totalPieces)
           : totalVolume;
-        acc.set(item.product_id, (acc.get(item.product_id) || 0) + availableVolume);
+        const previous = acc.get(item.product_id) || { volume: 0, pieces: 0 };
+        acc.set(item.product_id, {
+          volume: previous.volume + availableVolume,
+          pieces: previous.pieces + remainingPieces,
+        });
         return acc;
-      }, new Map<string, number>());
+      }, new Map<string, { volume: number; pieces: number }>());
     },
     enabled: !!userCompany,
     staleTime: 30000,
@@ -282,7 +290,13 @@ export function WoodItemSelectionStep({ onItemsChange, currentItems, config }: I
         const allocationCaliber = allocationWidth && allocationThickness
           ? `${allocationWidth} x ${allocationThickness} cm`
           : currentItem.caliber;
-        const total = allocatedVolumeM3 * price;
+        // O saldo físico da carga é controlado em peças. Uma carga legada pode
+        // ainda não ter volume_m3 preenchido; isso não pode impedir a venda de
+        // peças que o próprio lote declara disponíveis.
+        const priceIsPerCubicMeter = ['m3', 'm³'].includes(String(currentItem.unit || '').toLowerCase());
+        const total = priceIsPerCubicMeter
+          ? allocatedVolumeM3 * price
+          : allocatedPieces * price;
         return {
         ...currentItem,
         productName: name,
@@ -315,7 +329,7 @@ export function WoodItemSelectionStep({ onItemsChange, currentItems, config }: I
         height: allocationThickness ?? currentItem.height,
         volume_m3: allocatedVolumeM3,
       };
-      }).filter((item) => item.quantity > 0 && (item.volume_m3 || 0) > 0);
+      }).filter((item) => item.quantity > 0);
 
       if (enrichedItems.length === 0) return;
 
@@ -454,296 +468,7 @@ export function WoodItemSelectionStep({ onItemsChange, currentItems, config }: I
                                     placeholder="Digite o nome do produto..." 
                                     className="h-9 pl-8 bg-muted/30 focus-visible:bg-background transition-all font-medium text-xs border border-input" 
                                     value={productSearchFilters.name}
-                                    onChange={e => setProductSearchFilters(prev => ({...prev, name: e.target.value}))}
-                                />
-                            </div>
-                            <Button variant="outline" className="h-9 w-9 shrink-0 border-2 rounded-xl" title="Filtros Avançados">
-                                <Filter className="h-4 w-4" />
-                            </Button>
-                            <Button className="h-9 w-9 shrink-0 bg-gradient-to-r from-primary to-primary-gradient text-white shadow-md hover:shadow-lg rounded-xl relative overflow-hidden group" title="Buscar">
-                                <Search className="h-4 w-4" />
-                                <div className="absolute inset-0 bg-gradient-to-r from-white/0 via-background/20 to-white/0 translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-700 ease-out" />
-                            </Button>
-                        </div>
-                    </div>
-
-                    <div className="flex-1 min-h-0 overflow-y-auto p-1.5 bg-background/50 dark:bg-muted/5 space-y-1.5 custom-scrollbar">
-                        {isLoadingProducts && (
-                            <div className="p-4 text-center text-muted-foreground">
-                                <p className="text-sm">Carregando catálogo...</p>
-                            </div>
-                        )}
-                        {productsError && (
-                            <div className="p-4 text-center text-destructive">
-                                <p className="text-sm">Erro ao carregar catálogo: {(productsError as Error)?.message}</p>
-                            </div>
-                        )}
-                        {!isLoadingProducts && products.length === 0 && (
-                            <div className="p-4 text-center text-muted-foreground">
-                                <p className="text-sm">Nenhum produto encontrado no catálogo</p>
-                            </div>
-                        )}
-                        {products.map((product: any) => {
-                          const widthNum = product.width != null ? Number(product.width) : undefined;
-                          const thicknessNum = product.thickness != null ? Number(product.thickness) : undefined;
-                          const heightNum = product.height != null ? Number(product.height) : undefined;
-                          const priceNum = Number(product.sale_price ?? product.sellPrice ?? 0);
-                          const catalogStockQty = Number(product.stock_quantity ?? product.effective_stock_quantity ?? 0);
-                          const dofStockQty = product.dof_required ? Number(dofVolumeByProduct.get(product.id) || 0) : 0;
-                          const stockQty = product.dof_required ? dofStockQty : catalogStockQty;
-                          const unit = product.uom ?? product.uom_code ?? '';
-                          return (
-                            <div key={product.id}
-                                 className="group flex items-stretch border rounded-[4px] cursor-pointer transition-all hover:shadow-sm relative overflow-hidden bg-background border-border/60 hover:border-primary/40 hover:bg-muted/30"
-                                 onClick={() => handleProductClick(product)}
-                            >
-                              <div className="flex-1 min-w-0 p-2 flex flex-col justify-center pl-3">
-                                  <div className="flex items-center justify-between gap-2 mb-1">
-                                      <span className="font-bold text-xs truncate leading-none text-foreground">{product.name}</span>
-                                  </div>
-                                  <div className="mb-1 text-[10px] text-muted-foreground italic flex items-center gap-1">
-                                      {product.essence_name || 'Geral'}
-                                  </div>
-
-                                  <div className="flex items-center gap-2 text-[10px] text-muted-foreground flex-wrap">
-                                      <span className={cn(
-                                          "font-medium font-mono flex items-center justify-between min-w-[80px]",
-                                          stockQty > 0 ? "text-green-600" : "text-red-500"
-                                      )}>
-                                          <BoxIcon className={cn("h-3 w-3 flex-shrink-0", stockQty <= 0 && "opacity-50")} />
-                                          {stockQty > 0 ? (
-                                              <span className="flex items-center">
-                                                  {stockQty}
-                                                  <span className="ml-1 text-[9px] uppercase">{unit}</span>
-                                              </span>
-                                          ) : (
-                                              <span className="text-[9px]">Sem Estoque</span>
-                                          )}
-                                      </span>
-                                      <span className="w-px h-3 bg-border" />
-
-                                      {widthNum != null && (
-                                          <>
-                                              <span className="font-medium text-foreground/80 flex items-center gap-1 bg-muted/30 px-1 rounded-sm">
-                                                  <span className="uppercase text-[9px] font-bold text-muted-foreground mr-0.5">Dim:</span>
-                                                  {widthNum.toFixed(2)}
-                                                  <span className="text-[8px] mx-0.5">x</span>
-                                                  {thicknessNum != null ? thicknessNum.toFixed(2) : (heightNum != null ? heightNum.toFixed(2) : '??')}
-                                                  <span className="text-[9px] ml-0.5 text-muted-foreground">cm</span>
-                                              </span>
-                                              <span className="w-px h-3 bg-border" />
-                                          </>
-                                      )}
-
-                                      <span className="font-mono opacity-80">{product.sku}</span>
-                                  </div>
-
-                                  {Array.isArray(product.available_dimensions) && product.available_dimensions.length > 0 && (
-                                      <div className="flex flex-wrap gap-1 mt-1.5 pt-1.5 border-t border-border/40">
-                                          <span className="text-[9px] text-muted-foreground font-medium mr-1">Comp no Estoque:</span>
-                                          {product.available_dimensions.slice(0, 5).map((len: number, lidx: number) => (
-                                              <div key={lidx} className="inline-flex items-center rounded-full border py-0.5 font-semibold transition-colors text-[9px] h-3.5 px-1 bg-muted/50 font-mono text-muted-foreground border-border/60">
-                                                  {Number(len).toFixed(2)}m
-                                              </div>
-                                          ))}
-                                          {product.available_dimensions.length > 5 && (
-                                              <span className="text-[8px] text-muted-foreground">+{product.available_dimensions.length - 5}</span>
-                                          )}
-                                      </div>
-                                  )}
-                              </div>
-
-                              <div className="flex flex-col justify-center items-end px-3 bg-muted/10 border-l border-dashed border-border/60 min-w-[100px]">
-                                  <div className="text-xs font-bold text-primary whitespace-nowrap font-mono text-right w-full">
-                                      R$ {priceNum.toLocaleString('pt-BR', {minimumFractionDigits: 2})}
-                                  </div>
-                              </div>
-                            </div>
-                          );
-                        })}
-                    </div>
-                 </TabsContent>
-
-                <TabsContent value="manual" className="m-0 p-0 data-[state=active]:flex flex-col h-full min-h-0 flex-1">
-                    <div className="flex items-center justify-between py-2 px-4 border-b bg-muted/40 shadow-sm h-10 shrink-0">
-                        <h3 className="font-bold flex items-center gap-2 text-sm text-muted-foreground">
-                            <BoxIcon className="h-4 w-4" />Item Personalizado
-                        </h3>
-                        <Button
-                            variant="ghost"
-                            className="h-6 text-xs text-muted-foreground hover:text-primary rounded-md px-2 hover:bg-muted"
-                            onClick={() => setActiveTab("catalog")}
-                        >
-                            ← Voltar ao Catálogo
-                        </Button>
-                    </div>
-                    <div className="p-6 space-y-4 flex-1 overflow-y-auto">
-                     <div className="space-y-2">
-                         <Label>Descrição do Item</Label>
-                         <Input 
-                            value={currentItem.productName} 
-                            onChange={e => setCurrentItem({...currentItem, productName: e.target.value})}
-                         />
-                     </div>
-                     <div className="grid grid-cols-2 gap-4">
-                         <div className="space-y-2">
-                             <Label>Quantidade</Label>
-                             <Input type="number"
-                                value={currentItem.quantity} 
-                                onChange={e => setCurrentItem({...currentItem, quantity: Number(e.target.value)})}
-                             />
-                         </div>
-                         <div className="space-y-2">
-                             <Label>Preço Unit.</Label>
-                             <Input type="number"
-                                value={currentItem.price} 
-                                onChange={e => setCurrentItem({...currentItem, price: Number(e.target.value)})}
-                             />
-                         </div>
-                     </div>
-                      <Button className="w-full" onClick={addItemManual}>
-                          <Plus className="mr-2 h-4 w-4" /> Adicionar Item Manual
-                      </Button>
-                    </div>
-                </TabsContent>
-            </Tabs>
-            }
-            rightPanel={
-                <>
-                {/* 1. STAGING AREA (Adicionar Item) */}
-                <div className={cn(
-                    "flex flex-col shrink-0 border-b bg-background/50 transition-all duration-300 ease-in-out overflow-y-auto",
-                    currentItem.productName ? "h-auto max-h-[75%]" : "h-[100px]"
-                )}>
-                    <div className="py-2 px-4 border-b bg-muted/40 flex justify-between items-center h-10 shadow-sm shrink-0">
-                        <h3 className="font-bold flex items-center gap-2 text-sm text-muted-foreground">
-                            <BoxIcon className="h-4 w-4" />Adicionar Item ao Orçamento
-                        </h3>
-                        {currentItem.productName && (
-                            <Button 
-                                variant="ghost" 
-                                size="sm" 
-                                className="h-6 text-xs text-muted-foreground hover:bg-muted"
-                                onClick={() => setCurrentItem({ productName: "", quantity: 1, price: 0, total: 0, unit: "un" })}
-                            >
-                                Limpar Seleção
-                            </Button>
-                        )}
-                    </div>
-
-                    {!currentItem.productName ? (
-                        <div className="flex flex-col items-center justify-center flex-1 gap-1.5 text-muted-foreground/40 py-2 animate-in fade-in duration-300">
-                            <Package className="h-6 w-6 stroke-[1.5]" />
-                            <p className="font-bold text-[10px] uppercase tracking-widest">Aguardando Seleção</p>
-                        </div>
-                    ) : (
-                        <div className="w-full space-y-2 animate-in fade-in duration-300">
-                            <div className="w-full bg-background overflow-hidden transition-all duration-300">
-                                <div className="flex items-center gap-2 p-2 pr-2">
-                                     <Button 
-                                        variant="ghost" 
-                                        size="icon" 
-                                        className={cn(
-                                            "h-8 w-8 rounded-full shrink-0 text-muted-foreground transition-transform duration-300",
-                                            !isStagingExpanded && "-rotate-90"
-                                        )}
-                                        onClick={() => setIsStagingExpanded(!isStagingExpanded)}
-                                     >
-                                        <ChevronDown className="h-4 w-4" />
-                                     </Button>
-                                     <div className="flex-1 min-w-0 cursor-pointer select-none" onClick={() => setIsStagingExpanded(!isStagingExpanded)}>
-                                        <div className="flex items-center gap-2">
-                                            <span className="font-bold text-sm text-foreground truncate">{currentItem.productName}</span>
-                                        </div>
-                                     </div>
-                                     <div className="w-2"></div>
-                                     
-                                     <div className="flex items-center gap-2 bg-muted/30 rounded-lg p-1 border border-transparent hover:border-border/50 transition-colors">
-                                        <div className="flex items-center bg-background rounded-md border h-8 shadow-sm">
-                                            <Input 
-                                                type="number" 
-                                                aria-label="Quantidade do item"
-                                                className="w-12 h-full border-0 bg-transparent text-center font-bold text-sm p-0 focus-visible:ring-0 [&::-webkit-inner-spin-button]:hidden appearance-none" 
-                                                value={currentItem.quantity}
-                                                onChange={e => setCurrentItem(prev => ({ ...prev, quantity: Number(e.target.value) }))}
-                                            />
-                                            <span className="text-[10px] text-muted-foreground font-medium pr-2 border-l pl-1 h-4 flex items-center">{currentItem.unit}</span>
-                                        </div>
-
-                                        <div className="flex items-center bg-background rounded-md border h-8 shadow-sm">
-                                            <span className="pl-2 text-[10px] text-muted-foreground">R$</span>
-                                            <Input
-                                                type="number"
-                                                min="0"
-                                                step="0.01"
-                                                aria-label="Preço unitário"
-                                                className="w-20 h-full border-0 bg-transparent text-right font-bold text-sm px-1 focus-visible:ring-0"
-                                                value={currentItem.price}
-                                                onChange={e => {
-                                                  const price = Number(e.target.value);
-                                                  setCurrentItem(prev => ({
-                                                    ...prev,
-                                                    price,
-                                                    basePrice: price,
-                                                    total: price * prev.quantity,
-                                                  }));
-                                                }}
-                                            />
-                                        </div>
-                                        
-                                        <div className="text-right min-w-[70px] hidden sm:block">
-                                            <div className="text-[10px] text-muted-foreground leading-none">Total</div>
-                                            <div className="font-bold text-sm text-primary leading-tight">
-                                                {(currentItem.quantity * currentItem.price).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
-                                            </div>
-                                        </div>
-
-                                        <Button 
-                                            className="bg-gradient-to-r from-primary to-primary-gradient hover:shadow-lg h-8 w-8 rounded-lg shadow-sm text-white shrink-0 p-0"
-                                            onClick={addItemManual}
-                                            disabled={Boolean(currentItemValidationError)}
-                                            aria-label="Adicionar item ao orçamento"
-                                        >
-                                            <Plus className="h-5 w-5" />
-                                        </Button>
-                                     </div>
-                                </div>
-
-                                {currentItemValidationError && (
-                                  <p className="px-3 pb-2 text-xs font-medium text-destructive" role="alert">
-                                    {currentItemValidationError}
-                                  </p>
-                                )}
-
-                            {/* Staging Details (SKU, Prices, etc) */}
-                            <div className={cn(
-                                "bg-muted/10 border-t border-dashed p-2 space-y-2 animate-in slide-in-from-top-1 rounded-b-md transition-all duration-300 overflow-hidden",
-                                isStagingExpanded ? "h-auto opacity-100" : "h-0 py-0 opacity-0 border-none"
-                            )}>
-                                <div className="flex flex-wrap gap-1.5 items-center pb-1.5 border-b border-border/50">
-                                    <div className="inline-flex items-center rounded-full border py-0.5 font-semibold text-[9px] font-mono tracking-wide px-1.5 bg-secondary text-secondary-foreground">
-                                        {currentItem.code || 'NO-SKU'}
-                                    </div>
-                                    <div className="flex items-center gap-1 ml-auto">
-                                        <div className="inline-flex items-center rounded-full border py-0.5 bg-background h-4 text-[9px] text-muted-foreground border-dashed px-1.5">
-                                            {currentItem.unit}
-                                        </div>
-                                        <div className="inline-flex items-center rounded-full border py-0.5 bg-primary/10 text-primary border-primary/20 h-4 text-[9px] font-bold px-1.5">
-                                            R$ {currentItem.price.toFixed(2)}
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <div className={cn(
-                                  "grid gap-2",
-                                  currentItem.dof_required ? "grid-cols-1 md:grid-cols-3" : "grid-cols-1 md:grid-cols-2"
-                                )}>
-                                    <div className="space-y-1.5">
-                                        <div className="flex items-center gap-1.5 text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
-                                            <Info className="h-2.5 w-2.5" /> Especificações
-                                        </div>
-                                        <div className="text-[10px] text-muted-foreground">
-                                            {currentItem.categoryName} {currentItem.width ? `| ${currentItem.width}x${currentItem.height}` : ''}
+                                    onChange={e …5324 tokens truncated…th}x${currentItem.height}` : ''}
                                         </div>
                                     </div>
                                     <div className="space-y-1.5">
@@ -806,11 +531,13 @@ export function WoodItemSelectionStep({ onItemsChange, currentItems, config }: I
                                             </div>
                                             <div className="bg-background rounded-md border p-2 space-y-1.5 h-full flex flex-col justify-center">
                                                 <div className="text-[9px] text-muted-foreground">
-                                                    <span className="font-medium">Disponível:</span> {(dofBalance?.total_remaining || 0).toFixed(3)} m³
+                                                    <span className="font-medium">Disponível:</span>{' '}
+                                                    {dofBalance?.total_remaining_pieces || 0} peça(s)
+                                                    {(dofBalance?.total_remaining || 0) > 0 && ` / ${dofBalance.total_remaining.toFixed(3)} m³`}
                                                 </div>
                                                 {dofBalance && (
                                                   <div className="flex items-center gap-1">
-                                                    {dofBalance.total_remaining > 0 ? (
+                                                    {dofBalance.total_remaining_pieces > 0 ? (
                                                       <Badge variant="outline" className="h-5 text-[8px] bg-green-50 text-green-700 border-green-200">
                                                         <Check className="h-2.5 w-2.5 mr-0.5" /> DOF OK
                                                       </Badge>
@@ -1034,3 +761,4 @@ export function WoodItemSelectionStep({ onItemsChange, currentItems, config }: I
     </>
   );
 }
+
