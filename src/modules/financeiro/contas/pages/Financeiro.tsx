@@ -40,6 +40,8 @@ import { useMoveisInstallmentSummary } from '@/modules/financeiro/contas/hooks/u
 
 import { ClassificationReviewQueue } from '@/modules/financeiro/contas/comum/components/financial/ClassificationReviewQueue';
 import { MoveisReceivablesPanel } from '@/modules/financeiro/contas/components/MoveisReceivablesPanel';
+import { FinanceiroRelatorios } from '@/modules/financeiro/contas/components/FinanceiroRelatorios';
+
 
 export function Financeiro() {
   // ========== INITIALIZATION ==========
@@ -240,11 +242,16 @@ export function Financeiro() {
                 <ShieldCheck className="h-4 w-4 mr-2" />
                 Manutenção
               </TabsTrigger>
+              <TabsTrigger value="relatorios" className="rounded-t-xl rounded-b-none border-b-2 border-transparent px-4 py-3 font-medium text-muted-foreground data-[state=active]:border-primary data-[state=active]:bg-muted/30 data-[state=active]:text-foreground data-[state=active]:shadow-none">
+                <BarChart3 className="h-4 w-4 mr-2" />
+                Relatórios
+              </TabsTrigger>
               <TabsTrigger value="configuracoes" className="rounded-t-xl rounded-b-none border-b-2 border-transparent px-4 py-3 font-medium text-muted-foreground data-[state=active]:border-primary data-[state=active]:bg-muted/30 data-[state=active]:text-foreground data-[state=active]:shadow-none">
                 <Building2 className="h-4 w-4 mr-2" />
                 Configurações
               </TabsTrigger>
             </TabsList>
+
           </div>
 
           {/* Tab Contents */}
@@ -336,6 +343,11 @@ export function Financeiro() {
               <BatchReclassificationManager />
               <DuplicateEntriesReview companyId={effectiveCompanyId || ''} />
             </TabsContent>
+
+            <TabsContent value="relatorios" className="mt-0 space-y-4">
+              <FinanceiroRelatorios companyId={effectiveCompanyId} />
+            </TabsContent>
+
 
             <TabsContent value="configuracoes" className="mt-0 space-y-4">
               <ConfiguracoesFinanceiras
