@@ -40,6 +40,8 @@ import { useMoveisInstallmentSummary } from '@/modules/financeiro/contas/hooks/u
 
 import { ClassificationReviewQueue } from '@/modules/financeiro/contas/comum/components/financial/ClassificationReviewQueue';
 import { MoveisReceivablesPanel } from '@/modules/financeiro/contas/components/MoveisReceivablesPanel';
+import { FinanceiroRelatorios } from '@/modules/financeiro/contas/components/FinanceiroRelatorios';
+
 
 export function Financeiro() {
   // ========== INITIALIZATION ==========
