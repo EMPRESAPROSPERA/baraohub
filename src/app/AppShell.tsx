@@ -202,6 +202,13 @@ export const AppShell = () => {
               </ModularLayout>
             </ProtectedRoute>
           } />
+          <Route path="/relatorio" element={
+            <ProtectedRoute allowedRoles={MANAGEMENT_ROLES}>
+              <ModularLayout>
+                <Pages.Relatorios />
+              </ModularLayout>
+            </ProtectedRoute>
+          } />
           <Route path="/gestao-interna" element={
             <ProtectedRoute allowedRoles={MANAGEMENT_ROLES}>
               <ModularLayout>
