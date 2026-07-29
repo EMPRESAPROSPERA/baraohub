@@ -6,6 +6,12 @@ import { TABLES } from "@/core/utils/supabase-tables";
 import { useToast } from "@/core/ui/hooks/useToast";
 import { useIsSuperAdmin } from "@/core/modules/users/hooks/useUserPermissions";
 import { OFFICIAL_ROLES_ARRAY, getRoleMetadata, mapLegacyRoleToOfficial } from "@/core/modules/users/types/officialRoles";
+import {
+  buildCreatePanelUserRequest,
+  buildTemporaryPasswordRequest,
+  createInternalLoginIdentifier,
+  getUserManagementErrorMessage,
+} from "../services/adminUserAccess";
 
 import { ModularLayout } from "@/core/ui/Layout/ModularLayout";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/core/ui/library/card";
@@ -263,8 +269,6 @@ export default function GlobalUsers() {
       });
       queryClient.invalidateQueries({ queryKey: ['global-all-users'] });
     }
-    toast({ title: newStatus === 'approved' ? "Usuário ativo" : "Usuário suspenso" });
-    queryClient.invalidateQueries({ queryKey: ['global-all-users'] });
   };
 
   const handleEditUser = (userId: string, currentRole: string, tiedCompanies: string[] = []) => {
