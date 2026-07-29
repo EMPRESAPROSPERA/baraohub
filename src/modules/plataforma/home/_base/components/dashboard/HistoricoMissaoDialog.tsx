@@ -14,10 +14,13 @@ import {
   useDeleteManualEntry,
 } from "@/modules/plataforma/home/_base/hooks/useMissaoGrupo";
 import { toast } from "sonner";
+import { useState } from "react";
+import { Tabs, TabsList, TabsTrigger } from "@/core/ui/library/tabs";
 
 interface Props {
   open: boolean;
   onOpenChange: (v: boolean) => void;
+  currentCompanyId?: string | null;
 }
 
 const sourceLabel: Record<string, string> = {
@@ -26,11 +29,36 @@ const sourceLabel: Record<string, string> = {
   manual: "Manual",
 };
 
-export const HistoricoMissaoDialog = ({ open, onOpenChange }: Props) => {
+export const HistoricoMissaoDialog = ({
+  open,
+  onOpenChange,
+  currentCompanyId,
+}: Props) => {
   const { data, isLoading } = useMissaoGrupo();
   const del = useDeleteManualEntry();
+  const [filter, setFilter] = useState<"all" | "madeiras" | "moveis">(
+    currentCompanyId === COMPANY_IDS.MOVEIS
+      ? "moveis"
+      : currentCompanyId === COMPANY_IDS.MADEIRAS
+      ? "madeiras"
+      : "all"
+  );
 
-  const rows = data?.entries ?? [];
+  const allRows = data?.entries ?? [];
+  const rows = allRows.filter((r) =>
+    filter === "all"
+      ? true
+      : filter === "moveis"
+      ? r.hub_company_id === COMPANY_IDS.MOVEIS
+      : r.hub_company_id === COMPANY_IDS.MADEIRAS
+  );
+  const countMad = allRows.filter(
+    (r) => r.hub_company_id === COMPANY_IDS.MADEIRAS
+  ).length;
+  const countMov = allRows.filter(
+    (r) => r.hub_company_id === COMPANY_IDS.MOVEIS
+  ).length;
+  const filteredTotal = rows.reduce((s, r) => s + Number(r.amount || 0), 0);
 
   const handleDelete = async (id: string) => {
     if (!confirm("Excluir este lançamento manual?")) return;
@@ -49,11 +77,26 @@ export const HistoricoMissaoDialog = ({ open, onOpenChange }: Props) => {
           <DialogTitle>Histórico — Missão 550</DialogTitle>
         </DialogHeader>
 
+        <Tabs value={filter} onValueChange={(v) => setFilter(v as typeof filter)}>
+          <TabsList className="grid w-full grid-cols-3">
+            <TabsTrigger value="all">Todas ({allRows.length})</TabsTrigger>
+            <TabsTrigger value="madeiras">Madeiras ({countMad})</TabsTrigger>
+            <TabsTrigger value="moveis">Móveis ({countMov})</TabsTrigger>
+          </TabsList>
+        </Tabs>
+
+        <div className="flex items-center justify-between text-sm px-1">
+          <span className="text-muted-foreground">
+            {rows.length} lançamento(s)
+          </span>
+          <span className="font-semibold">{formatBRL(filteredTotal)}</span>
+        </div>
+
         {isLoading ? (
           <p className="text-sm text-muted-foreground">Carregando…</p>
         ) : rows.length === 0 ? (
           <p className="text-sm text-muted-foreground py-6 text-center">
-            Nenhum lançamento neste mês.
+            Nenhum lançamento desta empresa neste mês.
           </p>
         ) : (
           <div className="space-y-2">

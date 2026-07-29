@@ -141,7 +141,11 @@ export const MissaoGrupoCard = ({ currentCompanyId }: Props) => {
         onOpenChange={setManualOpen}
         defaultCompanyId={currentCompanyId ?? COMPANY_IDS.MADEIRAS}
       />
-      <HistoricoMissaoDialog open={histOpen} onOpenChange={setHistOpen} />
+      <HistoricoMissaoDialog
+        open={histOpen}
+        onOpenChange={setHistOpen}
+        currentCompanyId={currentCompanyId}
+      />
     </>
   );
 };
