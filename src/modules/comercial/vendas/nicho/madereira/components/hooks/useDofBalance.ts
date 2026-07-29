@@ -1,6 +1,3 @@
-Exit code: 0
-Wall time: 0.9 seconds
-Output:
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { TABLES } from "@/core/utils/supabase-tables";
@@ -52,6 +49,7 @@ export const useDofBalance = (productId: string | undefined, companyId: string |
             : totalVolume;
           return sum + availableVolume;
         }, 0);
+
         const total_remaining_pieces = data.reduce(
           (sum, item) => sum + Math.max(0, Number(item.remaining_quantity) || 0),
           0,
@@ -71,4 +69,3 @@ export const useDofBalance = (productId: string | undefined, companyId: string |
     staleTime: 30000, // Cache por 30 segundos (dados críticos)
   });
 };
-
