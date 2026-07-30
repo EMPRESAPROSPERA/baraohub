@@ -356,68 +356,83 @@ export function WoodItemSelectionStep({ onItemsChange, currentItems, config }: I
   };
 
   const confirmDimensionalSelection = () => {
+      const product: any = selectedDimensionalProduct;
+      if (!product) return;
+
+      const unit = product.uom ?? product.uom_code ?? product.unit_of_measure ?? 'un';
+      const finalPrice = Number(product.sale_price ?? product.sellPrice ?? 0);
+      const isDof = !!product.dof_required;
       const selections: WoodItem[] = [];
-      
+
       Object.entries(dimensionQuantities).forEach(([lengthStr, qty]) => {
-          if (qty > 0) {
-              const length = parseFloat(lengthStr);
-              const isM3 = selectedDimensionalProduct.unit_of_measure === 'm3';
-              const finalPrice = selectedDimensionalProduct.sellPrice || 0;
-              let total = finalPrice * qty;
+          if (!(qty > 0)) return;
+          const length = parseFloat(lengthStr);
+          const balance = stockByLength.find((slot) => Math.abs(slot.length - length) < 0.001);
+          const width = Number(product.width ?? balance?.width) || undefined;
+          const thickness = Number(product.thickness ?? balance?.thickness) || undefined;
 
-              if (isM3) {
-                  const w = selectedDimensionalProduct.width || 0;
-                  const h = selectedDimensionalProduct.height || 0;
-                  const vol = (w * h * length * qty) / 10000;
-                  total = vol * finalPrice;
-              }
+          const item: WoodItem = {
+              productId: product.id,
+              productName: product.name,
+              quantity: qty,
+              selectedLength: length,
+              length: length,
+              price: finalPrice,
+              basePrice: finalPrice,
+              planingSurchargePercent: Number(product.planing_surcharge_percent || 0),
+              isPlaned: false,
+              total: finalPrice * qty,
+              unit,
+              width,
+              thickness,
+              height: thickness ?? (Number(product.height) || undefined),
+              essence: product.essence_name || product.material,
+              categoryName: product.category_name,
+              code: product.sku,
+              is_wood: true,
+              dof_required: isDof
+          } as WoodItem;
 
-              const item: WoodItem = {
-                  productId: selectedDimensionalProduct.id,
-                  productName: selectedDimensionalProduct.name,
-                  quantity: qty,
-                  selectedLength: length,
-                  length: length,
-                  price: finalPrice,
-                  basePrice: finalPrice,
-                  planingSurchargePercent: Number(selectedDimensionalProduct.planing_surcharge_percent || 0),
-                  isPlaned: false,
-                  total: total,
-                  unit: selectedDimensionalProduct.unit_of_measure,
-                  width: selectedDimensionalProduct.width,
-                  thickness: selectedDimensionalProduct.thickness,
-                  height: selectedDimensionalProduct.height,
-                  essence: selectedDimensionalProduct.essence_name,
-                  categoryName: selectedDimensionalProduct.category_name,
-                  code: selectedDimensionalProduct.sku,
-                  is_wood: true,
-                  dof_required: selectedDimensionalProduct.dof_required
-              };
-              item.volume_m3 = calculateItemM3({
-                is_wood: true,
-                uom_code: item.unit,
-                length: item.length,
-                width: item.width,
-                thickness: item.thickness,
-                height: item.height,
-                quantity: item.quantity,
-                selectedLength: item.selectedLength,
-              });
-              selections.push(item);
+          item.volume_m3 = calculateItemM3({
+            is_wood: true,
+            uom_code: item.unit,
+            length: item.length,
+            width: item.width,
+            thickness: item.thickness,
+            height: item.height,
+            quantity: item.quantity,
+            selectedLength: item.selectedLength,
+          });
+
+          if (['m3', 'm³'].includes(String(unit).toLowerCase())) {
+              item.total = (item.volume_m3 || 0) * finalPrice;
           }
+
+          selections.push(item);
       });
-      
-      if (selections.length > 0) {
-          // For wood, we add all selected dimensions directly to the list
-          // because it's a bulk selection.
-          onItemsChange([...currentItems, ...selections]);
-          setCurrentItem({ productName: "", quantity: 1, price: 0, total: 0, unit: "un" });
+
+      if (selections.length === 0) {
+          return;
       }
 
       setIsDimensionSelectionOpen(false);
+
+      if (isDof) {
+          // Produto com DOF: o comprimento escolhido vira o item em edição e o
+          // seletor de lotes abre em seguida para alocar as peças.
+          setCurrentItem(selections[0]);
+          setSelectedDimensionalProduct(null);
+          setDimensionQuantities({});
+          setIsDofSelectorOpen(true);
+          return;
+      }
+
+      onItemsChange([...currentItems, ...selections]);
+      setCurrentItem({ productName: "", quantity: 1, price: 0, total: 0, unit: "un" });
       setSelectedDimensionalProduct(null);
       setDimensionQuantities({});
   };
+
 
   // Helper function to render DOF status badge
   const renderDofStatusBadge = () => {
