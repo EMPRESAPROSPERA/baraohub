@@ -13,7 +13,7 @@ import { Label } from "@/core/ui/library/label";
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from '@/core/ui/library/dialog';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/core/ui/library/table";
-import { useWoodStockByLength } from "../hooks/useWoodStockByLength";
+import { aggregateDimensionBalances, type StockByLength } from "../hooks/useWoodStockByLength";
 import { useDofBalance } from "../hooks/useDofBalance";
 import { cn } from "@/core/ui/utils";
 import { MasterDetailLayout } from "@/core/ui/Layout/MasterDetailLayout";
