@@ -186,15 +186,9 @@ export function WoodItemSelectionStep({ onItemsChange, currentItems, config }: I
     staleTime: 30000,
   });
 
-  const { data: dimensionBalances } = useQuery({
-    queryKey: ['product-dimensions', selectedDimensionalProduct?.id, userCompany],
-    queryFn: () => stockRepository.getProductDimensionBalances(userCompany, selectedDimensionalProduct?.id || ''),
-    enabled: !!selectedDimensionalProduct && isDimensionSelectionOpen,
-  });
-
   // -- Handlers --
 
-  const handleProductClick = (product: any) => {
+  const handleProductClick = async (product: any) => {
      const basePrice = Number(product.sale_price ?? product.sellPrice ?? 0);
      const planingPct = Number(product.planing_surcharge_percent || 0);
      const parsedWoodName = parseWoodNameFallback(product.name);
@@ -227,24 +221,35 @@ export function WoodItemSelectionStep({ onItemsChange, currentItems, config }: I
 
      setCurrentItem(stagingItem);
 
-     if (stagingItem.dof_required) {
-         setIsDofSelectorOpen(true);
+     // Fonte única dos comprimentos: vw_mod_stock_dimension_balances
+     // (mesma da tela de Estoque). Sem chute por nome quando há saldo cadastrado.
+     let balances: StockByLength[] = [];
+     if (stagingItem.is_wood && userCompany && product.id) {
+        try {
+          const rows = await stockRepository.getProductDimensionBalances(userCompany, product.id);
+          balances = aggregateDimensionBalances(rows);
+        } catch (error) {
+          console.error('[WoodItemSelectionStep] Falha ao buscar saldo por comprimento:', error);
+          balances = [];
+        }
+     }
+
+     if (balances.length > 0) {
+         // Produto com comprimentos cadastrados: escolher o comprimento primeiro,
+         // inclusive quando exige DOF (o seletor de lotes abre em seguida).
+         setSelectedDimensionalProduct(product);
+         setDimensionBalances(balances);
+         setDimensionQuantities({});
+         setIsDimensionSelectionOpen(true);
          return;
      }
 
-     // Produtos de madeira unitários com comprimento fixo (por exemplo,
-     // "DECK PINUS COM NO 3 M") não têm saldo separado por largura/espessura.
-     // Eles devem seguir a baixa unitária normal; abrir o seletor dimensional
-     // para eles criava um bloqueio falso de "Nenhum saldo por dimensão".
-     // A seleção dimensional permanece obrigatória quando há seção física
-     // cadastrada, preservando materiais com múltiplas medidas.
-     const hasDimensionalSection = Number(widthNum) > 0 && Number(thicknessNum) > 0;
-     if (stagingItem.is_wood && hasDimensionalSection) {
-         setSelectedDimensionalProduct(product);
-         setDimensionQuantities({});
-         setIsDimensionSelectionOpen(true);
+     // Sem saldo por comprimento (SKU já é de um único tamanho): fluxo direto.
+     if (stagingItem.dof_required) {
+         setIsDofSelectorOpen(true);
      }
   };
+
 
   const addItemManual = () => {
       const qty = Number(currentItem.quantity) || 0;
