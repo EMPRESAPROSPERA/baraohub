@@ -42,7 +42,11 @@ interface DofLoteSelectorProps {
   unit?: string;
   existingDofLoteId?: string; // DOF já selecionado (para edição)
   existingQuantity?: number; // Quantidade já alocada (para edição)
+  selectedLength?: number | null; // Comprimento escolhido no orçamento (m)
+  selectedWidth?: number | null; // Largura da seção (cm)
+  selectedThickness?: number | null; // Espessura da seção (cm)
 }
+
 
 type DbRecord = Record<string, unknown>;
 type ChainableQuery = {
@@ -97,7 +101,11 @@ export function DofLoteSelector({
   unit: _unit = 'un',
   existingDofLoteId,
   existingQuantity,
+  selectedLength,
+  selectedWidth,
+  selectedThickness,
 }: DofLoteSelectorProps) {
+
   const [search, setSearch] = useState('');
   const [allocations, setAllocations] = useState<Record<string, number>>({});
   const [fifoAllocations, setFifoAllocations] = useState<DofAllocation[]>([]);
@@ -110,7 +118,7 @@ export function DofLoteSelector({
     if (open && productId && hubCompanyId && requiredQuantity > 0) {
       loadFifoAllocation();
     }
-  }, [open, productId, hubCompanyId, requiredQuantity]);
+  }, [open, productId, hubCompanyId, requiredQuantity, selectedLength, selectedWidth, selectedThickness]);
 
   const loadFifoAllocation = async () => {
     setIsLoading(true);
@@ -188,9 +196,12 @@ export function DofLoteSelector({
           parsedProduct.material ||
           textField(productRecord, 'name') ||
           null;
-        const productLength = firstNumber(productRecord?.length, stockMeasurement?.dim_3, variationLength?.length, parsedProduct.length);
-        const productWidth = firstNumber(productRecord?.width, stockMeasurement?.dim_1, variationWithLength?.width, parsedProduct.width);
+        // Prioridade: medidas escolhidas no orçamento (saldo por comprimento do
+        // estoque) → cadastro do produto → medições → variações → nome.
+        const productLength = firstNumber(selectedLength, productRecord?.length, stockMeasurement?.dim_3, variationLength?.length, parsedProduct.length);
+        const productWidth = firstNumber(selectedWidth, productRecord?.width, stockMeasurement?.dim_1, variationWithLength?.width, parsedProduct.width);
         const productThickness = firstNumber(
+          selectedThickness,
           productRecord?.thickness ??
           productRecord?.height ??
           undefined,
@@ -198,6 +209,7 @@ export function DofLoteSelector({
           variationWithLength?.thickness,
           parsedProduct.thickness
         );
+
 
         const loteIds = [...new Set(cargaRows.map((row: DbRecord) => row.dof_lote_id).filter(Boolean))];
         const { data: lotesData } = await supabase
@@ -232,9 +244,10 @@ export function DofLoteSelector({
             allocated_volume_m3: totalPieces > 0
               ? totalVolume * (suggestedPieces / totalPieces)
               : 0,
-            length: carga.length != null ? Number(carga.length) : (productLength ?? null),
-            width: carga.width != null ? Number(carga.width) : (productWidth ?? null),
-            thickness: carga.thickness != null ? Number(carga.thickness) : (productThickness ?? null),
+            length: firstNumber(selectedLength, carga.length, productLength) ?? null,
+            width: firstNumber(selectedWidth, carga.width, productWidth) ?? null,
+            thickness: firstNumber(selectedThickness, carga.thickness, productThickness) ?? null,
+
             entry_date: String(carga.entry_date || ''),
           } satisfies DofAllocation;
         });

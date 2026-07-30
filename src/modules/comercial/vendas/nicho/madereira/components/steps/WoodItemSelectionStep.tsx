@@ -13,7 +13,7 @@ import { Label } from "@/core/ui/library/label";
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from '@/core/ui/library/dialog';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/core/ui/library/table";
-import { useWoodStockByLength } from "../hooks/useWoodStockByLength";
+import { aggregateDimensionBalances, type StockByLength } from "../hooks/useWoodStockByLength";
 import { useDofBalance } from "../hooks/useDofBalance";
 import { cn } from "@/core/ui/utils";
 import { MasterDetailLayout } from "@/core/ui/Layout/MasterDetailLayout";
@@ -120,8 +120,10 @@ export function WoodItemSelectionStep({ onItemsChange, currentItems, config }: I
   const [selectedProductId, setSelectedProductId] = useState<string>("");
   const [isDimensionSelectionOpen, setIsDimensionSelectionOpen] = useState(false);
   const [selectedDimensionalProduct, setSelectedDimensionalProduct] = useState<unknown>(null);
+  const [dimensionBalances, setDimensionBalances] = useState<StockByLength[]>([]);
   const [dimensionQuantities, setDimensionQuantities] = useState<Record<number, number>>({});
   const [isDofSelectorOpen, setIsDofSelectorOpen] = useState(false);
+
   
   // Current Item State (Staging)
   const [currentItem, setCurrentItem] = useState<WoodItem>({
@@ -151,8 +153,9 @@ export function WoodItemSelectionStep({ onItemsChange, currentItems, config }: I
   // Fonte oficial: vw_mod_stock_catalog_items (snake_case). Sem normalização agressiva.
   const products = (productsData?.items || []) as any[];
 
-  const { data: stockByLengthRaw } = useWoodStockByLength(selectedDimensionalProduct?.id, userCompany);
-  const stockByLength = stockByLengthRaw || [];
+  // Saldo por comprimento exibido no diálogo (carregado ao clicar no produto).
+  const stockByLength = dimensionBalances;
+
 
   const { data: dofBalance } = useDofBalance(currentItem.productId, userCompany);
   const { data: dofAvailabilityByProduct = new Map<string, { volume: number; pieces: number }>() } = useQuery({
@@ -186,15 +189,9 @@ export function WoodItemSelectionStep({ onItemsChange, currentItems, config }: I
     staleTime: 30000,
   });
 
-  const { data: dimensionBalances } = useQuery({
-    queryKey: ['product-dimensions', selectedDimensionalProduct?.id, userCompany],
-    queryFn: () => stockRepository.getProductDimensionBalances(userCompany, selectedDimensionalProduct?.id || ''),
-    enabled: !!selectedDimensionalProduct && isDimensionSelectionOpen,
-  });
-
   // -- Handlers --
 
-  const handleProductClick = (product: any) => {
+  const handleProductClick = async (product: any) => {
      const basePrice = Number(product.sale_price ?? product.sellPrice ?? 0);
      const planingPct = Number(product.planing_surcharge_percent || 0);
      const parsedWoodName = parseWoodNameFallback(product.name);
@@ -227,24 +224,35 @@ export function WoodItemSelectionStep({ onItemsChange, currentItems, config }: I
 
      setCurrentItem(stagingItem);
 
-     if (stagingItem.dof_required) {
-         setIsDofSelectorOpen(true);
+     // Fonte única dos comprimentos: vw_mod_stock_dimension_balances
+     // (mesma da tela de Estoque). Sem chute por nome quando há saldo cadastrado.
+     let balances: StockByLength[] = [];
+     if (stagingItem.is_wood && userCompany && product.id) {
+        try {
+          const rows = await stockRepository.getProductDimensionBalances(userCompany, product.id);
+          balances = aggregateDimensionBalances(rows);
+        } catch (error) {
+          console.error('[WoodItemSelectionStep] Falha ao buscar saldo por comprimento:', error);
+          balances = [];
+        }
+     }
+
+     if (balances.length > 0) {
+         // Produto com comprimentos cadastrados: escolher o comprimento primeiro,
+         // inclusive quando exige DOF (o seletor de lotes abre em seguida).
+         setSelectedDimensionalProduct(product);
+         setDimensionBalances(balances);
+         setDimensionQuantities({});
+         setIsDimensionSelectionOpen(true);
          return;
      }
 
-     // Produtos de madeira unitários com comprimento fixo (por exemplo,
-     // "DECK PINUS COM NO 3 M") não têm saldo separado por largura/espessura.
-     // Eles devem seguir a baixa unitária normal; abrir o seletor dimensional
-     // para eles criava um bloqueio falso de "Nenhum saldo por dimensão".
-     // A seleção dimensional permanece obrigatória quando há seção física
-     // cadastrada, preservando materiais com múltiplas medidas.
-     const hasDimensionalSection = Number(widthNum) > 0 && Number(thicknessNum) > 0;
-     if (stagingItem.is_wood && hasDimensionalSection) {
-         setSelectedDimensionalProduct(product);
-         setDimensionQuantities({});
-         setIsDimensionSelectionOpen(true);
+     // Sem saldo por comprimento (SKU já é de um único tamanho): fluxo direto.
+     if (stagingItem.dof_required) {
+         setIsDofSelectorOpen(true);
      }
   };
+
 
   const addItemManual = () => {
       const qty = Number(currentItem.quantity) || 0;
@@ -348,68 +356,83 @@ export function WoodItemSelectionStep({ onItemsChange, currentItems, config }: I
   };
 
   const confirmDimensionalSelection = () => {
+      const product: any = selectedDimensionalProduct;
+      if (!product) return;
+
+      const unit = product.uom ?? product.uom_code ?? product.unit_of_measure ?? 'un';
+      const finalPrice = Number(product.sale_price ?? product.sellPrice ?? 0);
+      const isDof = !!product.dof_required;
       const selections: WoodItem[] = [];
-      
+
       Object.entries(dimensionQuantities).forEach(([lengthStr, qty]) => {
-          if (qty > 0) {
-              const length = parseFloat(lengthStr);
-              const isM3 = selectedDimensionalProduct.unit_of_measure === 'm3';
-              const finalPrice = selectedDimensionalProduct.sellPrice || 0;
-              let total = finalPrice * qty;
+          if (!(qty > 0)) return;
+          const length = parseFloat(lengthStr);
+          const balance = stockByLength.find((slot) => Math.abs(slot.length - length) < 0.001);
+          const width = Number(product.width ?? balance?.width) || undefined;
+          const thickness = Number(product.thickness ?? balance?.thickness) || undefined;
 
-              if (isM3) {
-                  const w = selectedDimensionalProduct.width || 0;
-                  const h = selectedDimensionalProduct.height || 0;
-                  const vol = (w * h * length * qty) / 10000;
-                  total = vol * finalPrice;
-              }
+          const item: WoodItem = {
+              productId: product.id,
+              productName: product.name,
+              quantity: qty,
+              selectedLength: length,
+              length: length,
+              price: finalPrice,
+              basePrice: finalPrice,
+              planingSurchargePercent: Number(product.planing_surcharge_percent || 0),
+              isPlaned: false,
+              total: finalPrice * qty,
+              unit,
+              width,
+              thickness,
+              height: thickness ?? (Number(product.height) || undefined),
+              essence: product.essence_name || product.material,
+              categoryName: product.category_name,
+              code: product.sku,
+              is_wood: true,
+              dof_required: isDof
+          } as WoodItem;
 
-              const item: WoodItem = {
-                  productId: selectedDimensionalProduct.id,
-                  productName: selectedDimensionalProduct.name,
-                  quantity: qty,
-                  selectedLength: length,
-                  length: length,
-                  price: finalPrice,
-                  basePrice: finalPrice,
-                  planingSurchargePercent: Number(selectedDimensionalProduct.planing_surcharge_percent || 0),
-                  isPlaned: false,
-                  total: total,
-                  unit: selectedDimensionalProduct.unit_of_measure,
-                  width: selectedDimensionalProduct.width,
-                  thickness: selectedDimensionalProduct.thickness,
-                  height: selectedDimensionalProduct.height,
-                  essence: selectedDimensionalProduct.essence_name,
-                  categoryName: selectedDimensionalProduct.category_name,
-                  code: selectedDimensionalProduct.sku,
-                  is_wood: true,
-                  dof_required: selectedDimensionalProduct.dof_required
-              };
-              item.volume_m3 = calculateItemM3({
-                is_wood: true,
-                uom_code: item.unit,
-                length: item.length,
-                width: item.width,
-                thickness: item.thickness,
-                height: item.height,
-                quantity: item.quantity,
-                selectedLength: item.selectedLength,
-              });
-              selections.push(item);
+          item.volume_m3 = calculateItemM3({
+            is_wood: true,
+            uom_code: item.unit,
+            length: item.length,
+            width: item.width,
+            thickness: item.thickness,
+            height: item.height,
+            quantity: item.quantity,
+            selectedLength: item.selectedLength,
+          });
+
+          if (['m3', 'm³'].includes(String(unit).toLowerCase())) {
+              item.total = (item.volume_m3 || 0) * finalPrice;
           }
+
+          selections.push(item);
       });
-      
-      if (selections.length > 0) {
-          // For wood, we add all selected dimensions directly to the list
-          // because it's a bulk selection.
-          onItemsChange([...currentItems, ...selections]);
-          setCurrentItem({ productName: "", quantity: 1, price: 0, total: 0, unit: "un" });
+
+      if (selections.length === 0) {
+          return;
       }
 
       setIsDimensionSelectionOpen(false);
+
+      if (isDof) {
+          // Produto com DOF: o comprimento escolhido vira o item em edição e o
+          // seletor de lotes abre em seguida para alocar as peças.
+          setCurrentItem(selections[0]);
+          setSelectedDimensionalProduct(null);
+          setDimensionQuantities({});
+          setIsDofSelectorOpen(true);
+          return;
+      }
+
+      onItemsChange([...currentItems, ...selections]);
+      setCurrentItem({ productName: "", quantity: 1, price: 0, total: 0, unit: "un" });
       setSelectedDimensionalProduct(null);
       setDimensionQuantities({});
   };
+
 
   // Helper function to render DOF status badge
   const renderDofStatusBadge = () => {
@@ -958,7 +981,10 @@ export function WoodItemSelectionStep({ onItemsChange, currentItems, config }: I
                     Selecione as Dimensões: {selectedDimensionalProduct?.name}
                 </DialogTitle>
                 <DialogDescription className="text-sm text-muted-foreground">
-                    Selecione a quantidade para cada comprimento disponível em estoque.
+                    {(selectedDimensionalProduct as any)?.dof_required
+                      ? 'Selecione o comprimento e a quantidade. Em seguida, o lote DOF será alocado.'
+                      : 'Selecione a quantidade para cada comprimento disponível em estoque.'}
+
                 </DialogDescription>
                 
                 <div className="max-h-[400px] overflow-y-auto border rounded-xl bg-muted/5 custom-scrollbar">
@@ -1051,7 +1077,11 @@ export function WoodItemSelectionStep({ onItemsChange, currentItems, config }: I
             unit="pc"
             existingDofLoteId={currentItem.dof_lote_id}
             existingQuantity={currentItem.quantity}
+            selectedLength={currentItem.selectedLength ?? currentItem.length}
+            selectedWidth={currentItem.width}
+            selectedThickness={currentItem.thickness}
           />
+
         )}
     </>
   );
