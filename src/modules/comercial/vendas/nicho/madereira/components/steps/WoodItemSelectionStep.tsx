@@ -120,8 +120,10 @@ export function WoodItemSelectionStep({ onItemsChange, currentItems, config }: I
   const [selectedProductId, setSelectedProductId] = useState<string>("");
   const [isDimensionSelectionOpen, setIsDimensionSelectionOpen] = useState(false);
   const [selectedDimensionalProduct, setSelectedDimensionalProduct] = useState<unknown>(null);
+  const [dimensionBalances, setDimensionBalances] = useState<StockByLength[]>([]);
   const [dimensionQuantities, setDimensionQuantities] = useState<Record<number, number>>({});
   const [isDofSelectorOpen, setIsDofSelectorOpen] = useState(false);
+
   
   // Current Item State (Staging)
   const [currentItem, setCurrentItem] = useState<WoodItem>({
