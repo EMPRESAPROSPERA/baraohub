@@ -1074,7 +1074,11 @@ export function WoodItemSelectionStep({ onItemsChange, currentItems, config }: I
             unit="pc"
             existingDofLoteId={currentItem.dof_lote_id}
             existingQuantity={currentItem.quantity}
+            selectedLength={currentItem.selectedLength ?? currentItem.length}
+            selectedWidth={currentItem.width}
+            selectedThickness={currentItem.thickness}
           />
+
         )}
     </>
   );
