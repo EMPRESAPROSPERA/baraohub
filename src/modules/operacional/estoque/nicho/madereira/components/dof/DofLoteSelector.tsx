@@ -42,7 +42,11 @@ interface DofLoteSelectorProps {
   unit?: string;
   existingDofLoteId?: string; // DOF já selecionado (para edição)
   existingQuantity?: number; // Quantidade já alocada (para edição)
+  selectedLength?: number | null; // Comprimento escolhido no orçamento (m)
+  selectedWidth?: number | null; // Largura da seção (cm)
+  selectedThickness?: number | null; // Espessura da seção (cm)
 }
+
 
 type DbRecord = Record<string, unknown>;
 type ChainableQuery = {
