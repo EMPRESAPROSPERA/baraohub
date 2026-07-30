@@ -244,9 +244,10 @@ export function DofLoteSelector({
             allocated_volume_m3: totalPieces > 0
               ? totalVolume * (suggestedPieces / totalPieces)
               : 0,
-            length: carga.length != null ? Number(carga.length) : (productLength ?? null),
-            width: carga.width != null ? Number(carga.width) : (productWidth ?? null),
-            thickness: carga.thickness != null ? Number(carga.thickness) : (productThickness ?? null),
+            length: firstNumber(selectedLength, carga.length, productLength) ?? null,
+            width: firstNumber(selectedWidth, carga.width, productWidth) ?? null,
+            thickness: firstNumber(selectedThickness, carga.thickness, productThickness) ?? null,
+
             entry_date: String(carga.entry_date || ''),
           } satisfies DofAllocation;
         });
