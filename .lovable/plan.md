@@ -1,69 +1,36 @@
-## O que o usuário sente
+## Diagnóstico (verificado no banco e no código)
 
-Uma única venda aparece "várias vezes" no Financeiro. Isso é real, e a checagem no banco confirma três gravações distintas por orçamento ganho da Barão dos Móveis:
+Você está certo: **os comprimentos já estão cadastrados**. A tela de Estoque lê `vw_mod_stock_dimension_balances`, e essa view tem dados reais — ex.: CAIBRO GARAPEIRA 5 X 5 com 2,00m/172un, 2,50m/232un, 3,00m/105un… Levantamento: dos **150 produtos de madeira**, **103 têm saldo por comprimento cadastrado** (e também `width`/`thickness` preenchidos); **87 desses 103 são DOF**.
 
-| Onde grava | Quem grava | Aparece na UI? | Volume atual |
-|---|---|---|---|
-| `mod_finance.cash_entries` — "Venda - Orçamento #X" | conversão do orçamento | Sim, aba **Lançamentos** | 48 lançamentos ainda "pendente", R$ 196.719 |
-| `mod_finance.installments` — parcelas | RPC `create_moveis_installments_from_quote` | Sim, aba **Recebimentos** | 65 parcelas / 64 orçamentos |
-| `mod_finance.transactions` — "sombra" | trigger `fn_create_finance_from_quote` | **Não** (nenhuma view pública lê) | 112 linhas |
+O orçamento não puxa esses dados por **três defeitos no código** (nenhum de dado):
 
-## Os dois defeitos confirmados (não são só percepção)
+1. **Produto com DOF nunca chega ao seletor de comprimento.** Em `WoodItemSelectionStep.handleProductClick` há `if (stagingItem.dof_required) { setIsDofSelectorOpen(true); return; }` — o `return` corta o fluxo antes do bloco dimensional. Como 87 dos 103 produtos com comprimento cadastrado são DOF, é justamente o caso do CAIBRO/DECK que você testou.
+2. **O diálogo de dimensões renderiza a fonte errada e quebrada.** O componente já faz a consulta certa (`stockRepository.getProductDimensionBalances` → `vw_mod_stock_dimension_balances`, guardada em `dimensionBalances`), mas **essa variável nunca é usada na tabela**. A tabela renderiza `stockByLength`, vindo de `useWoodStockByLength`, que chama `api.get('/stock/balances/...')` — e `api` **não está importado** naquele arquivo (`src/modules/comercial/crm/_base/hooks/useWoodStockByLength.ts`), então a query sempre falha e a lista aparece vazia (“Nenhum saldo por dimensão encontrado”).
+3. **Diálogo DOF sem medidas.** `vw_mod_stock_dof_items` tem 127 cargas com saldo e **zero** com `length`/`width`/`thickness` preenchidos — por isso “Medidas: C - m | L - cm | A - cm”. As medidas têm de vir do comprimento escolhido + `width`/`thickness` do produto, não da carga.
 
-**1. Receita contada em dobro em Lançamentos.**
-Ao registrar o recebimento de uma parcela, a RPC `register_moveis_installment_payment` cria um **novo** lançamento de receita ("Recebimento parcela 1 do orçamento X", status pago) e atualiza o status apenas em `mod_finance.transactions` (tabela invisível). O lançamento original "Venda - Orçamento #X" continua **pendente para sempre**.
-Exemplo real — ORC-2026-MQJVQLX7:
-```text
-Lançamentos:
-  19/06  Venda - Orçamento #ORC-2026-MQJVQLX7   R$ 24.860,00   pendente
-  15/07  Recebimento parcela 1 ORC-2026-MQJVQLX7 R$ 27.970,00   pago
-```
-Duas receitas para a mesma venda. Hoje já existem 11 recebimentos assim (R$ 51.430) somados por cima dos lançamentos de venda.
+## Correções
 
-**2. Valores divergentes entre a venda e as parcelas.**
-O lançamento de venda e as parcelas são gerados por caminhos diferentes e não se reconciliam. Casos confirmados: 25.300 × 31.800; 24.860 × 27.970; 3.810 × 5.000; 2.540 × 4.000; 234 × 312; 4.565 × 4.855. Há também orçamento com lançamento de venda e **nenhuma** parcela.
+### 1. Seletor de comprimento também para produtos DOF
+- Em `handleProductClick`, trocar o `return` antecipado por: abrir **primeiro** o seletor de comprimento sempre que o produto tiver saldo dimensional; o seletor de lotes DOF passa a abrir **depois** da escolha do comprimento (encadeado em `confirmDimensionalSelection`).
+- Produto DOF **sem** saldo dimensional (os 47 SKUs em que o comprimento já está no nome, tipo “DECK CUMARU 2 25 M”) mantém o comportamento atual: vai direto ao seletor de lotes, com o comprimento lido do próprio produto/nome.
 
-## Modelo alvo (uma venda = um título + suas parcelas)
+### 2. Ler o comprimento da fonte real (sem chute)
+- Passar a tabela do diálogo a consumir `dimensionBalances` (`vw_mod_stock_dimension_balances`), com `length`, `quantity`, `width`, `thickness` — exatamente o mesmo dado do card “DETALHAMENTO POR COMPRIMENTO” do Estoque.
+- Habilitar a query assim que o produto é selecionado (hoje depende do diálogo já estar aberto).
+- Corrigir/aposentar `useWoodStockByLength`: apontar para o repositório Supabase em vez do `api` inexistente, eliminando o erro silencioso. Sem inventar comprimento por parsing de nome quando existe saldo cadastrado — o parsing fica só como último recurso para os SKUs sem saldo dimensional.
+- Repassar `width`/`thickness` da linha escolhida para o item do orçamento (hoje usa os do produto), mantendo o cálculo de m³ coerente.
 
-```text
-Venda (orçamento ganho)
-  └── Título a receber  (1 lançamento, valor do pedido)
-        ├── Parcela 1 → recebimento baixa a parcela E o título
-        └── Parcela 2 → ...
-```
-Regra: **o recebimento nunca cria receita nova**; ele baixa a parcela e atualiza o título original (pendente → parcial → pago). Nenhum valor entra duas vezes no caixa.
-
-## Plano
-
-### Etapa 1 — Diagnóstico visível (sem risco)
-Painel "Conciliação de Vendas" na aba Manutenção do Financeiro, listando por orçamento: valor do pedido, valor do lançamento de venda, soma das parcelas, soma dos recebimentos e um selo de status (OK / valor divergente / sem parcelas / receita duplicada). Serve para o cliente enxergar exatamente os 48 casos antes de qualquer correção.
-
-### Etapa 2 — Corrigir a origem da duplicidade
-Ajustar `register_moveis_installment_payment` para, em vez de criar um lançamento novo:
-- baixar a parcela (como hoje);
-- atualizar o **lançamento de venda original** em `cash_entries` (`status` pendente/parcial/pago, `payment_date`, valor recebido acumulado);
-- manter o vínculo do recebimento em `installment_payments` (histórico preservado, sem virar receita nova).
-
-### Etapa 3 — Alinhar valor da venda com as parcelas
-Na geração das parcelas, o total das parcelas passa a ser a fonte do valor do título; se divergir do lançamento de venda, o lançamento é ajustado (e registrado no histórico). Orçamento ganho sem parcelas passa a gerar a parcela única automaticamente.
-
-### Etapa 4 — Limpeza dos dados existentes
-Script de correção pontual, aplicado somente após aprovação da lista da Etapa 1:
-- os 11 lançamentos "Recebimento parcela..." viram baixa do título de venda correspondente (deixam de contar como receita extra);
-- lançamentos de venda com valor divergente são acertados pelo valor real das parcelas;
-- nada é apagado sem constar no relatório de conciliação.
-
-### Etapa 5 — UI
-Na aba **Lançamentos**, o título de venda ganha indicação "3/5 parcelas recebidas" com link para a aba **Recebimentos**, deixando claro que são a mesma venda vista de dois ângulos (título × cronograma), não dois valores.
-
-### Fora de escopo
-- Tabela sombra `mod_finance.transactions`: só será tratada depois, em etapa separada — hoje ela não alimenta nenhuma tela.
-- Nada de Madeiras é alterado (os lançamentos `quote_id:` de Madeiras não possuem parcelas e seguem o fluxo atual).
+### 3. Medidas visíveis no fluxo DOF
+- `DofLoteSelector` passa a receber e exibir o comprimento escolhido e a seção (largura × espessura) do produto, usando os valores da carga apenas quando existirem.
+- Gravar essas medidas na alocação do item (`length`, `width`, `thickness`), para que apareçam no item salvo e no PDF.
 
 ## Detalhes técnicos
 
-- Funções tocadas: `public.register_moveis_installment_payment`, `public.create_moveis_installments_from_quote`.
-- Tabelas tocadas: `mod_finance.cash_entries` (status/valor), `mod_finance.installments`, `mod_finance.installment_payments` (sem mudança estrutural além de eventual coluna de vínculo do título).
-- Views: `vw_mod_finance_transactions` (lê `cash_entries`) e `vw_mod_finance_installments` seguem como estão.
-- Frontend: `src/modules/financeiro/contas/pages/Financeiro.tsx`, `MoveisReceivablesPanel.tsx` e um novo componente de conciliação.
-- Toda alteração restrita à `hub_company_id` da Barão dos Móveis.
+- Arquivos: `src/modules/comercial/vendas/nicho/madereira/components/steps/WoodItemSelectionStep.tsx`, `src/modules/comercial/crm/_base/hooks/useWoodStockByLength.ts`, `src/modules/operacional/estoque/nicho/madereira/components/dof/DofLoteSelector.tsx`.
+- Sem migração de banco: os dados já existem em `vw_mod_stock_dimension_balances`.
+- Escopo restrito ao nicho madeireira (padrão verde). Nada de Barão dos Móveis é tocado.
+
+## Validação
+
+- CAIBRO GARAPEIRA 5 X 5 (DOF, com saldo por comprimento): abrir o orçamento → lista de comprimentos idêntica à do Estoque (2,00 / 2,50 / 3,00 / 3,50 / 4,00 / 4,50 / 5,00 / 5,50 / 6,00 / 6,50 / 7,00 / 7,50 m com os saldos correspondentes) → escolher quantidade → seletor de lotes DOF com medidas preenchidas.
+- DECK CUMARU 2 25 M (DOF, sem saldo dimensional): segue direto para o lote DOF com comprimento 2,25 m exibido.
