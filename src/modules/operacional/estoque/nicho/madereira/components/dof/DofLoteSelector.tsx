@@ -101,7 +101,11 @@ export function DofLoteSelector({
   unit: _unit = 'un',
   existingDofLoteId,
   existingQuantity,
+  selectedLength,
+  selectedWidth,
+  selectedThickness,
 }: DofLoteSelectorProps) {
+
   const [search, setSearch] = useState('');
   const [allocations, setAllocations] = useState<Record<string, number>>({});
   const [fifoAllocations, setFifoAllocations] = useState<DofAllocation[]>([]);
