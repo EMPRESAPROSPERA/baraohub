@@ -232,7 +232,14 @@ export function WoodItemSelectionStep({ onItemsChange, currentItems, config }: I
          return;
      }
 
-     if (stagingItem.is_wood) {
+     // Produtos de madeira unitários com comprimento fixo (por exemplo,
+     // "DECK PINUS COM NO 3 M") não têm saldo separado por largura/espessura.
+     // Eles devem seguir a baixa unitária normal; abrir o seletor dimensional
+     // para eles criava um bloqueio falso de "Nenhum saldo por dimensão".
+     // A seleção dimensional permanece obrigatória quando há seção física
+     // cadastrada, preservando materiais com múltiplas medidas.
+     const hasDimensionalSection = Number(widthNum) > 0 && Number(thicknessNum) > 0;
+     if (stagingItem.is_wood && hasDimensionalSection) {
          setSelectedDimensionalProduct(product);
          setDimensionQuantities({});
          setIsDimensionSelectionOpen(true);
