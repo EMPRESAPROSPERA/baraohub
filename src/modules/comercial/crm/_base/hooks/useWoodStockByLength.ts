@@ -4,23 +4,49 @@ import { stockRepository } from "@/modules/operacional/estoque/nicho/madereira/r
 export interface StockByLength {
   length: number;
   quantity: number;
+  width?: number;
+  thickness?: number;
 }
 
+/**
+ * Saldo por comprimento do produto.
+ * Fonte única: vw_mod_stock_dimension_balances (mesma da tela de Estoque,
+ * card "Detalhamento por comprimento"), via StockRepository.
+ */
 export const useWoodStockByLength = (productId: string, companyId: string) => {
   return useQuery({
     queryKey: ['wood-stock-by-length', productId, companyId],
     queryFn: async () => {
-      const response = await api.get(`/stock/balances/${productId}`, {
-        params: { companyId }
-      });
-      
-      return response.data.map((d: unknown) => ({
-        length: parseFloat(d.length.toString()),
-        quantity: d.quantity
-      })) as StockByLength[];
+      const rows = await stockRepository.getProductDimensionBalances(companyId, productId);
+      return aggregateDimensionBalances(rows);
     },
     enabled: !!productId && !!companyId
   });
+};
+
+/** Agrupa as linhas de saldo dimensional por comprimento, somando as quantidades. */
+export const aggregateDimensionBalances = (rows: unknown): StockByLength[] => {
+  const list = Array.isArray(rows) ? (rows as Record<string, unknown>[]) : [];
+  const byLength = new Map<number, StockByLength>();
+
+  list.forEach((row) => {
+    const length = Number(row.length);
+    if (!Number.isFinite(length) || length <= 0) return;
+    const quantity = Number(row.quantity) || 0;
+    const previous = byLength.get(length);
+    if (previous) {
+      previous.quantity += quantity;
+      return;
+    }
+    byLength.set(length, {
+      length,
+      quantity,
+      width: Number(row.width) || undefined,
+      thickness: Number(row.thickness) || undefined,
+    });
+  });
+
+  return Array.from(byLength.values()).sort((a, b) => a.length - b.length);
 };
 
 // Verifica se um produto usa sistema de estoque por tamanho
