@@ -153,8 +153,9 @@ export function WoodItemSelectionStep({ onItemsChange, currentItems, config }: I
   // Fonte oficial: vw_mod_stock_catalog_items (snake_case). Sem normalização agressiva.
   const products = (productsData?.items || []) as any[];
 
-  const { data: stockByLengthRaw } = useWoodStockByLength(selectedDimensionalProduct?.id, userCompany);
-  const stockByLength = stockByLengthRaw || [];
+  // Saldo por comprimento exibido no diálogo (carregado ao clicar no produto).
+  const stockByLength = dimensionBalances;
+
 
   const { data: dofBalance } = useDofBalance(currentItem.productId, userCompany);
   const { data: dofAvailabilityByProduct = new Map<string, { volume: number; pieces: number }>() } = useQuery({
