@@ -196,9 +196,12 @@ export function DofLoteSelector({
           parsedProduct.material ||
           textField(productRecord, 'name') ||
           null;
-        const productLength = firstNumber(productRecord?.length, stockMeasurement?.dim_3, variationLength?.length, parsedProduct.length);
-        const productWidth = firstNumber(productRecord?.width, stockMeasurement?.dim_1, variationWithLength?.width, parsedProduct.width);
+        // Prioridade: medidas escolhidas no orçamento (saldo por comprimento do
+        // estoque) → cadastro do produto → medições → variações → nome.
+        const productLength = firstNumber(selectedLength, productRecord?.length, stockMeasurement?.dim_3, variationLength?.length, parsedProduct.length);
+        const productWidth = firstNumber(selectedWidth, productRecord?.width, stockMeasurement?.dim_1, variationWithLength?.width, parsedProduct.width);
         const productThickness = firstNumber(
+          selectedThickness,
           productRecord?.thickness ??
           productRecord?.height ??
           undefined,
@@ -206,6 +209,7 @@ export function DofLoteSelector({
           variationWithLength?.thickness,
           parsedProduct.thickness
         );
+
 
         const loteIds = [...new Set(cargaRows.map((row: DbRecord) => row.dof_lote_id).filter(Boolean))];
         const { data: lotesData } = await supabase
