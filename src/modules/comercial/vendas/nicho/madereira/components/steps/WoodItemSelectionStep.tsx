@@ -981,7 +981,10 @@ export function WoodItemSelectionStep({ onItemsChange, currentItems, config }: I
                     Selecione as Dimensões: {selectedDimensionalProduct?.name}
                 </DialogTitle>
                 <DialogDescription className="text-sm text-muted-foreground">
-                    Selecione a quantidade para cada comprimento disponível em estoque.
+                    {(selectedDimensionalProduct as any)?.dof_required
+                      ? 'Selecione o comprimento e a quantidade. Em seguida, o lote DOF será alocado.'
+                      : 'Selecione a quantidade para cada comprimento disponível em estoque.'}
+
                 </DialogDescription>
                 
                 <div className="max-h-[400px] overflow-y-auto border rounded-xl bg-muted/5 custom-scrollbar">
