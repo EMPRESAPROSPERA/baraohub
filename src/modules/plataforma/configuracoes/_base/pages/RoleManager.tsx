@@ -9,7 +9,7 @@ import { Button } from '@/core/ui/library/button';
 import { Badge } from '@/core/ui/library/badge';
 import { Lock, RotateCcw, Save, Shield } from 'lucide-react';
 import { useToast } from '@/core/ui/hooks/useToast';
-import { useIsSuperAdmin } from '@/core/modules/users/hooks/useUserPermissions';
+import { useUserPermissions } from '@/core/modules/users/hooks/useUserPermissions';
 
 // Define known capabilities for the system
 const CAPABILITIES = {
@@ -33,7 +33,9 @@ const CAPABILITIES = {
 export default function RoleManager() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const isSuperAdmin = useIsSuperAdmin();
+  const { data: permissions } = useUserPermissions();
+  const isAdmin = permissions?.isAdmin === true;
+  const canEditRoles = permissions?.isSuperAdmin === true || permissions?.role === 'admin_grupo';
   const [activeTab, setActiveTab] = useState<string>('all');
 
   // Fetch Roles
@@ -47,7 +49,7 @@ export default function RoleManager() {
       if (error) throw error;
       return data;
     },
-    enabled: isSuperAdmin // Only fetch if superadmin
+    enabled: isAdmin
   });
 
   // Update Role Mutation
@@ -74,12 +76,12 @@ export default function RoleManager() {
     updateRoleMutation.mutate({ id: role.id, permissions: newPermissions });
   };
 
-  if (!isSuperAdmin) {
+  if (!isAdmin) {
     return (
       <div className="p-8 text-center">
         <Shield className="w-12 h-12 text-red-500 mx-auto mb-4" />
         <h2 className="text-xl font-bold">Acesso Negado</h2>
-        <p className="text-muted-foreground">Apenas Super Admins podem gerenciar papéis.</p>
+        <p className="text-muted-foreground">Apenas administradores podem consultar esta área.</p>
       </div>
     );
   }
@@ -96,6 +98,11 @@ export default function RoleManager() {
         <p className="text-muted-foreground mt-2">
           Gerencie o que cada nível de acesso pode fazer no sistema (Modelo Divi).
         </p>
+        {!canEditRoles && (
+          <p className="mt-3 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+            Este administrador pode consultar os módulos, mas somente o Admin do Grupo pode alterar a matriz global.
+          </p>
+        )}
       </div>
 
       <Tabs defaultValue={roles?.[0]?.id} orientation="vertical" className="flex gap-6">
@@ -146,7 +153,7 @@ export default function RoleManager() {
                                                 </div>
                                                 <Switch 
                                                     checked={role.permissions?.[cap.id] === true || (role.access_level === 0)} 
-                                                    disabled={role.access_level === 0} // SuperAdmin always has access
+                                                    disabled={!canEditRoles || role.access_level === 0} // Global matrix is restricted to group admin
                                                     onCheckedChange={(val) => handleToggle(role, cap.id, val)}
                                                 />
                                             </div>
@@ -168,7 +175,7 @@ export default function RoleManager() {
                                                 </div>
                                                 <Switch 
                                                     checked={role.permissions?.[cap.id] === true || (role.access_level === 0)}
-                                                    disabled={role.access_level === 0}
+                                                    disabled={!canEditRoles || role.access_level === 0}
                                                     onCheckedChange={(val) => handleToggle(role, cap.id, val)}
                                                 />
                                             </div>
