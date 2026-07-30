@@ -118,7 +118,7 @@ export function DofLoteSelector({
     if (open && productId && hubCompanyId && requiredQuantity > 0) {
       loadFifoAllocation();
     }
-  }, [open, productId, hubCompanyId, requiredQuantity]);
+  }, [open, productId, hubCompanyId, requiredQuantity, selectedLength, selectedWidth, selectedThickness]);
 
   const loadFifoAllocation = async () => {
     setIsLoading(true);
