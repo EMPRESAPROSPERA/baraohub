@@ -1,6 +1,6 @@
 ---
 name: rh-barao-madeiras
-description: Especificação completa do módulo de Recursos Humanos do Barão das Madeiras (funcionários e acessos, recrutamento, ponto com reconhecimento facial, holerites com assinatura eletrônica), com regras, telas, banco e código-fonte. Use ao recriar, portar, copiar ou alterar esse RH em outro sistema. Gatilhos: "RH", "recursos humanos", "funcionários", "ponto facial", "controle de ponto", "holerite", "banco de talentos", "entrevistas", "processo seletivo", "reenviar credenciais".
+description: 'Especificação completa do módulo de Recursos Humanos do Barão das Madeiras (funcionários e acessos, recrutamento, ponto com reconhecimento facial, holerites com assinatura eletrônica), com regras, telas, banco e código-fonte. Use ao recriar, portar, copiar ou alterar esse RH em outro sistema. Gatilhos: "RH", "recursos humanos", "funcionários", "ponto facial", "controle de ponto", "holerite", "banco de talentos", "entrevistas", "processo seletivo", "reenviar credenciais".'
 ---
 
 # RH do Barão das Madeiras
