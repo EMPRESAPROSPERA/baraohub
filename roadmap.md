@@ -11,3 +11,6 @@
 - [x] Aba Holerites do gestor no RH
 - [x] Tela Meus Holerites do funcionário + cartão na Home
 - [ ] Teste real com login: gestor envia um PDF, funcionário abre, contesta e assina (depende do usuário: precisa de contas reais)
+
+## Skill do RH Madeiras (para copiar para outro sistema)
+- [ ] Skill detalhada do RH, sem o histórico de funcionários (pedido do usuário)
