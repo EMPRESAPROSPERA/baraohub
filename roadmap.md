@@ -13,4 +13,4 @@
 - [ ] Teste real com login: gestor envia um PDF, funcionário abre, contesta e assina (depende do usuário: precisa de contas reais)
 
 ## Skill do RH Madeiras (para copiar para outro sistema)
-- [ ] Skill detalhada do RH, sem o histórico de funcionários (pedido do usuário)
+- [x] Skill detalhada do RH, sem o histórico de funcionários (pedido do usuário)
