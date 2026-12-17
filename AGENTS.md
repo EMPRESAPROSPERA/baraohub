@@ -152,4 +152,5 @@ Interprete os atalhos abaixo carregando o arquivo correspondente em `.aiox-core/
 - Punch rules live only in `supabase/functions/_shared/punchRules.ts`; the frontend re-exports that file. Why: edge functions and UI must apply the same sequence, threshold and hour math.
 - Face matching and punch writes happen only in the `rh-face-punch` / `rh-face-enroll` edge functions through service-role-only `public.rh_*` RPCs. Why: face descriptors must never be readable or writable from the client.
 - New RH time-clock tables are read through their own public views; the legacy shared RH views are not altered. Why: those views are shared with the frozen Móveis niche.
+- Payslip rules live only in `supabase/functions/_shared/payslipRules.ts` (frontend re-exports it), and every payslip state change goes through the `rh-payslip` edge function and service-role-only `public.rh_payslip_*` RPCs. Why: signature evidence (time, IP, file hash) must be written server-side and never by the client.
 - Face models are served from `public/models/face` and excluded from the PWA precache; the face library is loaded with a dynamic import. Why: keeps the main bundle and offline cache small.

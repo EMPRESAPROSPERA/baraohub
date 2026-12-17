@@ -17,6 +17,8 @@ export interface RhContext {
   userId: string;
   canManage: boolean;
   employeeId: string | null;
+  email: string | null;
+  userName: string;
 }
 
 /** Valida o usuário logado e a empresa (somente Barão das Madeiras). */
@@ -41,7 +43,12 @@ export async function resolveRhContext(req: Request, companyId: unknown): Promis
   if (isMoveisCompany(info.company_code)) {
     return json(403, { success: false, error: "Ponto facial disponível apenas para o Barão das Madeiras" });
   }
-  return { admin, userId: userData.user.id, canManage: !!info.can_manage, employeeId: info.employee_id ?? null };
+  const meta = (userData.user.user_metadata ?? {}) as Record<string, unknown>;
+  const userName = String(meta.full_name || meta.name || userData.user.email || "Usuário");
+  return {
+    admin, userId: userData.user.id, canManage: !!info.can_manage, employeeId: info.employee_id ?? null,
+    email: userData.user.email ?? null, userName,
+  };
 }
 
 export function decodeJpeg(base64: unknown): Uint8Array | null {

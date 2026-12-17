@@ -194,6 +194,13 @@ export const AppShell = () => {
               </ModularLayout>
             </ProtectedRoute>
           } />
+          <Route path={ROUTES.MEUS_HOLERITES} element={
+            <ProtectedRoute>
+              <ModularLayout>
+                <Pages.MeusHolerites />
+              </ModularLayout>
+            </ProtectedRoute>
+          } />
           <Route path={ROUTES.RH} element={
             <ProtectedRoute allowedRoles={MANAGEMENT_ROLES}>
               <ModularLayout>

@@ -249,6 +249,18 @@ const Dashboard = () => {
       ]
     },
     {
+      id: "meus-holerites",
+      title: "Meus Holerites",
+      description: "Conferir e assinar holerites",
+      icon: FileText,
+      route: "/meus-holerites",
+      kpis: ["Conferir", "Assinar"],
+      active: true,
+      options: [
+        { name: "Holerites", description: "Receber, conferir, contestar ou assinar", icon: FileText, connections: ["rh"] }
+      ]
+    },
+    {
       id: "estoque",
       title: "Produtos",
       description: "Catálogo, Estoque e Movimentações",

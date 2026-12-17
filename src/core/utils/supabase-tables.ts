@@ -109,6 +109,8 @@ export const TABLES = {
   RH_PUNCHES: 'vw_mod_rh_batidas_ponto',
   RH_DAILY_TIME: 'vw_mod_rh_ponto_diario',
   RH_WORK_SCHEDULES: 'vw_mod_rh_jornadas',
+  RH_PAYSLIPS: 'vw_mod_rh_holerites',
+  RH_PAYSLIP_EVENTS: 'vw_mod_rh_holerite_eventos',
   
   // ============================================================================
   // FINANCEIRO (Views)

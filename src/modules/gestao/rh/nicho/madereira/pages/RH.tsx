@@ -25,6 +25,7 @@ import { EmployeeDetails } from "@/modules/gestao/rh/nicho/madereira/components/
 import { CredentialsMonitorPanel } from "@/modules/gestao/rh/nicho/madereira/components/CredentialsMonitorPanel";
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
 import { TimeTrackingManager } from "@/modules/gestao/rh/nicho/madereira/components/ponto/TimeTrackingManager";
+import { PayslipManager } from "@/modules/gestao/rh/nicho/madereira/components/holerite/PayslipManager";
 import { EmployeeFaceButton } from "@/modules/gestao/rh/nicho/madereira/components/ponto/EmployeeFaceButton";
 
 interface TimeTrackingForm {
@@ -442,14 +443,15 @@ const RH = () => {
           )}
         </div>
         <p className="text-muted-foreground">
-          {isMadeiras ? 'Gerencie funcionários, controle de ponto e processos seletivos' : 'Gerencie funcionários, controle de ponto e folha de pagamento'}
+          {isMadeiras ? 'Gerencie funcionários, controle de ponto, holerites e processos seletivos' : 'Gerencie funcionários, controle de ponto e folha de pagamento'}
         </p>
       </div>
 
       <Tabs defaultValue="pipeline" className="space-y-6">
-        <TabsList className={`grid w-full ${isMadeiras ? 'grid-cols-8' : 'grid-cols-9'}`}>
+        <TabsList className={`grid w-full grid-cols-9`}>
           <TabsTrigger value="pipeline">Pipeline</TabsTrigger>
           <TabsTrigger value="time-tracking">Controle de Ponto</TabsTrigger>
+          {isMadeiras && <TabsTrigger value="payslips">Holerites</TabsTrigger>}
           {!isMadeiras && <TabsTrigger value="new-record">Novo Registro</TabsTrigger>}
           <TabsTrigger value="employees">Funcionários</TabsTrigger>
           <TabsTrigger value="talent-pool">Banco de Talentos</TabsTrigger>
@@ -462,6 +464,12 @@ const RH = () => {
         <TabsContent value="pipeline" className="space-y-6">
           <InterviewPipeline />
         </TabsContent>
+
+        {isMadeiras && companyScope.data.companyId && (
+          <TabsContent value="payslips" className="space-y-6">
+            <PayslipManager companyId={companyScope.data.companyId} employees={employees || []} />
+          </TabsContent>
+        )}
 
         <TabsContent value="time-tracking" className="space-y-6">
           {isMadeiras && companyScope.data.companyId ? (

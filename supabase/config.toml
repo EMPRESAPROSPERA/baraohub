@@ -78,3 +78,6 @@ verify_jwt = true
 
 [functions.rh-face-punch]
 verify_jwt = true
+
+[functions.rh-payslip]
+verify_jwt = true

@@ -1,10 +1,13 @@
-# Roadmap - Ponto facial RH Madeiras
+# Roadmap - RH Madeiras
 
-- [x] Banco: face_enrollments, time_punches, work_schedules, ajustes time_tracking, views, bucket hr-time-photos
-- [x] Edge functions rh-face-enroll e rh-face-punch
-- [x] Regras puras (punchRules) + testes
-- [x] Cadastro de rosto com consentimento (aba Funcionários, só Madeiras)
-- [x] Tela tablet (/rh/ponto-quiosque) e Meu Ponto (/meu-ponto)
-- [x] Aba Controle de Ponto do gestor (lista, editar, excluir, filtros, exportar) + jornada
-- [x] Política aberta das tabelas antigas de RH: usuário decidiu manter como está
+## Ponto facial
+- [x] Banco, edge functions, regras, telas (tablet, Meu Ponto, Controle de Ponto)
 - [ ] Teste real com câmera e login na tela publicada (depende do usuário: precisa de aparelho com câmera e conta de gestor)
+
+## Holerites (assinatura pela senha, um PDF por funcionário, só Madeiras)
+- [x] Banco: payslips, payslip_events, views, bucket hr-payslips
+- [x] Regras puras (payslipRules) + testes
+- [x] Edge function rh-payslip (enviar, abrir, contestar, responder, assinar, cancelar)
+- [x] Aba Holerites do gestor no RH
+- [x] Tela Meus Holerites do funcionário + cartão na Home
+- [ ] Teste real com login: gestor envia um PDF, funcionário abre, contesta e assina (depende do usuário: precisa de contas reais)

@@ -7978,6 +7978,80 @@ export type Database = {
         }
         Relationships: []
       }
+      vw_mod_rh_holerite_eventos: {
+        Row: {
+          actor_name: string | null
+          actor_role: string | null
+          actor_user_id: string | null
+          created_at: string | null
+          employee_id: string | null
+          event_type: string | null
+          hub_company_id: string | null
+          id: string | null
+          ip: string | null
+          message: string | null
+          payslip_id: string | null
+          user_agent: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          actor_name?: string | null
+          actor_role?: string | null
+          actor_user_id?: string | null
+          created_at?: string | null
+          employee_id?: string | null
+          event_type?: string | null
+          hub_company_id?: string | null
+          id?: string | null
+          ip?: string | null
+          message?: string | null
+          payslip_id?: string | null
+          user_agent?: string | null
+        }
+        Update: {
+          actor_name?: string | null
+          actor_role?: string | null
+          actor_user_id?: string | null
+          created_at?: string | null
+          employee_id?: string | null
+          event_type?: string | null
+          hub_company_id?: string | null
+          id?: string | null
+          ip?: string | null
+          message?: string | null
+          payslip_id?: string | null
+          user_agent?: string | null
+        }
+        Relationships: []
+      }
+      vw_mod_rh_holerites: {
+        Row: {
+          cancel_reason: string | null
+          contested_at: string | null
+          created_at: string | null
+          employee_id: string | null
+          employee_name: string | null
+          file_name: string | null
+          file_path: string | null
+          file_sha256: string | null
+          file_size: number | null
+          hub_company_id: string | null
+          id: string | null
+          kind: string | null
+          notes: string | null
+          reference_month: string | null
+          replaces_id: string | null
+          signature: Json | null
+          signed_at: string | null
+          status: string | null
+          updated_at: string | null
+          uploaded_by: string | null
+          uploaded_by_name: string | null
+          viewed_at: string | null
+        }
+        ComputedFields: never
+        Relationships: []
+      }
       vw_mod_rh_jornadas: {
         Row: {
           created_at: string | null
@@ -10210,6 +10284,12 @@ export type Database = {
         }
         Returns: string
       }
+      rh_payslip_apply: {
+        Args: { _event: Json; _id: string; _patch: Json }
+        Returns: Json
+      }
+      rh_payslip_get: { Args: { _id: string }; Returns: Json }
+      rh_payslip_publish: { Args: { _p: Json }; Returns: string }
       rh_punch_day: {
         Args: { _date: string; _employee: string }
         Returns: Json
