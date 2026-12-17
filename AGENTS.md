@@ -146,3 +146,10 @@ Interprete os atalhos abaixo carregando o arquivo correspondente em `.aiox-core/
 - `@squad-creator`, `/squad-creator`, `/squad-creator.md` -> `.aiox-core/development/agents/squad-creator.md`
 - `@aiox-master`, `/aiox-master`, `/aiox-master.md` -> `.aiox-core/development/agents/aiox-master.md`
 <!-- AIOX-MANAGED-END: shortcuts -->
+
+## RH time clock (facial recognition)
+
+- Punch rules live only in `supabase/functions/_shared/punchRules.ts`; the frontend re-exports that file. Why: edge functions and UI must apply the same sequence, threshold and hour math.
+- Face matching and punch writes happen only in the `rh-face-punch` / `rh-face-enroll` edge functions through service-role-only `public.rh_*` RPCs. Why: face descriptors must never be readable or writable from the client.
+- New RH time-clock tables are read through their own public views; the legacy shared RH views are not altered. Why: those views are shared with the frozen Móveis niche.
+- Face models are served from `public/models/face` and excluded from the PWA precache; the face library is loaded with a dynamic import. Why: keeps the main bundle and offline cache small.

@@ -237,6 +237,18 @@ const Dashboard = () => {
       ]
     },
     {
+      id: "meu-ponto",
+      title: "Meu Ponto",
+      description: "Bater ponto pelo rosto",
+      icon: Clock,
+      route: "/meu-ponto",
+      kpis: ["Entrada e saída", "Intervalo"],
+      active: true,
+      options: [
+        { name: "Bater ponto", description: "Pelo celular, com foto e localização", icon: Clock, connections: ["rh"] }
+      ]
+    },
+    {
       id: "estoque",
       title: "Produtos",
       description: "Catálogo, Estoque e Movimentações",

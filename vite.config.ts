@@ -108,6 +108,8 @@ export default defineConfig(({ mode }) => ({
         maximumFileSizeToCacheInBytes: 8 * 1024 * 1024, // 8 MB
         // Cache de assets estáticos
         globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2,ttf}'],
+        // Modelos do reconhecimento facial são baixados só nas telas de ponto
+        globIgnores: ['**/models/face/**'],
         // Estratégias de cache otimizadas
         runtimeCaching: [
           // API Supabase - Network First com fallback

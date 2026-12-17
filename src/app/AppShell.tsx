@@ -181,6 +181,19 @@ export const AppShell = () => {
               </ModularLayout>
             </ProtectedRoute>
           } />
+          {/* Ponto facial (somente Barão das Madeiras; as telas bloqueiam Móveis) */}
+          <Route path={ROUTES.RH_PONTO_QUIOSQUE} element={
+            <ProtectedRoute allowedRoles={MANAGEMENT_ROLES}>
+              <Pages.RHPontoQuiosque />
+            </ProtectedRoute>
+          } />
+          <Route path={ROUTES.MEU_PONTO} element={
+            <ProtectedRoute>
+              <ModularLayout>
+                <Pages.MeuPonto />
+              </ModularLayout>
+            </ProtectedRoute>
+          } />
           <Route path={ROUTES.RH} element={
             <ProtectedRoute allowedRoles={MANAGEMENT_ROLES}>
               <ModularLayout>

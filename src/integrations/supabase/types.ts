@@ -7642,6 +7642,61 @@ export type Database = {
         }
         Relationships: []
       }
+      vw_mod_rh_batidas_ponto: {
+        Row: {
+          accuracy_m: number | null
+          created_at: string | null
+          created_by: string | null
+          device: string | null
+          employee_id: string | null
+          hub_company_id: string | null
+          id: string | null
+          latitude: number | null
+          longitude: number | null
+          match_distance: number | null
+          photo_path: string | null
+          punch_date: string | null
+          punch_type: string | null
+          punched_at: string | null
+          source: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          accuracy_m?: number | null
+          created_at?: string | null
+          created_by?: string | null
+          device?: string | null
+          employee_id?: string | null
+          hub_company_id?: string | null
+          id?: string | null
+          latitude?: number | null
+          longitude?: number | null
+          match_distance?: number | null
+          photo_path?: string | null
+          punch_date?: string | null
+          punch_type?: string | null
+          punched_at?: string | null
+          source?: string | null
+        }
+        Update: {
+          accuracy_m?: number | null
+          created_at?: string | null
+          created_by?: string | null
+          device?: string | null
+          employee_id?: string | null
+          hub_company_id?: string | null
+          id?: string | null
+          latitude?: number | null
+          longitude?: number | null
+          match_distance?: number | null
+          photo_path?: string | null
+          punch_date?: string | null
+          punch_type?: string | null
+          punched_at?: string | null
+          source?: string | null
+        }
+        Relationships: []
+      }
       vw_mod_rh_candidatos: {
         Row: {
           classification: string | null
@@ -7919,6 +7974,123 @@ export type Database = {
           metadata?: Json | null
           severity?: string | null
           title?: string | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      vw_mod_rh_jornadas: {
+        Row: {
+          created_at: string | null
+          daily_hours: number | null
+          employee_id: string | null
+          hub_company_id: string | null
+          late_tolerance_min: number | null
+          start_time: string | null
+          updated_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string | null
+          daily_hours?: number | null
+          employee_id?: string | null
+          hub_company_id?: string | null
+          late_tolerance_min?: number | null
+          start_time?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          daily_hours?: number | null
+          employee_id?: string | null
+          hub_company_id?: string | null
+          late_tolerance_min?: number | null
+          start_time?: string | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      vw_mod_rh_ponto_diario: {
+        Row: {
+          break_end_time: string | null
+          break_start_time: string | null
+          check_in_time: string | null
+          check_out_time: string | null
+          created_at: string | null
+          date: string | null
+          edit_reason: string | null
+          edited_at: string | null
+          edited_by: string | null
+          employee_id: string | null
+          hub_company_id: string | null
+          id: string | null
+          notes: string | null
+          overtime_hours: number | null
+          source: string | null
+          status: string | null
+          total_hours: number | null
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          break_end_time?: string | null
+          break_start_time?: string | null
+          check_in_time?: string | null
+          check_out_time?: string | null
+          created_at?: string | null
+          date?: string | null
+          edit_reason?: string | null
+          edited_at?: string | null
+          edited_by?: string | null
+          employee_id?: string | null
+          hub_company_id?: string | null
+          id?: string | null
+          notes?: string | null
+          overtime_hours?: number | null
+          source?: string | null
+          status?: string | null
+          total_hours?: number | null
+          user_id?: string | null
+        }
+        Update: {
+          break_end_time?: string | null
+          break_start_time?: string | null
+          check_in_time?: string | null
+          check_out_time?: string | null
+          created_at?: string | null
+          date?: string | null
+          edit_reason?: string | null
+          edited_at?: string | null
+          edited_by?: string | null
+          employee_id?: string | null
+          hub_company_id?: string | null
+          id?: string | null
+          notes?: string | null
+          overtime_hours?: number | null
+          source?: string | null
+          status?: string | null
+          total_hours?: number | null
+          user_id?: string | null
+        }
+        Relationships: []
+      }
+      vw_mod_rh_rostos: {
+        Row: {
+          consent_accepted_at: string | null
+          employee_id: string | null
+          hub_company_id: string | null
+          updated_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          consent_accepted_at?: string | null
+          employee_id?: string | null
+          hub_company_id?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          consent_accepted_at?: string | null
+          employee_id?: string | null
+          hub_company_id?: string | null
           updated_at?: string | null
         }
         Relationships: []
@@ -10011,6 +10183,60 @@ export type Database = {
       request_moveis_delivery_release: {
         Args: { p_mode: string; p_note?: string; p_order_id: string }
         Returns: Json
+      }
+      rh_face_context: {
+        Args: { _company: string; _user: string }
+        Returns: Json
+      }
+      rh_face_delete: {
+        Args: { _company: string; _employee: string }
+        Returns: string
+      }
+      rh_face_list: {
+        Args: { _company: string }
+        Returns: {
+          descriptors: Json
+          employee_id: string
+          employee_name: string
+        }[]
+      }
+      rh_face_upsert: {
+        Args: {
+          _by: string
+          _company: string
+          _descriptors: Json
+          _employee: string
+          _photo_path: string
+        }
+        Returns: string
+      }
+      rh_punch_day: {
+        Args: { _date: string; _employee: string }
+        Returns: Json
+      }
+      rh_punch_register: {
+        Args: {
+          _acc: number
+          _at: string
+          _break_end: string
+          _break_start: string
+          _by: string
+          _check_in: string
+          _check_out: string
+          _company: string
+          _date: string
+          _device: string
+          _distance: number
+          _employee: string
+          _lat: number
+          _lng: number
+          _overtime: number
+          _photo_path: string
+          _status: string
+          _total: number
+          _type: string
+        }
+        Returns: string
       }
       rpc_clear_catalog: { Args: { p_company_id: string }; Returns: undefined }
       rpc_clear_stock_history: {

@@ -72,3 +72,9 @@ verify_jwt = false
 
 [functions.notify-user-approved]
 verify_jwt = true
+
+[functions.rh-face-enroll]
+verify_jwt = true
+
+[functions.rh-face-punch]
+verify_jwt = true

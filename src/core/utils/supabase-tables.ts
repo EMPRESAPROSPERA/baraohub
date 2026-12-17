@@ -105,6 +105,10 @@ export const TABLES = {
   RH_CANDIDATES: 'vw_mod_rh_candidatos',
   RH_INTERVIEWS: 'vw_mod_rh_entrevistas',
   RH_EMPLOYEE_HISTORY: 'vw_mod_rh_historico_funcionario',
+  RH_FACES: 'vw_mod_rh_rostos',
+  RH_PUNCHES: 'vw_mod_rh_batidas_ponto',
+  RH_DAILY_TIME: 'vw_mod_rh_ponto_diario',
+  RH_WORK_SCHEDULES: 'vw_mod_rh_jornadas',
   
   // ============================================================================
   // FINANCEIRO (Views)

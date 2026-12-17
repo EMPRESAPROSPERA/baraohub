@@ -24,6 +24,8 @@ import { EmployeeForm } from "@/modules/gestao/rh/nicho/madereira/components/Emp
 import { EmployeeDetails } from "@/modules/gestao/rh/nicho/madereira/components/EmployeeDetails";
 import { CredentialsMonitorPanel } from "@/modules/gestao/rh/nicho/madereira/components/CredentialsMonitorPanel";
 import { useCompanyScope } from "@/core/hooks/useCompanyScope";
+import { TimeTrackingManager } from "@/modules/gestao/rh/nicho/madereira/components/ponto/TimeTrackingManager";
+import { EmployeeFaceButton } from "@/modules/gestao/rh/nicho/madereira/components/ponto/EmployeeFaceButton";
 
 interface TimeTrackingForm {
   user_id: string;
@@ -72,6 +74,8 @@ const RH = () => {
   // Tema por empresa: verde Madeireira / azul Móveis
   const companyCodeUpper = (companyScope.data.companyCode || '').toUpperCase();
   const isMoveis = companyCodeUpper.includes('MOV');
+  // Ponto facial e novo Controle de Ponto: somente Barão das Madeiras (Móveis congelado).
+  const isMadeiras = companyCodeUpper.includes('MAD');
   const accentGradient = isMoveis
     ? 'from-blue-500 to-blue-600'
     : 'from-green-500 to-emerald-600';
@@ -438,15 +442,15 @@ const RH = () => {
           )}
         </div>
         <p className="text-muted-foreground">
-          Gerencie funcionários, controle de ponto e folha de pagamento
+          {isMadeiras ? 'Gerencie funcionários, controle de ponto e processos seletivos' : 'Gerencie funcionários, controle de ponto e folha de pagamento'}
         </p>
       </div>
 
       <Tabs defaultValue="pipeline" className="space-y-6">
-        <TabsList className="grid w-full grid-cols-9">
+        <TabsList className={`grid w-full ${isMadeiras ? 'grid-cols-8' : 'grid-cols-9'}`}>
           <TabsTrigger value="pipeline">Pipeline</TabsTrigger>
           <TabsTrigger value="time-tracking">Controle de Ponto</TabsTrigger>
-          <TabsTrigger value="new-record">Novo Registro</TabsTrigger>
+          {!isMadeiras && <TabsTrigger value="new-record">Novo Registro</TabsTrigger>}
           <TabsTrigger value="employees">Funcionários</TabsTrigger>
           <TabsTrigger value="talent-pool">Banco de Talentos</TabsTrigger>
           <TabsTrigger value="interviews">Entrevistas</TabsTrigger>
@@ -460,6 +464,10 @@ const RH = () => {
         </TabsContent>
 
         <TabsContent value="time-tracking" className="space-y-6">
+          {isMadeiras && companyScope.data.companyId ? (
+            <TimeTrackingManager companyId={companyScope.data.companyId} employees={employees || []} />
+          ) : (
+          <>
           {/* Date Filter */}
           <div className="flex items-center space-x-4">
             <Label>Data:</Label>
@@ -542,6 +550,8 @@ const RH = () => {
               ))
             )}
           </div>
+          </>
+          )}
         </TabsContent>
 
         <TabsContent value="new-record">
@@ -723,7 +733,7 @@ const RH = () => {
                         </div>
                       </CardHeader>
                       <CardContent>
-                        <div className="flex gap-2">
+                        <div className="flex flex-wrap gap-2">
                           <Button
                             variant="outline"
                             size="sm"
@@ -745,6 +755,12 @@ const RH = () => {
                             <Edit className="h-4 w-4 mr-2" />
                             Editar
                           </Button>
+                          {isMadeiras && !employee.is_archived && companyScope.data.companyId && (
+                            <EmployeeFaceButton
+                              employee={{ id: employee.id, name: employee.name }}
+                              companyId={companyScope.data.companyId}
+                            />
+                          )}
                           <Button
                             variant="outline"
                             size="sm"
